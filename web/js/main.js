@@ -211,6 +211,28 @@ async function main() {
     if (list.length > 60) list.shift();
   }
 
+  // The lens legend (bottom right) must not cover an inset box (Canarias) or its plates: lift it above the box when
+  // their screen rectangles overlap. Desktop only, and not beside a dock (there the legend is a strip at the top).
+  const legendEl = document.getElementById("legend");
+  let legendLift = 0;
+  function keepLegendOffInsets() {
+    if (!legendEl) return 0;
+    let lift = 0, left = 0;
+    if (!legendEl.hidden && !isMobile() && !document.body.classList.contains("dock-open")) {
+      const lr = legendEl.getBoundingClientRect(), top0 = lr.top + legendLift, bot0 = lr.bottom + legendLift;
+      for (const b of w.raw.insets || []) {
+        if (![b.x0, b.y0, b.x1, b.y1].every(Number.isFinite)) continue;
+        const [x0, y0] = cam.toScreen(b.x0, b.y0), [x1, y1] = cam.toScreen(b.x1, b.y1);
+        if (x1 > lr.left - 4 && x0 < lr.right + 4 && y1 > top0 - 4 && y0 < bot0 + 4) lift = Math.max(lift, bot0 - (y0 - 8));
+      }
+      lift = Math.max(0, Math.min(lift, top0 - TOPBAR_H - 8)); // never into the top bar
+      left = lr.left - 6;
+    }
+    lift = Math.round(lift);
+    if (lift !== legendLift) { legendLift = lift; legendEl.style.transform = lift ? `translateY(${-lift}px)` : ""; }
+    return lift ? left : 0;
+  }
+
   function draw(moving) {
     const t0 = performance.now();
     const v = cam.view();
@@ -248,7 +270,10 @@ async function main() {
     // Plates of cities beside an open dock stay clear of it (desktop docks only; phones use a bottom sheet).
     const d = isMobile() ? null : dockState();
     state.bannerBounds = d && d.open ? { x0: d.l, x1: cam.w - d.r } : null;
+    const lg = keepLegendOffInsets(); // a lifted legend now sits over the east coast: plates stay clear of it too
+    if (lg) state.bannerBounds = { x0: state.bannerBounds?.x0 ?? 0, x1: Math.min(state.bannerBounds?.x1 ?? cam.w, lg) };
     hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
+    keepLegendOffInsets();
     if (overlays.length) drawOverlays(ctx, cam, overlays, app, { dpr, zMin: 100 });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     minimap.draw();
