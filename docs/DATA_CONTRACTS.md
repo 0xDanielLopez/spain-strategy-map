@@ -1160,3 +1160,47 @@ The page opens a scope with `?scope=<id>`. Every file has the same contract as i
   smallest overview (~600 m) and `sources.json` says so.
 * **Checks** (`pipeline/check.py`, only when `web/data/city/` exists): files and keys, array lengths = grid size, index ranges,
   population conservation, lens coverage (WARN below 60 %, FAIL below 30 %), files under 3 MB, and names that are plain place names.
+
+## Census sections inside the front page (web/data/secciones/)
+
+Built by `pipeline/build/secciones.py` (a national builder: `uv run python -m pipeline build secciones`). It draws the census
+sections of a municipality in the SAME box as `simple.json` `shapes`, so the section paths and the national shapes share one coordinate system. They do NOT coincide at city zoom: `shapes.munis[code]` is a
+14-vertex integer outline (simplified, small parts such as Sevilla's south-west exclave dropped; 129 km2 against 141 km2 of sections), so the
+front page draws the city edge from `outline` and draws the sections above the neighbours.
+Cities drawn: `CITIES` in the builder (Sevilla, 41091). Only aggregates per section, district and municipality; nothing about persons.
+
+- `secciones/index.json`: `{"cities": [{"code": "41091", "name": "Sevilla", "file": "41091.json"}]}`. The front page lazy-loads the file of
+  the selected municipality only when its code is listed.
+- `secciones/<code>.json`: `{code, name, box, bbox, outline, districts, keys, sections, city, meta}`.
+  - `outline`: the municipality edge (arcs owned by one section, chained into rings; same path format as a district `path`).
+  - `box`: `{"w", "h"}` copied from `simple.json` `shapes`. `bbox`: `[x0, y0, x1, y1]` of the sections in box units.
+  - Projection: `projection.json` (`MapProjection`, as the national build) and then `shapes.from_world`. Paths use 2 decimals
+    (`M x y L x y ... Z`, one `M..Z` per ring; holes have the opposite turn). Each arc between two sections is simplified ONCE
+    (Douglas-Peucker, 0.03 box units) and both sections use it, so the sections tile with no gaps.
+  - `districts`: `{"01": {"name", "path", "label": [x, y]}}`, key = the district suffix of CUDIS. `path` is the dissolved outline (the
+    arcs that separate two districts or touch the municipality edge). `name` from `scopes.CITY_DISTRICTS`, else "Distrito N".
+    `label` = centre of the district's biggest ring (box units).
+  - `keys`: `[{key, label, unit, format, year, source, higher_is, icon}]` in this order, those that exist by section: `income`, `age_mean`,
+    `elderly`, `household`, `foreign`, `poverty`, `density`. Same key names, units and meaning as the indicators of `simple.json`
+    (income EUR/person, age in years, percentages 0-100, people per household, hab./km2 of the section's GROSS INE polygon area, water included: riverside sections read 25-37 % below land density; deliberate, it is the
+    same definition as the municipal density of `simple.json`).
+  - `sections`: `[{"c": CUSEC (10 digits), "d": CUDIS (7 digits), "p": path, "pop": census population, "v": [one value per key | null]}]`.
+    `null` = no value (never 0). Values are computed with the section terms of `pipeline/build/city.py` (`lens_specs`), so they mean
+    what the hex city maps show: income, age and poverty are weighted by the ADRH population, household size by households, foreign
+    by the census population; density = `pop` / polygon area in km2 (equal-area Albers).
+  - `city`: one value per key for the whole municipality, taken from the municipal row of `simple.json` (`meta.city_from` lists the keys; a
+    key missing there falls back to the population-weighted sections). Not the sections' mean: INE censors the section values (below), so
+    that mean is biased (Sevilla poverty 22.53 against 22.9 municipal).
+  - Censoring: INE top- and bottom-codes the section values. `meta.caps` = `{income: {min: 5828, max: 40089, n_min, n_max}, poverty: {max: 58.8,
+    n_min: 0, n_max}}` with the number of sections at each cap; a section at a cap means "this value or beyond" (UI: "58,8 % o más",
+    "5.828 € o menos", "40.089 € o más"). INE district figures use the true values, so district means of the sections are biased the same way.
+  - `meta`: `sources` (INE Seccionado 2026, ADRH with its year, Censo anual), `adrh_year`, `census_year`, `area_km2`, `population`,
+    `match` (share of the population with a value, per key), `city_from`, `caps` and `note` (Spanish: the ADRH sections are one year older than the 2026
+    boundaries, no crosswalk, an unmatched section is `null`).
+- Size: under 600 kB per city (Sevilla about 126 kB).
+- **Checks** (`secciones.check`, run by `pipeline check` when `web/data/secciones/` exists): every section has one value per key, keys in order,
+  sections belong to a listed district, no id-like strings, only codes and numbers in paths; the section paths cover the sections' own INE area
+  (2 %) and the municipal area of `simple.json` (population / density, 2 %), a deliberate replacement for 'within 2 % of the `shapes.munis` path'
+  (that path is 9 % too small); the bbox lies near the simplified municipality path (coarse, 2.5 box units); values stay inside `meta.caps`; the
+  outline encloses the sections' area; each
+  district outline encloses the area of its sections; every key's `match` is at least 80 % (a NOTE below that); file under 600 kB.
