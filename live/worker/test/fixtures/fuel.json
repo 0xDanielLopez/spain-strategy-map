@@ -1,0 +1,14 @@
+{
+  "Fecha": "28/11/2026 16:54:56",
+  "ListaEESSPrecio": [
+    {"Latitud": "39,211417", "Longitud (WGS84)": "-1,539167", "Precio Gasoleo A": "1,649", "Precio Gasolina 95 E5": "1,399", "IDProvincia": "02", "Tipo Venta": "P", "Rótulo": "BRAND A", "Dirección": "CALLE X, 1"},
+    {"Latitud": "40,416775", "Longitud (WGS84)": "-3,703790", "Precio Gasoleo A": "1,500", "Precio Gasolina 95 E5": "", "IDProvincia": "28", "Tipo Venta": "P"},
+    {"Latitud": "40,500001", "Longitud (WGS84)": "-3,600001", "Precio Gasoleo A": "1,600", "Precio Gasolina 95 E5": "1,500", "IDProvincia": "28", "Tipo Venta": "P"},
+    {"Latitud": "37,389092", "Longitud (WGS84)": "-5,984459", "Precio Gasoleo A": "", "Precio Gasolina 95 E5": "1,450", "IDProvincia": "41", "Tipo Venta": "P"},
+    {"Latitud": "37,000000", "Longitud (WGS84)": "-5,000000", "Precio Gasoleo A": "1,100", "Precio Gasolina 95 E5": "1,100", "IDProvincia": "41", "Tipo Venta": "R"},
+    {"Latitud": "38,000000", "Longitud (WGS84)": "-4,000000", "Precio Gasoleo A": "", "Precio Gasolina 95 E5": "", "IDProvincia": "14", "Tipo Venta": "P"},
+    {"Latitud": "", "Longitud (WGS84)": "", "Precio Gasoleo A": "1,700", "Precio Gasolina 95 E5": "", "IDProvincia": "14", "Tipo Venta": "P"},
+    {"Latitud": "42,0", "Longitud (WGS84)": "-2,0", "Precio Gasoleo A": "1,6", "Precio Gasolina 95 E5": "", "IDProvincia": "2", "Tipo Venta": "P"}
+  ],
+  "ResultadoConsulta": "OK"
+}
