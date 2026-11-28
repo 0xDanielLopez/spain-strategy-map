@@ -17,7 +17,7 @@ import math
 
 from ..core.store import load_interim, load_interim_payload, save_interim, write_web
 
-REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime"]
+REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime", "sepe_paro", "ine_age"]
 PRODUCES = ["lenses.json", "_lens_stats"]  # counties.json is not built, see docs/DATA_CONTRACTS.md
 
 COVERAGE_MIN = 0.9
@@ -41,6 +41,9 @@ ATTRIBUTION = [
     {"data": "infracciones penales y robos con fuerza en domicilios",
      "source": "Ministerio del Interior, Portal Estadístico de Criminalidad, Balance de Criminalidad 2025",
      "license": "Origen de los datos: Portal Estadístico de Criminalidad (Ministerio del Interior). Reutilización con cita de la fuente: https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/avisoLegal.html"},
+    {"data": "paro registrado",
+     "source": "Servicio Público de Empleo Estatal (SEPE), paro registrado por municipios",
+     "license": "Origen de los datos: Servicio Público de Empleo Estatal. Reutilización con cita de la fuente y de la fecha de actualización: https://sede.sepe.gob.es/portalSede/datos-abiertos/aviso-legal.html. El SEPE no participa, patrocina ni apoya esta reutilización."},
     {"data": "reparto por municipio",
      "source": "Eurostat GISCO, Unidades Administrativas Locales (LAU) 2024",
      "license": "© EuroGeographics para los límites administrativos. Solo uso no comercial."},
@@ -82,6 +85,7 @@ _terms_tourist_beds = _ratio("tourist_beds", "pop", 100.0)
 _terms_immigration = _ratio("imm_sum", "imm_pop_sum", 1000.0)  # sum / sum = mean / mean over the same 3 years
 _terms_crime = _ratio("crime_total", "pop", 1000.0)
 _terms_burglary = _ratio("burglary_dwellings", "pop", 1000.0)
+_terms_unemployment = _ratio("paro", "pop_15_64")  # registered unemployed / residents aged 15-64: 0 is a real 0, "<5" is None
 
 
 def _terms_household(r):
@@ -204,8 +208,17 @@ NEW_LENSES = {
         "note": "Solo municipios de más de 20.000 habitantes; en zonas turísticas la población flotante sube la tasa. Son hechos conocidos, no condenas.",
         "description": "Robos con fuerza en domicilios (tipología 7.1 del Balance de Criminalidad 2025, Ministerio del Interior) por cada 1.000 habitantes de los municipios con dato (Censo anual de población, 1 de enero de 2026).",
     }),
+    "unemployment": (_terms_unemployment, {
+        "group": "prosperity", "name": "Paro registrado", "icon": "l-income", "emoji": "💼",
+        "unit": "% de la población de 15 a 64 años", "format": "pct", "scale": "linear", "higher_is": "bad", "source": "sepe_paro",
+        "ramp": ["#0d1b2a", "#2b3a67", "#6b4c9a", "#c1517a", "#f08a5d", "#ffd98e"], "digits": 4,
+        "note": "Paro registrado en las oficinas de empleo, no la tasa de paro de la EPA: solo cuenta a quien está apuntado como demandante. "
+        "Sin dato donde el SEPE oculta la cifra (1 a 4 personas): ahí no hay un 0.",
+        "description": "Personas en paro registrado en {month} (SEPE) sobre los residentes de 15 a 64 años a 1 de enero de {pop_year} (Censo anual de población, tabla 68535, INE). "
+        "El INE no da el grupo de 16 a 64 años, así que el denominador empieza a los 15. Origen de los datos: Servicio Público de Empleo Estatal.",
+    }),
 }
-INE_SOURCES = {"ine", "ine_housing", "ine_migration"}  # municipal INE data spread over the hexes by area
+INE_SOURCES = {"ine", "ine_housing", "ine_migration", "sepe_paro"}  # municipal INE data spread over the hexes by area
 
 LAND_LENSES = {
     "forest": ("forest", {
@@ -262,9 +275,10 @@ def hex_density(parts: list, recs: list, land_km2: float, field: str = "pop") ->
     return sum(f * recs[k][field] for k, f in parts if recs[k].get(field) is not None) / land_km2
 
 
-def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crime: dict) -> list[dict]:
-    """One flat record per municipality code: the ine record plus the fields of the housing, migration and crime
-    interims. A missing value stays None (never 0). Shared by the lenses and counties.json."""
+def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crime: dict, paro: dict | None = None,
+                  age: dict | None = None) -> list[dict]:
+    """One flat record per municipality code: the ine record plus the fields of the housing, migration, crime, SEPE
+    unemployment (`paro`: latest month, `paro_year_ago`) and age (`pop_15_64`) interims. A missing value stays None (never 0). Shared by the lenses and counties.json."""
     hm, mm, cm = housing["municipalities"], migration["municipalities"], crime["municipalities"]
     out = []
     for code in codes:
@@ -284,6 +298,10 @@ def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crim
         c = (cm.get(code) or {}).get("2025") or {}
         c24 = (cm.get(code) or {}).get("2024") or {}
         r.update(crime_total=c.get("total"), crime_total_2024=c24.get("total"), burglary_dwellings=c.get("burglary_dwellings"))
+        pm = ((paro or {}).get("municipalities") or {}).get(code) or {}
+        months = pm.get("months") or {}
+        r.update(paro=months.get((paro or {}).get("latest")), paro_year_ago=months.get((paro or {}).get("year_ago")),
+                 pop_15_64=(((age or {}).get("municipalities") or {}).get(code) or {}).get("pop_15_64"))
         out.append(r)
     return out
 
@@ -318,13 +336,15 @@ def build() -> None:
     housing = load_interim("ine_housing")
     migration = load_interim("ine_migration")
     crime = load_interim("interior_crime")
+    paro = load_interim("sepe_paro")
+    age = load_interim("ine_age")
     lau = load_interim("gisco_lau")
     weights = world["muni_weights"]
     land_km2 = world["land_km2"]
     owner = world["owner"]
     n = len(owner)
     by_code = ine["municipalities"]
-    recs = merge_records(world["counties"], by_code, housing, migration, crime)
+    recs = merge_records(world["counties"], by_code, housing, migration, crime, paro, age)
     lau_by_code = {m["code"]: m for m in lau["municipalities"]}
     ccaa_codes = world["states"]
     ccaa_of = [ccaa_codes.index(lau_by_code[c]["ccaa"]) for c in world["counties"]]
@@ -371,6 +391,8 @@ def build() -> None:
     }]
     for lid, (_, meta) in ALL_LENSES.items():
         meta = {k: v for k, v in meta.items() if k != "digits"}
+        if lid == "unemployment":  # the month and the population year change with every refresh
+            meta["description"] = meta["description"].format(month=paro["latest_label"].lower(), pop_year=age["period"])
         lenses.append({"id": lid, **meta, "values": values[lid]})
     lenses.append({
         "id": "housing_density", "group": "housing", "name": "Viviendas por km²", "icon": "l-home", "emoji": "🏘️",

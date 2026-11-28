@@ -20,7 +20,7 @@ from ..core.store import load_interim, write_web
 from .economy import KEYS
 from .lenses import merge_records
 
-REQUIRES = ["_world", "gisco_lau", "ine", "ine_housing", "ine_migration", "interior_crime", "auf", "world.json", "cities.json", "nation.json"]
+REQUIRES = ["_world", "gisco_lau", "ine", "ine_housing", "ine_migration", "interior_crime", "sepe_paro", "ine_age", "auf", "world.json", "cities.json", "nation.json"]
 PRODUCES = ["counties.json", "districts.json", "citizens.json"]
 
 MIN_LQ = 1.25
@@ -81,6 +81,9 @@ ATTRIBUTION = [
      "source": "Eurostat GISCO, Unidades Administrativas Locales (LAU) 2024",
      "license": "© EuroGeographics para los límites administrativos. Solo uso no comercial, con este aviso visible; fuera de la licencia MIT."},
 ]
+SEPE_ATTRIBUTION = {"data": "paro registrado",
+                    "source": "Servicio Público de Empleo Estatal (SEPE), paro registrado por municipios",
+                    "license": "Origen de los datos: Servicio Público de Empleo Estatal. Reutilización con cita de la fuente y de la fecha de actualización."}
 
 
 def es(x: float, nd: int = 1) -> str:
@@ -118,6 +121,7 @@ COUNTY_FIELDS = [
     ("born_abroad", "Nacidos en el extranjero", "pct", "% de la población", "neutral", "ine_migration", "Residentes nacidos en el extranjero, españoles incluidos (Censo anual de población 2026, tabla 65031, INE)."),
     ("immigration", "Llegadas desde el extranjero", "float", "por 1.000 hab. al año", "neutral", "ine_migration", "Llegadas desde el extranjero, media anual de 2022 a 2024 por 1.000 habitantes (INE); incluye a españoles que vuelven."),
     ("crime_rate", "Infracciones penales", "float", "por 1.000 hab.", "bad", "interior_crime", "Infracciones penales conocidas en 2025 por 1.000 habitantes (Ministerio del Interior; solo municipios de más de 20.000 habitantes; la población flotante sube la tasa en zonas turísticas)."),
+    ("unemployment", "Paro registrado", "pct", "% de la población de 15 a 64 años", "bad", "sepe_paro", "Personas en paro registrado en el último mes publicado por el SEPE sobre los residentes de 15 a 64 años (Censo anual de población, INE). Sin dato donde el SEPE oculta la cifra (1 a 4 personas); es paro registrado, no la tasa de la EPA."),
 ]
 COLUMNS = [f[0] for f in COUNTY_FIELDS]
 
@@ -134,6 +138,7 @@ def county_row(muni: dict, rec: dict | None, state: str, auf_id: str | None, cel
     dw, tourist = rec.get("dw_total"), rec.get("tourist_homes")
     imm, imm_pop, crime = rec.get("imm_sum"), rec.get("imm_pop_sum"), rec.get("crime_total")
     p15, hed = rec.get("pop15"), rec.get("higher_ed")
+    paro, p1564 = rec.get("paro"), rec.get("pop_15_64")
     return [
         muni["code"], muni["name"], state, muni["province"], pop,
         _r(area, 1), round(pop / area) if pop is not None and area else None,
@@ -146,6 +151,7 @@ def county_row(muni: dict, rec: dict | None, state: str, auf_id: str | None, cel
         _r(rec["born_abroad_2026"] / tot26) if tot26 and rec.get("born_abroad_2026") is not None else None,
         _r(1000 * imm / imm_pop, 2) if imm is not None and imm_pop else None,
         _r(1000 * crime / pop, 1) if crime is not None and pop else None,
+        _r(paro / p1564) if paro is not None and p1564 else None,
     ]
 
 
@@ -153,7 +159,7 @@ def build_counties(codes, muni_by_code, ine_m, ccaa_abbr, auf_of, cells, vintage
     rows = [county_row(muni_by_code[c], ine_m.get(c), ccaa_abbr[muni_by_code[c]["ccaa"]], auf_of.get(c), cells[i])
             for i, c in enumerate(codes)]
     return {
-        "vintage": vintage, "attribution": ATTRIBUTION,
+        "vintage": vintage, "attribution": ATTRIBUTION + [SEPE_ATTRIBUTION],
         "fields": [{"key": k, "label": lb, "format": fmt, "unit": u, "higher_is": h, "source": s, "description": d}
                    for k, lb, fmt, u, h, s, d in COUNTY_FIELDS],
         "columns": COLUMNS, "rows": rows,
@@ -319,13 +325,16 @@ def build() -> None:
     lau = load_interim("gisco_lau")
     ine = load_interim("ine")
     codes = [c["geoid"] for c in world["counties"]]
+    paro = load_interim("sepe_paro")
     ine_m = dict(zip(codes, merge_records(codes, ine["municipalities"], load_interim("ine_housing"),
-                                          load_interim("ine_migration"), load_interim("interior_crime"))))
+                                          load_interim("ine_migration"), load_interim("interior_crime"),
+                                          paro, load_interim("ine_age"))))
     muni_by_code = {m["code"]: m for m in lau["municipalities"]}
     abbr = {c["code"]: c["iso"] for c in CCAA}
     auf_of = {m: c["id"] for c in cities for m in c["counties"]}
     counties = build_counties(codes, muni_by_code, ine_m, abbr, auf_of, world["muni_cell"],
-                              "INE: Censo anual de población 2026, renta y demografía 2024, Censo 2021 (viviendas); Ministerio del Interior: Balance de Criminalidad 2025")
+                              "INE: Censo anual de población 2026, renta y demografía 2024, Censo 2021 (viviendas); Ministerio del Interior: Balance de Criminalidad 2025; "
+                              f"SEPE: paro registrado de {paro['latest_label'].lower()}")
     write_web("counties.json", counties)
     names = nation_doc["industries"]
     districts = build_districts(cities, nation_doc, names, 2024)

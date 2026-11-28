@@ -316,15 +316,16 @@ euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE st
 - `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
   Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
   Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 15 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `indicators[]`: 16 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
-  are `null`), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  are `null`), unemployment ("Paro registrado (<month>)", `pct`, 1 decimal, `bad`: SEPE registered unemployed over residents
+  15-64, see "Registered unemployment"; `null` where the SEPE hides the figure), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
   hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
-  and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five before it are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
-  `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better` or `neutral`.
-- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 15 indicator keys (cols 5..19).
+  and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five from non_primary to crime_rate are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
+  `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better`, `neutral` or `bad`.
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 16 indicator keys (cols 5..20).
   `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
   `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
   per-code object in sueldos.json would go over its 60 kB limit.
@@ -969,6 +970,46 @@ abroad per 1,000 inhabitants a year), `foreign_change` (foreign nationality 2021
 hexes where those towns hold at least 90 % of the population have a value (137 of 1,949).
 `counties.json` adds the columns `dwellings_total`, `non_primary`, `tourist`, `born_abroad`, `immigration`, `crime_rate`
 (null = no data).
+
+### Registered unemployment (SEPE): lens `unemployment`, counties column, front-page indicator
+
+Sources `sepe_paro` (`pipeline/sources/sepe_paro.py`) and `ine_age` (`pipeline/sources/ine_age.py`); the lens is built by
+`lenses.py`, the column by `explorer.py`, the indicator by `simple.py`.
+
+- `sepe_paro`: the SEPE open-data CSV "Paro registrado por municipios", one file per year
+  (`https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos/Paro_por_municipios_<year>_csv.csv`,
+  ISO-8859-1, `;`, a title line above the header, one row per municipality and month, INE 5-digit code). The latest published
+  year and the one before it are fetched (a 12-month comparison). Months of the current year grow: `fetch --force` refreshes.
+  Licence: the SEPE open-data legal notice (reuse allowed, commercial or not, RD 1495/2011) with these conditions: do not
+  distort the meaning; cite "Origen de los datos: Servicio Público de Empleo Estatal"; give the date of the last update; do
+  not suggest that the SEPE takes part, sponsors or supports the reuse. The wording is in the source's `SourceInfo.license`.
+  Interim `sepe_paro`: `{"latest": "202610", "latest_label", "year_ago": "202510" | null, "months": [...], "labels",
+  "municipalities": {ine: {"months": {YYYYMM: total | null}, "latest": {"men", "women", "sectors": {agriculture, industry,
+  construction, services, no_previous_job}} | null}}, "national": {YYYYMM: {"sum", "municipalities", "secret"}}}`. Only counts,
+  no personal data. **Secrecy**: the SEPE writes `<5` for 1 to 4 people. That is `null`, never 0 (a `0` in the file is a real
+  0). The sex and sector splits are `null` as soon as one of their cells is `<5`. `national[*].sum` adds only the municipalities
+  with a figure, so it is a little below the true total.
+  **Merged municipalities**: the SEPE still publishes Cesuras (15026) + Oza dos Ríos (15063) and Cerdedo (36011) + Cotobade
+  (36012) under their old codes, and gives the merged code Oza-Cesuras (15902) a false row of zeros and omits Cerdedo-Cotobade
+  (36902). `sepe_paro.MERGED` adds the old codes into the merged INE code (a secret part makes the sum `null`) and drops the old
+  codes.
+- `ine_age`: INE table 68535 (Censo anual de población, municipality x sex x five-year age group x nationality, about 1 GB),
+  streamed; only sex Total and nationality Total are kept. Interim `ine_age`: `{"period": "2026", "municipalities": {ine:
+  {"pop", "pop_15_64"}}}` for the latest period. The age groups are five-year groups, so **16-64 cannot be built: the
+  denominator is residents aged 15 to 64** (ten groups, 15-19 to 60-64; `null` if any group is missing). Population is on
+  1 January of the period, unemployment is of the SEPE month: two dates, as in the tourist lenses.
+- Lens `unemployment` ("Paro registrado", group `prosperity`, icon `l-income`, `pct`, `higher_is: bad`, source `sepe_paro`): hex value =
+  sum(f x unemployed) / sum(f x residents 15-64) over the municipalities of the hex with both numbers, null below
+  COVERAGE_MIN = 0.9 of the hex population (so hexes made of small towns under secrecy have no value). Fraction 0..1.
+  The description carries the SEPE month and the population year; `lenses.json` attribution adds the SEPE credit.
+- `counties.json`: last column `unemployment` (fraction 0..1, 4 decimals; `null` = secret `<5` or no 15-64 population).
+- `simple.json`: indicator 15 (`mayor_pay` stays last), `unemployment` (`pct`, 1 decimal everywhere, `higher_is: "bad"`, icon 💼): `year` is
+  the year of the SEPE month, `label` and `source` name the month ("Paro registrado (octubre de 2026)"); `meta.years.unemployment`
+  is the year and `meta.unemployment_month` is `"2026-10"`. Province and nation values are population-weighted means of the
+  municipal rates (as for `crime_rate`); `null` municipalities are left out.
+- `check`: the national registered rate (sum of unemployed over residents 15-64, municipalities with both) must be 5 to 15 %
+  (FAIL), no municipality above 60 % (FAIL), municipalities with a value at least 60 % (WARN), and the lens must cite the SEPE
+  and table 68535.
 
 Every transparency file is built by `pipeline/build/transparency.py` and has `vintage`, `updated`, `note` and
 `attribution` [{data, source, license}]. Only codes, public-body names and numbers (`check.privacy_violations` runs on
