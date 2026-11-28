@@ -13,6 +13,7 @@ const NOTE_BOTTOM = 64; // same baseline as the live note (px)
 const LEVEL_COLOR = { amarillo: "#e0a020", naranja: "#e8741a", rojo: "#d64545" };
 const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 const AEMET_URL = "https://www.aemet.es/es/nota_legal";
+const AEMET_AVISOS = "https://www.aemet.es/es/eltiempo/prediccion/avisos";
 
 // AEMET sky code ("11", "12n", ...) -> emoji; null when unknown (the chip then shows text only).
 export function skyIcon(code) {
@@ -157,6 +158,7 @@ export function install(app) {
       ctx.font = `600 ${fs}px -apple-system, system-ui, sans-serif`;
       ctx.textBaseline = "middle";
       const placed = [];
+      const plates = typeof app.bannerHits === "function" ? app.bannerHits() || [] : [];
       for (const city of cities) {
         const e = entryOf(city.id);
         if (!e) continue;
@@ -170,6 +172,8 @@ export function install(app) {
         const w = Math.ceil(iw + (txt ? ctx.measureText(txt).width : 0) + (icon && txt ? 3 : 0) + 8);
         const r = { x: Math.round(sx - w / 2), y: Math.round(sy + Math.max(5, Rpx * 0.45)), w, h, id: city.id };
         if (placed.some((p) => r.x < p.x + p.w + 3 && p.x < r.x + r.w + 3 && r.y < p.y + p.h + 2 && p.y < r.y + r.h + 2)) continue;
+        // ...and never under the plate of a neighbouring city (plates of the last frame; they are drawn after the chips)
+        if (plates.some((b) => b.city && b.city.id !== city.id && r.x < b.x + b.w + 2 && b.x < r.x + r.w + 2 && r.y < b.y + b.h + 2 && b.y < r.y + r.h + 2)) continue;
         placed.push(r);
         ctx.fillStyle = "rgba(14,18,26,0.78)";
         ctx.strokeStyle = "rgba(255,255,255,0.35)";
@@ -253,8 +257,10 @@ export function install(app) {
       const items = d.warnings.map((w) => {
         const col = LEVEL_COLOR[w.level] || "#8a8f98";
         const lvl = w.level ? `<b style="color:${col}">${esc(w.level)}</b> ` : "";
-        const title = w.link && /^https:\/\/www\.aemet\.es\//.test(w.link)
-          ? `<a href="${esc(w.link)}" target="_blank" rel="noopener" style="color:#1d4f91">${esc(w.title)}</a>`
+        // The RSS links each warning to its CAP XML file, which a browser shows as raw XML: send people to the readable page.
+        const href = w.link && /^https:\/\/www\.aemet\.es\//.test(w.link) ? (/\.xml(\?|$)|\/cap\//i.test(w.link) ? AEMET_AVISOS : w.link) : null;
+        const title = href
+          ? `<a href="${esc(href)}" target="_blank" rel="noopener" style="color:#1d4f91">${esc(w.title)}</a>`
           : esc(w.title);
         return `<li style="margin:2px 0;padding-left:6px;border-left:3px solid ${col}">${lvl}${title}${w.area ? ` <span style="opacity:.75">(${esc(w.area)})</span>` : ""}</li>`;
       });

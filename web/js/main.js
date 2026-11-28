@@ -1198,6 +1198,7 @@ async function main() {
     w, cam, state, cityById, lensById,
     // drawing
     requestDraw,
+    bannerHits: () => hits, // screen rects {x, y, w, h, city} of the city plates of the last frame
     invalidate() { cache.key = null; invalidateHighlight(); requestDraw(); },
     registerOverlay(o) {
       if (!o || typeof o.draw !== "function") throw new Error("registerOverlay({id, z, space, draw})");
