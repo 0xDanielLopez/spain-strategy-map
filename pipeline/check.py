@@ -1193,7 +1193,17 @@ def check_simple(r: Report, web_dir: Path) -> None:
     cols = (doc.get("munis") or {}).get("cols") or []
     rows = (doc.get("munis") or {}).get("rows") or []
     keys = [i.get("key") for i in doc.get("indicators", [])]
-    (r.ok if cols[5:] == keys and len(keys) == 17 else r.fail)("simple.json: indicator order matches the municipal columns")
+    (r.ok if cols[5:] == keys and len(keys) == 18 else r.fail)("simple.json: indicator order matches the municipal columns")
+    j = cols.index("rent_change") if "rent_change" in cols else None
+    if j is None:
+        r.fail("simple.json: indicator rent_change is missing")
+    else:
+        rent = {row[0]: row[j] for row in doc["munis"]["rows"] if row[j] is not None}
+        (r.ok if 700 <= len(rent) <= 800 else r.fail)(f"simple.json: rent_change has a value for {len(rent)} municipalities (700 to 800: INE IPVA, over 10,000 inhabitants)")
+        bad = [c for c, v in rent.items() if not -30 <= v <= 150]
+        (r.ok if not bad else r.fail)("simple.json: rent_change is between -30 and +150 %" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("rent_change", {}).get("value")
+        (r.ok if nat is not None and 10 <= nat <= 40 else r.fail)(f"simple.json: national rent_change is {nat} % (INE national index, between 10 and 40)")
     ded = (doc.get("munis") or {}).get("mayor_ded")
     ok = isinstance(ded, str) and len(ded) == len(rows) and set(ded) <= set("eps-")
     (r.ok if ok else r.fail)("simple.json: munis.mayor_ded has one of e/p/s/- per municipal row")

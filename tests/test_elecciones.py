@@ -345,7 +345,7 @@ class Check(unittest.TestCase):
 
 class TurnoutIndicator(unittest.TestCase):
     def test_indicator_before_mayor_pay_one_decimal_neutral(self):
-        self.assertEqual(simple.KEYS[-2:], ["turnout_2023", "mayor_pay"])
+        self.assertEqual(simple.KEYS[-3:], ["turnout_2023", "rent_change", "mayor_pay"])
         ind = next(i for i in simple.INDICATORS if i[0] == "turnout_2023")
         self.assertEqual((ind[3], ind[4], ind[6]), ("pct", 2023, "neutral"))
         self.assertIn("turnout_2023", simple.EXTERNAL)

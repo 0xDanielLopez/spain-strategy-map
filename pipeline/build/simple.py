@@ -9,7 +9,8 @@ Format: see docs/DATA_CONTRACTS.md "simple.json". Percentages are 0-100, income 
 value is null (never 0; mayor_pay 0 is a real zero: a mayor who is paid nothing). Province and national values are population-weighted
 means (density = people / km2; growth = sum of 2026 population over sum of 2021 population; crime_rate and tourist are
 population-weighted means of municipal rates), except mayor_pay: the MEDIAN of the municipalities with a value (an average
-weighted by population would only show the big cities).
+weighted by population would only show the big cities), and rent_change: INE's own provincial and national rent indices
+(IPVA, tables 59058 and 59060), not a mean of the municipal values.
 """
 
 from __future__ import annotations
@@ -21,9 +22,10 @@ import statistics
 
 from ..core.geo import MapProjection
 from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
+from ..sources.ine_ipva import change_since_base
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json"]
 
@@ -38,7 +40,7 @@ SOUTH_PROVINCES = {"35", "38", "51", "52"}
 
 SOURCES = ("INE (Atlas de distribución de renta de los hogares 2015-2024, Censo anual de población 2021 y 2026, "
            "Censo de Población y Viviendas 2021, estadística experimental de viviendas turísticas 2026, Estadística de "
-           "Migraciones y Cambios de Residencia 2022-2024); Ministerio del Interior (Balance de Criminalidad 2025). "
+           "Migraciones y Cambios de Residencia 2022-2024, Índice de Precios de Vivienda en Alquiler 2015-2024); Ministerio del Interior (Balance de Criminalidad 2025). "
            "Paro registrado: Origen de los datos: Servicio Público de Empleo Estatal (SEPE). ")
 LIMITS_CREDIT = "Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial)."
 
@@ -47,6 +49,7 @@ PROVINCE_NAME = {p[:2]: p[3:] for p in PROVINCES}
 
 SRC_ISPA = "ISPA (Ministerio para la Transformación Digital y de la Función Pública)"
 SRC_INTERIOR_ELECTIONS = "Ministerio del Interior, Resultados Electorales, municipales de 2023 (voto CERA no incluido)"
+SRC_IPVA = "INE, Índice de Precios de Vivienda en Alquiler (IPVA, base 2015 = 100), 2024"
 SRC_ATLAS = "INE, Atlas de distribución de renta de los hogares, 2024"
 SRC_CENSUS = "INE, Censo anual de población, 2026"
 # key, label, unit, format, year, source, higher_is, icon (the order is part of the contract)
@@ -68,16 +71,17 @@ INDICATORS = [
     # The year, the label and the source name the month of the SEPE file: build() rewrites them from the interim.
     ("unemployment", "Paro registrado", "% de la población de 15 a 64 años", "pct", 2026, "SEPE, paro registrado", "bad", "💼"),
     ("turnout_2023", "Participación en las municipales de 2023", "% de los electores", "pct", 2023, SRC_INTERIOR_ELECTIONS, "neutral", "🗳️"),
+    ("rent_change", "Subida del alquiler desde 2015", "%", "pct", 2024, SRC_IPVA, "neutral", "🔑"),
     ("mayor_pay", "Sueldo del alcalde", "€", "eur", 2024, SRC_ISPA, "neutral", "🏛️"),
 ]
-EXTERNAL = {"mayor_pay", "turnout_2023"}  # not in counties.json: read from the ispa / interior_municipales interims, by INE code
+EXTERNAL = {"mayor_pay", "turnout_2023", "rent_change"}  # not in counties.json: read from the ispa / interior_municipales interims, by INE code
 ELECTORES_WEIGHTED = {"turnout_2023"}  # province and national values weighted by electores (= votantes over electores)
 MEDIAN_KEYS = {"mayor_pay"}  # province and national values are medians, not population-weighted means
 DED_CODE = {"exclusiva": "e", "parcial": "p", "sin dedicación": "s"}  # munis.mayor_ded: one character per municipal row
 KEYS = [i[0] for i in INDICATORS]
 FRACTIONS = {"growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad",
              "unemployment"}  # 0..1 in counties.json, 0-100 here
-ONE_DECIMAL = {"unemployment", "turnout_2023"}  # 1 decimal everywhere (municipal values, provinces, nation)
+ONE_DECIMAL = {"unemployment", "turnout_2023", "rent_change"}  # 1 decimal everywhere (municipal values, provinces, nation)
 COLS = ["code", "name", "province", "ccaa", "population"] + KEYS
 K = {k: 5 + i for i, k in enumerate(KEYS)}
 POP = 4
@@ -308,6 +312,22 @@ def build_points(tf: dict) -> dict:
     return {"airports": airports, "ports": ports, "heritage": heritage}
 
 
+def rent_change_values(ipva: dict) -> tuple[dict[str, float], dict[str, float], float | None]:
+    """(municipal, province, national) rent increase since the base year (2015) to the latest year, in %, 1 decimal:
+    (index of the latest year / index of 2015 - 1) x 100. Municipal = municipalities over 10,000 inhabitants (INE table
+    59060); province and national = INE's own indices (tables 59058 and 59060), NOT a mean of the municipal values. A
+    missing index leaves the entry out (null, never 0)."""
+    year = ipva["latest"]
+
+    def one(series) -> float | None:
+        x = change_since_base((series or {}).get("index"), year, ipva["base_year"])
+        return None if x is None else round(x, 1)
+
+    muni = {c: v for c, m in ipva["municipalities"].items() if (v := one(m)) is not None}
+    prov = {c: v for c, m in ipva["provinces"].items() if (v := one(m)) is not None}
+    return muni, prov, one(ipva["national"])
+
+
 def mayor_pay_by_code(ispa: dict) -> tuple[dict[str, int], dict[str, str]]:
     """({INE code: total paid to the mayor in 2024, whole euros}, {INE code: dedication character}) of the ISPA rows that
     were joined to an INE code. A town hall that sent no data has no entry (null on the map, never 0)."""
@@ -355,7 +375,9 @@ def build() -> None:
     turnout, electores = turnout_by_code(interior)
     indicators = [paro_indicator(i, paro) if i[0] == "unemployment" else i for i in INDICATORS]
     mayor_pay, mayor_ded = mayor_pay_by_code(ispa)
-    external = {"mayor_pay": mayor_pay, "turnout_2023": turnout}
+    ipva = load_interim("ine_ipva")
+    rent, rent_prov, rent_nation = rent_change_values(ipva)
+    external = {"mayor_pay": mayor_pay, "turnout_2023": turnout, "rent_change": rent}
     counties = json.loads((WEB_DATA / "counties.json").read_text(encoding="utf-8"))
     ci = {k: i for i, k in enumerate(counties["columns"])}
     series = load_interim("ine_series")
@@ -391,12 +413,15 @@ def build() -> None:
         provinces.append({"code": p, "name": PROVINCE_NAME[p], "ccaa": cc, "ccaa_name": ccaa_name.get(cc),
                           "population": sum(r[POP] or 0 for r in rs),
                           "values": {k: round_value(k, aggregate(rs, k, area, electores)) for k in KEYS} | {
-                              "growth": round_value("growth", growth_pct([(r[POP], pop21[r[0]]) for r in rs]))}})
+                              "growth": round_value("growth", growth_pct([(r[POP], pop21[r[0]]) for r in rs])),
+                              "rent_change": rent_prov.get(p)}})
 
     nation = {}
     for k in KEYS:
         xs = [r[K[k]] for r in rows if r[K[k]] is not None]
         value = growth_pct([(r[POP], pop21[r[0]]) for r in rows]) if k == "growth" else aggregate(rows, k, area, electores)
+        if k == "rent_change":
+            value = rent_nation  # INE's own national index, not a mean of the ~765 municipalities
         nation[k] = {"value": round_value(k, value), "median": round_value(k, statistics.median(xs)),
                      "q": [round_value(k, quantile(xs, q)) for q in (.05, .25, .5, .75, .95)]}
 
@@ -476,7 +501,7 @@ def build() -> None:
         "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
-                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023,
+                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023, "rent_change": int(ipva["latest"]),
                            "unemployment": int(paro["latest"][:4])},
                  "unemployment_month": f"{paro['latest'][:4]}-{paro['latest'][4:]}",
                  "shapes_note": "Mapa de España con Canarias en un recuadro.",

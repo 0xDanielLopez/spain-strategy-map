@@ -309,14 +309,14 @@ each year, not adjusted for inflation, and each municipality is spread over its 
 ### simple.json
 
 Data of the simple interface (`web/simple/`): a map of municipal boundaries and a card per municipality. Produced by
-`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `sepe_paro`, `interior_municipales`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
+`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `sepe_paro`, `interior_municipales`, `ine_ipva`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
 `uv run python -m pipeline build simple`. Under 3.0 MB (`check` fails above). Percentages are 0-100, income is an integer in
 euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE string, province = 2 digits, ccaa = 2 digits.
 
 - `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
   Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
   Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 17 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `indicators[]`: 18 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
@@ -325,11 +325,15 @@ euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE st
   municipales de 2023", `pct`, 1 decimal, 2023, `neutral`: votantes over electores in the municipal elections of 28 May 2023,
   from the interim `interior_municipales`; CERA vote not included; 8,084 municipalities have a value, the rest are `null`: 45
   held no vote in the file and 3 tiny towns show more votantes than electores; province and nation values are weighted by
-  electores, i.e. votantes over electores, 63.9 % for Spain; see "elecciones.json"), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  electores, i.e. votantes over electores, 63.9 % for Spain; see "elecciones.json"), rent_change ("Subida del alquiler desde 2015", `pct`, 1 decimal,
+  2024, `neutral`: (IPVA index 2024 / IPVA index 2015 - 1) x 100, from the interim `ine_ipva`; the INE Índice de Precios de Vivienda en
+  Alquiler is built from tax data, base 2015 = 100, an INDEX and not euros; only the municipalities over 10,000 inhabitants have a value
+  (INE table 59060, about 765), the rest are `null`; province values and `nation.value` are INE's own indices (table 59058, and the
+  national row of 59060: +22.9 % for Spain), NOT a mean of the municipal values; see "Rent index (IPVA)"), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
   hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
   and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five from non_primary to crime_rate are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
   `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better`, `neutral` or `bad`.
-- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 17 indicator keys (cols 5..21).
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 18 indicator keys (cols 5..22).
   `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
   `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
   per-code object in sueldos.json would go over its 60 kB limit.
@@ -492,6 +496,19 @@ the date of the file. NEVER names of candidates or persons (see "People" below).
 - `check` (builder check): size, at least 8,000 municipalities with 2023 data, `meta` present, every party key declared, 2023 turnout
   between 30 and 100 % (none above 100), national turnout 50 to 80 %, 2023 concejales between 60,000 and 70,000, no person-like
   acronym, `validos` never above `votantes`, every code in `simple.json`.
+
+### Rent index (IPVA)
+
+Source `ine_ipva` (`pipeline/sources/ine_ipva.py`): INE Índice de Precios de Vivienda en Alquiler, annual, from tax data. Tables
+59060 ("Índices por municipio", municipalities over 10,000 inhabitants, about 765, with the national row) and 59058 ("Índices
+provinciales", building type Total only), bulk CSVs from `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/<id>.csv`. Base 2015 = 100
+(the index of 2015 is 100 in every national and provincial row), years 2011-2024; `Variación anual` is INE's annual change in %.
+Interim `ine_ipva`: `{"base_year": "2015", "latest": "2024", "years", "national": {"index": {year: n}, "variation": {...}},
+"provinces": {"28": {"index", "variation"}}, "municipalities": {ine: {"index": {year: n|null}, "variation": {...}}}, "coverage"}`;
+a secret or missing value is `null`. `process` fails below 700 municipalities. Licence: INE reuse allowed, also commercial, citing
+the source ("Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. El INE no participa, patrocina ni apoya esta
+reutilización."). `check` verifies 700-800 municipalities with `rent_change`, all between -30 and +150 %, and a national value of
+10-40 %. The year slider (`simple_series.json`) does not carry `rent_change` yet.
 
 ### simple_series.json (lazy)
 
