@@ -6,8 +6,8 @@ coordinates of `simple.json` `munis_centroid` (the box of `shapes`, 1000 wide). 
 
 `nearest` {INE code: [km, index into items]}: the great-circle (haversine) distance between the municipality centroid
 (lon/lat of the centroid of its biggest ring, the same ring `munis_centroid` uses) and the centroid of the nearest municipality
-that has a hospital with at least 1 bed; 0 when the municipality has one itself. The index points to the hospital with most
-beds of that municipality. It is a straight line: it ignores the sea (an island without a hospital is measured to the nearest
+that has a GENERAL hospital (class C11) with at least 1 bed; 0 when the municipality has one itself. The index points to
+its general hospital with most beds. It is a straight line: it ignores the sea (an island without a hospital is measured to the nearest
 one, which can be on another island), roads and travel time. Every municipality of simple.json has an entry.
 
 Format: see docs/DATA_CONTRACTS.md "hospitales.json". Only institutions' names, codes and numbers: `check.privacy_violations`
@@ -60,13 +60,14 @@ def muni_lonlat(lau: dict) -> dict[str, tuple[float, float]]:
 
 
 def nearest_hospitals(places: dict[str, tuple[float, float]], items: list[dict]) -> dict[str, list]:
-    """{code: [km (1 decimal), index of the hospital]} for every code in `places`, over the items with beds >= 1."""
-    best: dict[str, int] = {}  # municipality -> index of its hospital with most beds
+    """{code: [km (1 decimal), index of the hospital]} for every code in `places`, over the GENERAL hospitals with beds >= 1
+    (class C11 "general"): "the nearest hospital" means one that takes any patient, not a mental-health or long-stay centre."""
+    best: dict[str, int] = {}  # municipality -> index of its general hospital with most beds
     for i, h in enumerate(items):
-        if (h["b"] or 0) >= 1 and (h["m"] not in best or h["b"] > items[best[h["m"]]]["b"]):
+        if h.get("f") == "general" and (h["b"] or 0) >= 1 and (h["m"] not in best or h["b"] > items[best[h["m"]]]["b"]):
             best[h["m"]] = i
     if not best:
-        raise ValueError("no hospital with beds")
+        raise ValueError("no general hospital with beds")
     hubs = [(m, places[m], i) for m, i in sorted(best.items())]
     out = {}
     for code, (lon, lat) in places.items():
@@ -109,7 +110,7 @@ def build_doc(cat: dict, places: dict, centroid: dict, codes: list[str]) -> tupl
                        "municipalities_with_hospital": len({h["m"] for h in items}),
                        "municipalities": len(codes), "by_dependency": by_dep},
             "distance": "Distancia en línea recta (círculo máximo) entre el centro del municipio y el centro del municipio del "
-                        "hospital con camas más cercano; 0 si el municipio tiene uno. No hay coordenadas de hospitales: cada "
+                        "hospital general con camas más cercano (no cuentan los de salud mental, larga estancia u otros especializados); 0 si el municipio tiene uno. No hay coordenadas de hospitales: cada "
                         "hospital está en el centro de su municipio. No cuenta el mar, las carreteras ni el tiempo de viaje.",
             "dependency": "Público: dependencias 1 a 8 del catálogo (servicios de salud, Ingesa, Defensa, diputaciones, "
                           "municipios y otros organismos públicos); privado: dependencia 20; otro: mutuas colaboradoras con "

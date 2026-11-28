@@ -1032,7 +1032,8 @@ centre ids are dropped when the xlsx is read.
   `x`, `y` are the `simple.json` `munis_centroid` of the municipality (the box of `shapes`): the catalogue has no coordinates.
 - `nearest`: `{INE: [km, index into items]}` for every municipality of `simple.json`: great-circle (haversine) kilometres, 1
   decimal, between the centroid (lon/lat, biggest ring) of the municipality and the centroid of the nearest municipality with a
-  hospital of at least 1 bed; `[0, i]` when it has one (`i` = its hospital with most beds). A straight line: no sea, roads or
+  GENERAL hospital (class "general", C11) of at least 1 bed; `[0, i]` when it has one (`i` = its general hospital with most beds).
+  Mental-health, long-stay and other specialised centres are not "the nearest hospital". A straight line: no sea, roads or
   travel time.
 - Lenses (`lenses.json`, group `people`, source `sanidad_cnh`): `hospital_beds` ("Camas de hospital por 1.000 habitantes",
   `float`, `higher_is: good`; beds of the municipalities' hospitals over population, area-weighted like the other municipal sums,

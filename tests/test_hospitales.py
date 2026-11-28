@@ -78,7 +78,7 @@ CAT = {
     "hospitals": [
         {"name": "Hospital Pequeño", "muni": "28079", "beds": 20, "cls": "general", "dep": "pu"},
         {"name": "Hospital Grande", "muni": "28079", "beds": 500, "cls": "general", "dep": "pr"},
-        {"name": "Hospital Norte", "muni": "31201", "beds": 90, "cls": "larga estancia", "dep": "ot"},
+        {"name": "Hospital Norte", "muni": "31201", "beds": 90, "cls": "general", "dep": "ot"},
         {"name": "Hospital Sin Camas", "muni": "99001", "beds": 0, "cls": "otros", "dep": "pu"},
     ],
 }
@@ -92,6 +92,14 @@ class NearestTest(unittest.TestCase):
 
     def doc(self):
         return hospitales.build_doc(CAT, PLACES, CENTROID, list(PLACES))
+
+    def test_only_general_hospitals_count_as_the_nearest(self):
+        cat = dict(CAT, hospitals=CAT["hospitals"] + [{"name": "Centro de Larga Estancia", "muni": "99001", "beds": 300, "cls": "larga estancia", "dep": "pu"},
+                                                      {"name": "Hospital de Salud Mental", "muni": "08019", "beds": 80, "cls": "salud mental", "dep": "pu"}])
+        doc, _ = hospitales.build_doc(cat, PLACES, CENTROID, list(PLACES))
+        self.assertGreater(doc["nearest"]["99001"][0], 0)
+        self.assertGreater(doc["nearest"]["08019"][0], 0)
+        self.assertEqual(doc["items"][doc["nearest"]["99001"][1]]["f"], "general")
 
     def test_zero_when_the_municipality_has_one_and_index_of_the_biggest(self):
         doc, _ = self.doc()
