@@ -123,11 +123,11 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, weather: false, energy: false, hospitals: false, fuel: false } };
-const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'weather', 'energy', 'hospitals', 'fuel'];
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, planes: false, weather: false, energy: false, hospitals: false, fuel: false } };
+const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'planes', 'weather', 'energy', 'hospitals', 'fuel'];
 const PT_KEYS = ['airports', 'ports', 'heritage', 'energy', 'hospitals']; // layers drawn as point markers
 const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas', 'hospitals']; // one group family per point kind; energy is split per plant type so a group never mixes types
-const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
+const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const phone = () => matchMedia('(max-width:760px)').matches;
@@ -190,7 +190,7 @@ function drawTop() {
   if (hover != null && hover !== st.sel && hover !== st.cmp && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
   drawFuel();
-  drawTrains();
+  drawRadar(performance.now());
 }
 /* city labels */
 let LABELS = [], MARKS = [];
@@ -434,7 +434,9 @@ function placeMarks() {
 }
 /* live trains (Renfe, through the public relay); positions are projected with the shared lon/lat module, then mapped into the box */
 const TRAIN_EVERY = 30000;
-const T = { alertsError: false, items: [], err: false, loading: false, timer: 0, busy: false, updated: 0, cancelled: null, alerts: null, alertsTotal: 0, panel: false };
+const T = { alertsError: false, items: [], err: false, loading: false, timer: 0, busy: false, updated: 0, cancelled: null, alerts: null, alertsTotal: 0, panel: false, map: new Map() };
+const P = { items: [], map: new Map(), err: false, loading: false, timer: 0, busy: false, updated: 0 };
+const RS = { sel: null }; // selected aircraft or train: { kind: 'plane' | 'train', id }
 const HHMM = (ms) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 function toBox(wx, wy) {
   const sh = D.shapes, bb = sh.canarias_world_bbox, can = sh.from_world_canarias;
@@ -445,28 +447,41 @@ const plural = (n, one, many) => `${NF0.format(n)} ${n === 1 ? one : many}`;
 const cancelledTotal = () => (T.cancelled && !T.cancelled.partial ? T.cancelled.cercanias + T.cancelled.ld : null);
 // The chip opens the "Trenes ahora" side panel when the relay sent cancellations or alerts (an older relay sends neither).
 const chipOpens = () => !T.err && !T.loading && (cancelledTotal() !== null || Array.isArray(T.alerts));
-function trainChip() {
-  const el = $('note');
-  if (!st.layers.trains) { fuelChip(); return; }
+const PL_LEG = [['#6b7280', 'suelo'], ['#e4572e', '< 10.000'], ['#e9b000', '10.000 - 20.000'], ['#3a86ff', '20.000 - 30.000'], ['#7b2cbf', '> 30.000 ft']];
+const planeLegend = () => `<span class="rd-lg"><em>Altitud</em>${PL_LEG.map(([c, n]) => `<i style="background:${c}"></i>${esc(n)}`).join(' ')}</span>`;
+function planesNow() {
+  const age = isNum(P.updated) ? (Date.now() - P.updated) / 1000 : 0, n = plural(P.items.length, 'avión', 'aviones');
+  return P.stale || age > 180 ? `${n} · hace ${NF0.format(Math.max(1, Math.round(age / 60)))} min` : `${n} ahora`;
+}
+function trainChip() { // trains and aircraft share one note; the name stays because every mode switch refreshes it
+  const el = $('note'), tOn = st.layers.trains, pOn = st.layers.planes;
+  if (!tOn && !pOn) { fuelChip(); return; }
   el.hidden = false;
-  const live = chipOpens();
-  if (T.err) el.textContent = 'No llegan los datos de trenes ahora.';
-  else if (T.loading) el.textContent = 'Cargando trenes…';
-  else if (live) {
-    const parts = [`${NF0.format(T.items.length)} trenes ahora`], c = cancelledTotal();
-    if (c !== null) parts.push(plural(c, 'cancelado', 'cancelados'));
-    if (Array.isArray(T.alerts)) parts.push(plural(T.alertsTotal, 'aviso', 'avisos'));
-    el.textContent = parts.join(' · ');
-  } else el.textContent = `${NF0.format(T.items.length)} trenes ahora · ${HHMM(T.updated)} · Renfe (CC BY 4.0)`;
-  const label = el.textContent;
-  if (st.layers.fuel && !SC.on) {
-    if (FU.err) el.innerHTML = esc(label) + ' · Los precios no llegan ahora.';
-    else if (FU.d && view.k >= FUEL_MIN_K) el.innerHTML = esc(label) + ' · ' + fuelRange();
+  const live = tOn && chipOpens(), segs = [];
+  if (tOn) {
+    if (T.err) segs.push('No llegan los datos de trenes ahora.');
+    else if (T.loading) segs.push('Cargando trenes…');
+    else if (live) {
+      const parts = [`${NF0.format(T.items.length)} trenes ahora`], c = cancelledTotal();
+      if (c !== null) parts.push(plural(c, 'cancelado', 'cancelados'));
+      if (Array.isArray(T.alerts)) parts.push(plural(T.alertsTotal, 'aviso', 'avisos'));
+      segs.push(pOn && phone() ? parts[0] : parts.join(' · '));
+    } else segs.push(pOn ? `${NF0.format(T.items.length)} trenes ahora` : `${NF0.format(T.items.length)} trenes ahora · ${HHMM(T.updated)} · Renfe (CC BY 4.0)`);
   }
+  if (pOn) segs.push(P.err ? 'Los aviones no llegan ahora.' : P.loading ? 'Cargando aviones…' : planesNow());
+  const label = segs.join(' · ');
+  let html = esc(label);
+  const lg = pOn && !P.err && !P.loading && !phone();
+  if (lg) html += planeLegend();
+  if (st.layers.fuel && !SC.on) {
+    if (FU.err) html += ' · Los precios no llegan ahora.';
+    else if (FU.d && view.k >= FUEL_MIN_K) html += ' · ' + fuelRange();
+  }
+  el.innerHTML = html; el.classList.toggle('rd2', lg);
   el.classList.toggle('click', live);
   if (live) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', label + '. Abrir el detalle.'); }
   else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); }
-  if (T.panel && !live) { T.panel = false; renderPanel(); }
+  if (T.panel && !chipOpens()) { T.panel = false; renderPanel(); }
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
@@ -535,49 +550,262 @@ async function pollTrains() {
       d = await r.json();
     }
     if (!Array.isArray(d.trains)) throw new Error('bad payload');
-    const out = [];
+    const out = [], map = new Map(), tp = performance.now();
     for (const t of d.trains) {
-      if (!isNum(t.lat) || !isNum(t.lon) || proj.hidden(t.lon, t.lat)) continue;
+      if (!isNum(t.lat) || !isNum(t.lon) || proj.hidden(t.lon, t.lat) || typeof t.id !== 'string' || map.has(trainKey(t))) continue;
       const [wx, wy] = proj.project(t.lon, t.lat), [x, y] = toBox(wx, wy);
-      if (isNum(x) && isNum(y)) out.push({ x, y, t });
+      if (!isNum(x) || !isNum(y)) continue;
+      const key = trainKey(t), prev = T.map.get(key); let it;
+      if (prev) {
+        // glide from where the dot is now; bearing from the last reported move when it was longer than 50 m
+        const my = (t.lat - prev.t.lat) * 111320, mx = (t.lon - prev.t.lon) * Math.cos(t.lat * Math.PI / 180) * 111320;
+        let rot = prev.rot;
+        if (Math.hypot(mx, my) > 50 && (x !== prev.tx || y !== prev.ty)) rot = Math.atan2(x - prev.tx, -(y - prev.ty));
+        const hist = prev.hist.slice(-9); if (x !== prev.tx || y !== prev.ty) hist.push([prev.tx, prev.ty]);
+        it = { x: prev.x, y: prev.y, x0: prev.x, y0: prev.y, tx: x, ty: y, tp, rot, hist, born: prev.born, t };
+      } else it = { x, y, x0: x, y0: y, tx: x, ty: y, tp, rot: null, hist: [], born: tp, t };
+      it.key = key; out.push(it); map.set(key, it);
     }
+    T.map = map;
     T.items = out; T.err = false; T.updated = Date.parse(d.updated) || Date.now();
     // Optional fields: an older relay has neither, and the page then behaves as before.
     const c = d.cancelled;
     T.cancelled = c && isNum(c.cercanias) && isNum(c.ld) ? { cercanias: c.cercanias, ld: c.ld, added: isNum(c.added) ? c.added : 0, partial: !!c.partial, items: Array.isArray(c.items) ? c.items : [] } : null;
     T.alerts = Array.isArray(d.alerts) ? d.alerts.filter((a) => a && typeof a.text === 'string') : null; T.alertsTotal = isNum(d.alerts_total) && T.alerts && d.alerts_total >= T.alerts.length ? d.alerts_total : (T.alerts ? T.alerts.length : 0); T.alertsError = !!d.alerts_error;
-  } catch (_) { T.items = []; T.err = true; T.cancelled = null; T.alerts = null; }
+  } catch (_) { T.items = []; T.map = new Map(); T.err = true; T.cancelled = null; T.alerts = null; }
   finally { clearTimeout(kill); T.busy = false; T.loading = false; }
-  trainChip(); if (T.panel) renderPanel(); schedule(true);
+  trainChip(); if (T.panel) renderPanel(); radarSelCheck(); radarKick(); schedule(true);
   if (st.layers.trains && !document.hidden && !T.timer) T.timer = setTimeout(pollTrains, TRAIN_EVERY);
 }
 function setTrains(on) {
   if (on) scExit();
   st.layers.trains = on; clearTimeout(T.timer); T.timer = 0;
-  if (on) { T.loading = true; T.items = []; T.err = false; trainChip(); pollTrains(); } else { T.items = []; T.cancelled = null; T.alerts = null; trainChip(); if (T.panel) { T.panel = false; renderPanel(); } schedule(true); }
+  if (on) { T.loading = true; T.items = []; T.map = new Map(); T.err = false; trainChip(); pollTrains(); radarKick(); } else { T.items = []; T.map = new Map(); radarSelCheck(); renderAttr(); T.cancelled = null; T.alerts = null; trainChip(); if (T.panel) { T.panel = false; renderPanel(); } schedule(true); }
 }
 document.addEventListener('visibilitychange', () => { if (!st.layers.trains) return; clearTimeout(T.timer); T.timer = 0; if (!document.hidden) pollTrains(); });
+// Relay ids repeat across Cercanías núcleos (C4-71891 Bilbao, C1-71891 León), so glide, trail and selection key on id + trip.
+const trainKey = (t) => t.id + '|' + (t.trip || '');
 const lateTrain = (t) => isNum(t.delay) && t.delay >= 300;
+const TRAIN_STATUS = { INCOMING_AT: 'Llegando a la estación', STOPPED_AT: 'Parado en la estación', IN_TRANSIT_TO: 'En camino a la siguiente parada' };
+let RNOW = 0;
+function stepTrain(it, now) { // linear glide from the previous dot to the new report over one poll interval
+  const u = Math.max(0, Math.min(1, (now - it.tp) / TRAIN_EVERY));
+  it.x = it.x0 + (it.tx - it.x0) * u; it.y = it.y0 + (it.ty - it.y0) * u;
+}
+/* Pre-rendered marks: one canvas per colour/shape and per 10 degrees of heading, blitted axis-aligned (a rotated drawImage of 1,600 marks per frame
+   is what makes software canvases slow). The 5 degree rounding of the heading is not visible at 14 px. */
+const ANG = 36, SPR = { dpr: 0, p: new Map(), t: new Map() };
+const angIdx = (rot) => Math.round((((rot % 6.2832) + 6.2832) % 6.2832) / 6.2832 * ANG) % ANG;
+function mkSprite(size, paint) {
+  const c = document.createElement('canvas'); c.width = c.height = Math.ceil(size * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, dpr * size / 2, dpr * size / 2); g.lineJoin = 'round'; paint(g); return c;
+}
+function sprites(m, key, n, paint) {
+  if (SPR.dpr !== dpr) { SPR.dpr = dpr; SPR.p.clear(); SPR.t.clear(); }
+  let a = m.get(key); if (!a) { a = new Array(n); m.set(key, a); }
+  return (i) => a[i] || (a[i] = paint(i));
+}
+function trainSprite(ld, col, rot) {
+  const ai = rot == null ? ANG : angIdx(rot), get = sprites(SPR.t, ld + col, ANG + 1, (i) => mkSprite(30, (g) => {
+    const r = ld ? 6 : 4.2;
+    if (i < ANG) { g.save(); g.rotate(i / ANG * 6.2832); g.beginPath(); g.moveTo(0, -r - 5); g.lineTo(r * 0.9 + 1, -r + 1); g.lineTo(-r * 0.9 - 1, -r + 1); g.closePath(); g.lineWidth = 2.6; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); }
+    g.beginPath(); if (ld) g.rect(-r, -r, 2 * r, 2 * r); else g.arc(0, 0, r, 0, 6.2832);
+    g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+  }));
+  return get(ai);
+}
 function drawTrains() {
   if (HS.on || !st.layers.trains || !T.items.length) return;
-  gT.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const now = RNOW, ph = phone();
+  gT.setTransform(1, 0, 0, 1, 0, 0);
   for (const it of T.items) {
+    stepTrain(it, now);
     const [x, y] = toScreen(it.x, it.y);
-    if (x < -8 || y < -8 || x > W + 8 || y > H + 8 || (!phone() && x > W - 372)) continue;
-    gT.beginPath(); gT.arc(x, y, 4.5, 0, 6.2832); gT.fillStyle = lateTrain(it.t) ? '#d98a0b' : '#0f766e'; gT.fill(); gT.lineWidth = 1.5; gT.strokeStyle = '#fff'; gT.stroke();
+    if (x < -16 || y < -16 || x > W + 16 || y > H + 16 || (!ph && x > W - 372)) continue;
+    const sp = trainSprite(it.t.net === 'ld' ? 1 : 0, lateTrain(it.t) ? '#d98a0b' : '#0f766e', it.rot), h = sp.width / 2;
+    const fade = Math.min(1, (now - it.born) / 900); if (fade < 1) gT.globalAlpha = fade;
+    gT.drawImage(sp, Math.round(x * dpr - h), Math.round(y * dpr - h));
+    if (fade < 1) gT.globalAlpha = 1;
   }
   gT.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-function trainAt(px, py) {
-  if (HS.on || !st.layers.trains) return null; let best = null, bd = 100;
-  for (const it of T.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = it; } }
-  return best;
-}
+function trainDelayText(t) { const d = t.delay; return !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`; }
 function trainTip(t) {
   const kind = t.net === 'ld' ? 'Larga distancia' : 'Cercanías', name = t.label || t.trip;
-  const d = t.delay, delay = !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`;
-  return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(delay)}</span>`;
+  return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(trainDelayText(t))}</span>`;
 }
+/* live aircraft (adsb.lol through the public relay, airline callsigns only) and the shared radar: dead reckoning between polls,
+   a 20 fps loop on the top canvas while a live layer is on, selection card with a trail of the past polls */
+const PLANE_EVERY = 60000, /* the relay refreshes every 6 min: polling faster only spends Worker requests */ PL_MAX_EXTRAP = 420, /* spec said 3 min, raised to 7 min on purpose: the relay refreshes adsb.lol every 6 min (FLIGHTS_FRESH_S 360), so a 3 min cap would freeze planes for half of every cycle */ KT = 0.514444, RADAR_MS = 45;
+const PLANE = new Path2D('M0 -.5C.06 -.5 .09 -.3 .09 -.18L.5 .08L.5 .17L.09 .06L.07 .3L.2 .4L.2 .47L0 .42L-.2 .47L-.2 .4L-.07 .3L-.09 .06L-.5 .17L-.5 .08L-.09 -.18C-.09 -.3 -.06 -.5 0 -.5Z');
+const planeColor = (a) => (a == null ? PL_LEG[0][0] : a < 10000 ? PL_LEG[1][0] : a < 20000 ? PL_LEG[2][0] : a < 30000 ? PL_LEG[3][0] : PL_LEG[4][0]);
+const AIRLINES = { RYR: 'Ryanair', VLG: 'Vueling', IBE: 'Iberia', IBS: 'Iberia Express', AEA: 'Air Europa', ANE: 'Air Nostrum', EZY: 'easyJet', EJU: 'easyJet Europe', EZS: 'easyJet Switzerland', TAP: 'TAP Air Portugal', TVF: 'Transavia France', TRA: 'Transavia', EWG: 'Eurowings', BAW: 'British Airways', DLH: 'Lufthansa', AFR: 'Air France', KLM: 'KLM', SWR: 'Swiss', UAE: 'Emirates', QTR: 'Qatar Airways', THY: 'Turkish Airlines', BEL: 'Brussels Airlines', WZZ: 'Wizz Air', NAX: 'Norwegian', NOZ: 'Norwegian', VOE: 'Volotea', BCS: 'European Air Transport', IBB: 'Binter Canarias', NTR: 'Binter Canarias', AUI: 'Ukraine International', ITY: 'ITA Airways', AZA: 'ITA Airways', SAS: 'SAS', FIN: 'Finnair', AUA: 'Austrian', LOT: 'LOT Polish', TOM: 'TUI Airways', TUI: 'TUI fly', JAF: 'TUI fly Belgium', EXS: 'Jet2', DAL: 'Delta', AAL: 'American Airlines', UAL: 'United', ELY: 'El Al', RAM: 'Royal Air Maroc', DAH: 'Air Algérie', MSR: 'EgyptAir', ETD: 'Etihad', UPS: 'UPS', FDX: 'FedEx', GEC: 'Lufthansa Cargo', PVG: 'Privilege Style', SWT: 'Swiftair', WFL: 'Fly Air Europa', ABR: 'ASL Airlines', LGL: 'Luxair', EIN: 'Aer Lingus', CFE: 'BA CityFlyer', VIR: 'Virgin Atlantic', CLX: 'Cargolux', ENT: 'Enter Air', LDM: 'Laudamotion', BTI: 'airBaltic', TAR: 'Tunisair', ICE: 'Icelandair', HVN: 'Vietnam Airlines', SXS: 'SunExpress', PGT: 'Pegasus', CPA: 'Cathay Pacific' };
+// the relay lets any ICAO operator callsign through; business-jet operators are not airline flights
+const BIZJET = new Set(['NJE', 'EJM', 'LXJ', 'VJT', 'XAJ', 'TVJ', 'GJT', 'FPG']);
+const airlineOf = (cs) => (/^[A-Z]{3}\d/.test(cs) ? AIRLINES[cs.slice(0, 3)] || null : null);
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+const compass = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+function stepPlane(it, now) {
+  const el = Math.min(PL_MAX_EXTRAP, it.age0 + (now - it.tp) / 1000), tx = it.tx + it.vx * el, ty = it.ty + it.vy * el;
+  const u = Math.min(1, (now - it.tp) / 1000), e = u * (2 - u); // ease-out glide of ~1 s onto the corrected track
+  it.x = it.x0 + (tx - it.x0) * e; it.y = it.y0 + (ty - it.y0) * e;
+}
+async function pollPlanes() {
+  P.timer = 0; if (!st.layers.planes || document.hidden || P.busy) return;
+  P.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 15000);
+  try {
+    if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
+    const proj = await PROJ_P;
+    // Test hook: localStorage.flightsFixture = '<JSON of a /flights response>' replaces the fetch.
+    let fx = null; try { fx = localStorage.getItem('flightsFixture'); } catch (_) { /* storage blocked */ }
+    let d;
+    if (fx) d = JSON.parse(fx);
+    else {
+      const r = await fetch(`${liveUrl()}/flights`, { signal: ctl.signal, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      d = await r.json();
+    }
+    if (!d || !Array.isArray(d.flights)) throw new Error('bad payload');
+    const out = [], map = new Map(), tp = performance.now(), up = Date.parse(d.updated), age0 = isNum(up) ? Math.max(0, Math.min(PL_MAX_EXTRAP, (Date.now() - up) / 1000)) : 0;
+    for (const f of d.flights) {
+      if (!f || typeof f.id !== 'string' || !isNum(f.lat) || !isNum(f.lon) || proj.hidden(f.lon, f.lat) || map.has(f.id) || BIZJET.has(f.id.slice(0, 3))) continue;
+      const [wx, wy] = proj.project(f.lon, f.lat), [x, y] = toBox(wx, wy);
+      if (!isNum(x) || !isNum(y)) continue;
+      const prev = P.map.get(f.id), gs = isNum(f.gs_kt) ? f.gs_kt : 0;
+      let rot = prev ? prev.rot : 0, vx = 0, vy = 0;
+      if (isNum(f.track)) { // heading and speed in box units come from a short projected step (any projection rotation is honoured); a step that crosses into the Canarias inset (or out of it) gives a jump, so it is checked against the opposite step and dropped
+        const stepM = 3000, br = f.track * Math.PI / 180, kx = 111320 * Math.cos(f.lat * Math.PI / 180);
+        const at = (sg) => { const [wx1, wy1] = proj.project(f.lon + sg * stepM * Math.sin(br) / kx, f.lat + sg * stepM * Math.cos(br) / 111320), [x1, y1] = toBox(wx1, wy1); return [x1 - x, y1 - y]; };
+        const [dx, dy] = at(1), [bx, by] = at(-1), dl = Math.hypot(dx, dy), bl = Math.hypot(bx, by);
+        if (isNum(dx) && isNum(dy) && isNum(bx) && isNum(by) && dl > 0 && Math.abs(dl - bl) <= 0.1 * dl) {
+          rot = Math.atan2(dx, -dy);
+          if (gs >= 20) { const m = gs * KT / stepM; vx = dx * m; vy = dy * m; }
+        }
+      }
+      const hist = prev ? prev.hist.slice(-9) : []; if (prev && (x !== prev.tx || y !== prev.ty)) hist.push([prev.tx, prev.ty]);
+      const el0 = Math.min(PL_MAX_EXTRAP, age0), sx = x + vx * el0, sy = y + vy * el0;
+      const it = { x: prev ? prev.x : sx, y: prev ? prev.y : sy, x0: prev ? prev.x : sx, y0: prev ? prev.y : sy, tx: x, ty: y, vx, vy, rot, tp, age0, hist, f };
+      out.push(it); map.set(f.id, it);
+    }
+    if (!st.layers.planes) return;
+    P.items = out; P.map = map; P.err = false; P.updated = isNum(up) ? up : Date.now(); P.stale = d.stale === true;
+  } catch (_) { if (!st.layers.planes) return; P.items = []; P.map = new Map(); P.err = true; }
+  finally { clearTimeout(kill); P.busy = false; P.loading = false; }
+  trainChip(); radarSelCheck(); radarKick(); schedule(true);
+  if (st.layers.planes && !document.hidden && !P.timer) P.timer = setTimeout(pollPlanes, PLANE_EVERY);
+}
+function setPlanes(on) {
+  if (on) scExit();
+  st.layers.planes = on; clearTimeout(P.timer); P.timer = 0;
+  if (on) { P.loading = true; P.items = []; P.map = new Map(); P.err = false; trainChip(); renderAttr(); pollPlanes(); radarKick(); }
+  else { P.items = []; P.map = new Map(); radarSelCheck(); trainChip(); renderAttr(); schedule(true); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (st.layers.planes) { clearTimeout(P.timer); P.timer = 0; if (!document.hidden) pollPlanes(); }
+  radarKick();
+});
+function planeSprite(col, rot) {
+  return sprites(SPR.p, col, ANG, (i) => mkSprite(26, (g) => { g.rotate(i / ANG * 6.2832); g.scale(14, 14); g.lineWidth = 2.6 / 14; g.strokeStyle = '#fff'; g.stroke(PLANE); g.fillStyle = col; g.fill(PLANE); }))(angIdx(rot));
+}
+function drawPlanes(now) {
+  if (HS.on || !st.layers.planes || !P.items.length) return;
+  const ph = phone();
+  gT.setTransform(1, 0, 0, 1, 0, 0);
+  for (const it of P.items) {
+    stepPlane(it, now);
+    const [x, y] = toScreen(it.x, it.y);
+    if (x < -14 || y < -14 || x > W + 14 || y > H + 14 || (!ph && x > W - 372)) continue;
+    const sp = planeSprite(planeColor(it.f.alt_ft), it.rot), h = sp.width / 2;
+    gT.drawImage(sp, Math.round(x * dpr - h), Math.round(y * dpr - h));
+  }
+  gT.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+const radarSelItem = () => (RS.sel ? (RS.sel.kind === 'plane' ? P.map : T.map).get(RS.sel.id) || null : null);
+function radarSelCheck() {
+  if (!RS.sel) return;
+  const on = RS.sel.kind === 'plane' ? st.layers.planes : st.layers.trains;
+  if (!on || !radarSelItem()) clearRadarSel(); else renderRadarCard();
+}
+function clearRadarSel() { if (!RS.sel) return; RS.sel = null; $('rcard').hidden = true; schedule(false); }
+function setRadarSel(kind, id) { RS.sel = { kind, id }; $('rcard').dataset.at = ''; renderRadarCard(); schedule(false); }
+function radarAt(px, py) {
+  if (HS.on || SC.on) return null;
+  const r = phone() ? 13 : 10; let best = null, bd = r * r;
+  if (st.layers.trains) for (const it of T.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = { kind: 'train', id: it.key, it }; } }
+  if (st.layers.planes) for (const it of P.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2; if (d <= bd) { bd = d; best = { kind: 'plane', id: it.f.id, it }; } }
+  return best;
+}
+const ftText = (ft) => (ft == null ? 'En tierra' : `${NF0.format(Math.round(ft * 0.3048))} m (${NF0.format(ft)} ft)`);
+function radarTip(rd) {
+  if (rd.kind === 'train') return trainTip(rd.it.t);
+  const f = rd.it.f, al = airlineOf(f.id);
+  return `<b>${esc(f.id + (al ? ' · ' + al : ''))}</b><span>${esc(f.alt_ft == null ? 'En tierra' : NF0.format(Math.round(f.alt_ft * 0.3048)) + ' m')}${isNum(f.gs_kt) ? esc(' · ' + NF0.format(Math.round(f.gs_kt * 1.852)) + ' km/h') : ''}</span>`;
+}
+function renderRadarCard() {
+  const it = radarSelItem(), el = $('rcard'); if (!it) return;
+  const kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`; let h;
+  if (RS.sel.kind === 'plane') {
+    const f = it.f, al = airlineOf(f.id), hd = isNum(f.track) ? `${NF0.format(Math.round(f.track))}° ${compass(f.track)}` : 'sin dato';
+    h = `<div class="rc-h"><b>${esc(f.id)}</b><span>${esc(al || 'Aerolínea sin identificar')}</span></div><ul class="rc-kv">${kv('Aeronave', f.type || 'sin dato')}${kv('Altitud', ftText(f.alt_ft))}${kv('Velocidad', isNum(f.gs_kt) ? NF0.format(Math.round(f.gs_kt * 1.852)) + ' km/h' : 'sin dato')}${kv('Rumbo', hd)}</ul><p class="rc-s">Adsb.lol · se mueve entre actualizaciones</p>`;
+  } else {
+    const t = it.t, kind = t.net === 'ld' ? 'Larga distancia' : 'Cercanías', m = /^([A-Z]{1,2}\d{1,2}[A-Za-z]?)-(\d+)/.exec(t.label || '');
+    h = `<div class="rc-h"><b>${esc(kind)}</b><span>${esc(m ? 'Línea ' + m[1] : 'Tren de Renfe')}</span></div><ul class="rc-kv">${kv('Tren', m ? m[2] : (t.label || '').replace(/-PLATF.*$/, '') || t.trip || 'sin dato')}${t.trip && m ? kv('Viaje', t.trip) : ''}${kv('Retraso', trainDelayText(t))}${kv('Estado', TRAIN_STATUS[t.status] || 'sin dato')}${it.rot != null ? kv('Rumbo', compass(it.rot * 180 / Math.PI)) : ''}</ul><p class="rc-s">Renfe · posición cada 30 s</p>`;
+  }
+  el.innerHTML = `<button class="rc-x" aria-label="Cerrar">×</button>` + h; el.hidden = false;
+}
+$('map').insertAdjacentHTML('beforeend', '<div class="rcard" id="rcard" role="dialog" aria-label="Detalle del tren o del avión" hidden></div>');
+$('rcard').addEventListener('click', (e) => { if (e.target.closest('.rc-x')) clearRadarSel(); });
+function placeCard(sx, sy) { // the card goes to the side that does not hide the selected item
+  const el = $('rcard'); if (el.hidden) return;
+  const cw = el.offsetWidth, ch = el.offsetHeight, ph = phone();
+  const lo = ph ? 84 : 56, hi = H - (ph ? $('panel').offsetHeight + 8 : 12), x0 = ph ? 8 : 12;
+  const cands = ph ? [[x0, 92]] : [[x0, 56], [x0, Math.round(H * 0.5)]];
+  if (sy - 26 - ch >= lo) cands.push([x0, Math.round(sy - 26 - ch)]); // just above the item
+  if (sy + 26 + ch <= hi) cands.push([x0, Math.round(sy + 26)]); // just below it
+  const hits = (c) => sx > c[0] - 24 && sx < c[0] + cw + 24 && sy > c[1] - 24 && sy < c[1] + ch + 24;
+  const cur = el.dataset.at ? el.dataset.at.split(',').map(Number) : null; if (cur && !hits(cur)) return; // keep the side while it is clear: the card must not hop around
+  const gap = (c) => Math.hypot(Math.max(c[0] - sx, 0, sx - (c[0] + cw)), Math.max(c[1] - sy, 0, sy - (c[1] + ch))); // distance from the item to the card box
+  let pick = cands[0];
+  const clear = cands.find((c) => !hits(c));
+  if (clear) pick = clear;
+  else { // nothing is clear: take the side that covers the item least; on a phone the other side is the bottom edge above the sheet
+    if (ph) cands.push([x0, lo], [x0, Math.max(lo, Math.round(hi - ch))]);
+    pick = cands.reduce((a, c) => (gap(c) > gap(a) ? c : a));
+  }
+  const key = pick[0] + ',' + pick[1];
+  if (el.dataset.at !== key) { el.dataset.at = key; el.style.left = pick[0] + 'px'; el.style.top = pick[1] + 'px'; }
+}
+function drawRadar(now) {
+  RNOW = now;
+  const sel = HS.on ? null : radarSelItem(), kind = RS.sel && RS.sel.kind;
+  if (sel) {
+    if (kind === 'plane') stepPlane(sel, now); else stepTrain(sel, now);
+    const col = kind === 'plane' ? planeColor(sel.f.alt_ft) : lateTrain(sel.t) ? '#d98a0b' : '#0f766e';
+    const pts = sel.hist.map((q) => toScreen(q[0], q[1])); pts.push(toScreen(sel.x, sel.y));
+    if (pts.length > 1) {
+      gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.lineJoin = 'round'; gT.lineCap = 'round';
+      for (const [w, c] of [[5, 'rgba(255,255,255,.85)'], [2.4, col]]) { gT.beginPath(); pts.forEach((q, i) => (i ? gT.lineTo(q[0], q[1]) : gT.moveTo(q[0], q[1]))); gT.lineWidth = w; gT.strokeStyle = c; gT.stroke(); }
+    }
+  }
+  drawTrains(); drawPlanes(now);
+  if (sel) {
+    const [x, y] = toScreen(sel.x, sel.y);
+    gT.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gT.beginPath(); gT.arc(x, y, 13, 0, 6.2832); gT.lineWidth = 4.5; gT.strokeStyle = '#fff'; gT.stroke(); gT.lineWidth = 2; gT.strokeStyle = css('--ink', '#16211f'); gT.stroke();
+    placeCard(x, y);
+  }
+}
+const RD = { raf: 0, last: 0, ms: 0, n: 0 };
+const radarActive = () => (st.layers.planes || st.layers.trains) && !document.hidden && !HS.on && !SC.on;
+function radarLoop(ts) {
+  RD.raf = 0; if (!radarActive()) return;
+  RD.raf = requestAnimationFrame(radarLoop);
+  if (ts - RD.last < Math.max(RADAR_MS, RD.ms * 2) || raf) return; RD.last = ts; // a slow canvas lowers the frame rate instead of freezing the page
+  const t0 = performance.now(); drawTop(); const dt = performance.now() - t0;
+  RD.ms = RD.ms ? RD.ms * 0.9 + dt * 0.1 : dt; RD.n++;
+  try { if (localStorage.getItem('radarDebug') === '1') document.documentElement.dataset.radarMs = RD.ms.toFixed(2) + ',' + RD.n; } catch (_) { /* storage blocked */ }
+}
+function radarKick() { if (!RD.raf && radarActive()) RD.raf = requestAnimationFrame(radarLoop); }
 /* fuel layer: stations of the relay /fuel (MITECO, CC BY 4.0) drawn on the top canvas (11k points, no DOM markers), coloured by gasóleo A
    in 5 quantile classes; dots show from zoom 2, below that only the chip with the national mean */
 const FUEL_EVERY = 30 * 60 * 1000, FUEL_MIN_K = 2, FUEL_COLORS = ['#2a9d8f', '#8cb369', '#e9c46a', '#f4a261', '#c1121f'];
@@ -587,7 +815,7 @@ const fuelRange = () => `Gasóleo A hoy: <b>${esc(EUR3(FU.min))} – ${esc(EUR3(
 function fuelChip() {
   const el = $('note');
   if (SC.on) return; // census sections show no dots: the note belongs to the sections mode
-  if (st.layers.trains) { trainChip(); return; }
+  if (st.layers.trains || st.layers.planes) { trainChip(); return; }
   if (!st.layers.fuel) { if (!HS.on) { el.hidden = true; el.textContent = ''; } return; }
   el.hidden = false; el.classList.remove('click'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label');
   if (FU.err) el.textContent = 'Los precios no llegan ahora.';
@@ -879,9 +1107,9 @@ cvt.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') {
     if (SC.on) { scHover(p); return; }
     if (HS.on) { histHover(p); return; }
-    const fu = fuelAt(p[0], p[1]), tr = trainAt(p[0], p[1]);
-    if (!tr && fu) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
-    if (tr) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
+    const fu = fuelAt(p[0], p[1]), rd = radarAt(p[0], p[1]);
+    if (!rd && fu) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
+    if (rd) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(radarTip(rd), p[0] + 14, p[1] + 14); return; }
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
     if (h == null) tip.hidden = true; else {
@@ -896,7 +1124,8 @@ const endp = (e) => {
   if (e.type === 'pointercancel' || !tap) return;
   if (SC.on) { scTap(p); return; }
   if (HS.on) { histTap(p, e.pointerType); return; }
-  const tr = trainAt(p[0], p[1]); if (tr) { showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
+  const rd = radarAt(p[0], p[1]); if (rd) { setRadarSel(rd.kind, rd.id); tip.hidden = true; return; }
+  clearRadarSel();
   const i = hitAt(p[0], p[1]), fu = fuelAt(p[0], p[1]);
   // a tap selects the municipality; the station tooltip only when that municipality is already the selected one (or none is under the finger)
   if (fu && (i < 0 || i === st.sel)) { showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
@@ -1083,7 +1312,7 @@ function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fue
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [EL.on ? elecAttr() : '', transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
+  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1120,7 +1349,7 @@ function writeHash() {
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
-function layerAvail(k) { return k === 'trains' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
+function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
@@ -1129,7 +1358,7 @@ function applyHash() {
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
-    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else st.layers[k] = on;
+    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else st.layers[k] = on;
   }
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
@@ -1139,7 +1368,7 @@ function applyHash() {
   const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
   else if (!m && st.sel != null) { st.sel = null; st.cmp = null; st.pick = false; updateLabels(); renderPanel(); redraw(); }
-  if (m && IDX[m] != null && p.get('sec') === '1' && !c && !wantV && !ly.includes('trains')) scEnter(m); else if (SC.on) { scExit(); if (st.cmp != null) { fitBoth(); redraw(); } }
+  if (m && IDX[m] != null && p.get('sec') === '1' && !c && !wantV && !ly.includes('trains') && !ly.includes('planes')) scEnter(m); else if (SC.on) { scExit(); if (st.cmp != null) { fitBoth(); redraw(); } }
 }
 window.addEventListener('hashchange', applyHash);
 
@@ -1450,7 +1679,7 @@ $('bar').addEventListener('click', (e) => {
 });
 $('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
 $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
-$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
+$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'planes') setPlanes(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
 $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
@@ -1458,7 +1687,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec();
+  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec();
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -1652,7 +1881,7 @@ function histOff(redo) {
   // Back to the view from before Historia; a selection made inside it (or a direct entry at k=1) zooms onto that municipality as select() does.
   const c = st.sel != null ? CENT[CODES[st.sel]] : null;
   if (HS.saved && !(HS.saved.k === 1 && c)) Object.assign(view, HS.saved); else if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; }
-  HS.saved = null; clamp(); histUi(false); tip.hidden = true; trainChip(); mapLabel();
+  HS.saved = null; clamp(); histUi(false); tip.hidden = true; trainChip(); mapLabel(); radarKick();
   renderLegend(); renderNat(); renderYear(); renderAttr(); renderPanel();
   if (redo !== false) { redraw(); writeHash(); }
 }
@@ -1724,6 +1953,7 @@ async function scEnter(code) {
   SC.loading = null;
   if (st.sel !== i || st.cmp != null || HS.on || V.on || T.panel || WX.panel || SC.on) return; // the page moved on while the file loaded
   if (st.layers.trains) { const cb = document.querySelector('#lmenu [data-l="trains"]'); if (cb) cb.checked = false; setTrains(false); }
+  if (st.layers.planes) { const cb = document.querySelector('#lmenu [data-l="planes"]'); if (cb) cb.checked = false; setPlanes(false); }
   st.pick = false; stopPlay(); hover = null; SC.d = d; SC.code = code; SC.sec = null; SC.hov = null; SC.on = true;
   document.body.classList.add('sc'); tip.hidden = true;
   if (phone()) { $('panel').classList.remove('open'); syncCaret(); } // the map, legend and bar stay visible; a tap on a section opens the sheet

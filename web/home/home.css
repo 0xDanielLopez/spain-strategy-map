@@ -298,3 +298,18 @@ body.sc .pill,body.sc .wchip,body.sc #wnote{display:none!important}
 .el-note{margin:6px 0 8px}
 
 .el-lh{flex-basis:100%;font-weight:600;color:var(--ink-2,#555)}
+/* live radar: aircraft legend in the note and the selection card */
+#note.rd2{white-space:normal;border-radius:18px;text-align:center}
+#note:not([hidden]).rd2~#wnote{top:84px}
+#note .rd-lg{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:3px;font-size:11px}#note .rd-lg em{font-style:normal;margin-right:4px}
+#note .rd-lg i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:4px}
+#note .rd-lg i:first-child{margin-left:0}
+.rcard{position:absolute;z-index:21;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(22,33,31,.16);padding:10px 12px 8px;font-size:13px;line-height:1.35}
+.rcard[hidden]{display:none}
+.rc-h{display:flex;flex-direction:column;padding-right:34px}.rc-h b{font-size:17px}.rc-h span{color:var(--muted)}
+.rc-x{position:absolute;top:2px;right:2px;width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted)}
+.rc-x:hover{color:var(--accent)}
+.rc-kv{list-style:none;margin:8px 0 4px;padding:0}.rc-kv li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:1px solid var(--line)}.rc-kv span{color:var(--muted)}.rc-kv b{font-weight:600;text-align:right}
+.rc-s{margin:2px 0 0;font-size:11px;color:var(--muted)}
+@media (max-width:760px){.rcard{left:8px!important;right:8px;width:auto;padding:8px 12px 6px}.rc-s{display:none}.rc-h b{font-size:16px}.rc-kv{margin:4px 0 2px}.rc-kv{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}}
+body.hist .rcard,body.sc .rcard{display:none!important}
