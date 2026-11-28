@@ -1099,7 +1099,7 @@ No winners and no titles are read.
 Days that the public administrations take to pay their suppliers (Periodo Medio de Pago, Ministerio de Hacienda, Central de
 Información). Source `hacienda_pmp` (`pipeline/sources/hacienda_pmp.py`: one xlsx per month, `.../cdi/pmp/publicacion-pmp-YYYY-MM.xlsx`,
 from 2024-08; sheets "Tabla 4.1" for the 17 CCAA and "Tabla 5.2" for the local entities), builder `pipeline/build/pmp.py`
-(`uv run python -m pipeline fetch hacienda_pmp`, `process hacienda_pmp`, `build pmp`). About 35 kB.
+(`uv run python -m pipeline fetch hacienda_pmp`, `process hacienda_pmp`, `build pmp`). About 35 kB. Hacienda fills the newest files in place, so `fetch` always downloads the last 3 months again (older months stay cached; `--force` redownloads all).
 
 ```jsonc
 {

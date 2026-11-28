@@ -37,6 +37,7 @@ FIRST_MONTH = "2024-08"
 MONTH_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 SHEET_CCAA, SHEET_LOCAL = "Tabla 4.1", "Tabla 5.2"
 LEGAL_LIMIT_DAYS = 30
+REFRESH_MONTHS = 3  # Hacienda fills the newest files in place, so the last months are downloaded again on every fetch
 MONTHLY_MAX_TOWN_HALLS = 500  # a file with fewer town halls is a plain monthly one (about 106); a quarterly one has about 8,100
 
 T_TOWN, T_PROVINCIAL = "Ayuntamiento", "Diputación/Consejo/Cabildo"
@@ -250,9 +251,10 @@ class HaciendaPmp(Source):
 
     def fetch(self, force=False):
         months = months_to_fetch(self.offline, self._cached_months())
+        recent = set() if self.offline else set(months[-(REFRESH_MONTHS + 1):])  # +1: the current month, usually a 404
         for m in months:
             try:
-                self.download(BASE.format(month=m), f"pmp_{m}.xlsx", force=force, expect_binary=True)
+                self.download(BASE.format(month=m), f"pmp_{m}.xlsx", force=force or m in recent, expect_binary=True)
             except urllib.error.HTTPError as exc:
                 exc.close()
                 if exc.code != 404 or m == FIRST_MONTH:

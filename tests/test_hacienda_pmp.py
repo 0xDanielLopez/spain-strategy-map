@@ -171,6 +171,22 @@ class Assemble(unittest.TestCase):
             hp.months_to_fetch(True, [])
 
 
+class Refresh(unittest.TestCase):
+    def test_recent_months_are_downloaded_again(self):
+        calls = []
+        src = hp.HaciendaPmp.__new__(hp.HaciendaPmp)
+        src.download = lambda url, name, force=False, **kw: calls.append((name, force))
+        src.__class__ = type("T", (hp.HaciendaPmp,), {"offline": False, "_cached_months": lambda self: []})
+        orig = hp.months_to_fetch
+        hp.months_to_fetch = lambda offline, cached, today=None: ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]
+        try:
+            src.fetch()
+        finally:
+            hp.months_to_fetch = orig
+        self.assertEqual([n for n, f in calls if f], ["pmp_2026-06.xlsx", "pmp_2026-07.xlsx", "pmp_2026-08.xlsx", "pmp_2026-09.xlsx"])
+        self.assertFalse(dict(calls)["pmp_2026-05.xlsx"])
+
+
 class Builder(unittest.TestCase):
     PAYLOAD = {
         "months": ["2026-08", "2026-09"], "published_through": "2026-10", "unmatched": [],
