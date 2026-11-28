@@ -19,7 +19,7 @@ globalThis.fetch = async (url, init) => {
 };
 const { parseFuel, num } = await import("../src/fuel.js");
 const { default: worker } = await import("../src/index.js");
-const env = { ALLOWED_ORIGINS: "https://ok.example" };
+const env = { ALLOWED_ORIGINS: "https://ok.example", FUEL_MIN_ROWS: "1" }; // fixture is tiny
 const ctx = { waitUntil() {} };
 const req = (path, origin) => new Request("https://x.test" + path, { headers: origin ? { Origin: origin } : {} });
 
@@ -37,7 +37,7 @@ test("parseFuel: filters, rounding, province mapping, means", () => {
   assert.equal(o.updated, "28/11/2026 16:54:56");
   assert.equal(o.source, "MITECO");
   assert.equal(o.license, "CC BY 4.0, Ministerio para la Transición Ecológica y el Reto Demográfico");
-  // dropped: Tipo Venta R, no prices at all, no coordinates
+  // dropped: Tipo Venta R, no prices at all, no coordinates, (0,0)
   assert.equal(o.stations.length, 5);
   assert.deepEqual(o.stations[0], [39.2114, -1.5392, 1.649, 1.399, "02"]);
   assert.deepEqual(o.stations[1], [40.4168, -3.7038, 1.5, null, "28"]);
@@ -54,6 +54,16 @@ test("parseFuel: filters, rounding, province mapping, means", () => {
 
 test("parseFuel rejects a malformed answer", () => {
   assert.throws(() => parseFuel({}), /ListaEESSPrecio/);
+  assert.throws(() => parseFuel({ ListaEESSPrecio: [], ResultadoConsulta: "ERROR" }), /ResultadoConsulta/);
+  assert.throws(() => parseFuel({ ListaEESSPrecio: [], ResultadoConsulta: "OK" }, 5000), /rows/);
+});
+
+test("route: empty upstream answer is an error, not cached as good data", async () => {
+  const saved = { ...fx };
+  fx.ListaEESSPrecio = [];
+  const r = await worker.fetch(req("/fuel?x=1"), { ...env, FUEL_MIN_ROWS: "5000" }, ctx);
+  fx.ListaEESSPrecio = saved.ListaEESSPrecio;
+  assert.ok(r.status >= 500);
 });
 
 test("/fuel route: payload, CORS, cache, error shape", async () => {

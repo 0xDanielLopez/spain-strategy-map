@@ -1,7 +1,7 @@
 import { trainsFrom, flightsFrom } from "./transform.js";
 import { parseForecast, parseWarnings } from "./weather.js";
 import { CITIES } from "./cities.js";
-import { parseFuel, FUEL_URL } from "./fuel.js";
+import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
 const TIMEOUT_MS = 8000;
@@ -90,14 +90,14 @@ async function buildWeather() {
 }
 
 // ~12 MB of JSON: the shared 8 s timeout is too short for it.
-async function buildFuel() {
+async function buildFuel(env) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 25000);
   try {
     const res = await fetch(FUEL_URL, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
     if (!res.ok) throw new Error(`upstream ${res.status}`);
     const text = (await res.text()).replace(/^﻿/, "");
-    return parseFuel(JSON.parse(text));
+    return parseFuel(JSON.parse(text), Number(env && env.FUEL_MIN_ROWS) || MIN_ROWS);
   } finally {
     clearTimeout(timer);
   }

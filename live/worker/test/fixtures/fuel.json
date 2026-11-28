@@ -8,6 +8,7 @@
     {"Latitud": "37,000000", "Longitud (WGS84)": "-5,000000", "Precio Gasoleo A": "1,100", "Precio Gasolina 95 E5": "1,100", "IDProvincia": "41", "Tipo Venta": "R"},
     {"Latitud": "38,000000", "Longitud (WGS84)": "-4,000000", "Precio Gasoleo A": "", "Precio Gasolina 95 E5": "", "IDProvincia": "14", "Tipo Venta": "P"},
     {"Latitud": "", "Longitud (WGS84)": "", "Precio Gasoleo A": "1,700", "Precio Gasolina 95 E5": "", "IDProvincia": "14", "Tipo Venta": "P"},
+    {"Latitud": "0,000000", "Longitud (WGS84)": "0,000000", "Precio Gasoleo A": "1,659", "Precio Gasolina 95 E5": "1,499", "IDProvincia": "08", "Tipo Venta": "P"},
     {"Latitud": "42,0", "Longitud (WGS84)": "-2,0", "Precio Gasoleo A": "1,6", "Precio Gasolina 95 E5": "", "IDProvincia": "2", "Tipo Venta": "P"}
   ],
   "ResultadoConsulta": "OK"
