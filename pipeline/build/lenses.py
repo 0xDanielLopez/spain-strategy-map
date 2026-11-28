@@ -261,9 +261,9 @@ HOSPITAL_LENSES = {
         "group": "people", "name": "Distancia al hospital más cercano", "icon": "l-commute", "emoji": "🚑",
         "unit": "km en línea recta", "format": "float", "scale": "linear", "higher_is": "bad", "source": "sanidad_cnh",
         "ramp": ["#fdf3d0", "#f6c971", "#e8894a", "#c4476a", "#7a2670", "#2a0f45"], "digits": 1,
-        "note": "Línea recta entre centros de municipio: no cuenta el mar, las carreteras ni el tiempo de viaje. Una isla sin hospital se mide hasta el más cercano, aunque esté en otra isla.",
+        "note": "Línea recta entre centros de municipio: no cuenta el mar, las carreteras ni el tiempo de viaje. Una isla sin hospital se mide hasta el más cercano, aunque esté en otra isla. El más cercano puede ser un centro de salud mental o de larga estancia, no un hospital general.",
         "description": "Distancia media, ponderada por habitantes, desde el centro de cada municipio del hexágono hasta el centro del municipio del hospital con camas más cercano ({catalogue}, hospitales en funcionamiento a {as_of}, Ministerio de Sanidad); 0 si el municipio tiene uno. "
-        "El catálogo no trae coordenadas de hospitales: se usa el centro del municipio. Entran todos los hospitales, públicos y privados, también los de larga estancia.",
+        "El catálogo no trae coordenadas de hospitales: se usa el centro del municipio. Entran todos los hospitales con camas, públicos y privados, también los de salud mental, de larga estancia y otros centros con internamiento: en cerca de 1 de cada 6 municipios el más cercano no es un hospital general.",
     }),
 }
 # Town-hall procurement 2025 (PLACSP), group "prosperity". Shares are null in a hex with fewer than MIN_LOTS lots in their
