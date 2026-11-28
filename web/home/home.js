@@ -105,18 +105,19 @@ let PATHS, BBOX, CANARY, colors, palette = [];
 const map = $('map'), cv = $('cv'), cvt = $('cvt'), gB = cv.getContext('2d'), gT = cvt.getContext('2d'), ov = $('ov'), tip = $('tip');
 let W = 0, H = 0, dpr = 1, raf = 0;
 const view = { k: 1, cx: 500, cy: 460 };
+const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
   if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
   return { l: 0, r: 384, t: 4, b: 128 };
 }
-function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / SW, fh / SH) }; }
+function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / VB.w, fh / VB.h) }; }
 const scale = () => frame().s0 * view.k;
 function toScreen(x, y) { const f = frame(), s = f.s0 * view.k; return [(x - view.cx) * s + f.ox, (y - view.cy) * s + f.oy]; }
 function toMap(px, py) { const f = frame(), s = f.s0 * view.k; return [(px - f.ox) / s + view.cx, (py - f.oy) / s + view.cy]; }
 function clamp() {
   view.k = Math.max(1, Math.min(60, view.k));
-  view.cx = Math.max(0, Math.min(SW, view.cx)); view.cy = Math.max(0, Math.min(SH, view.cy));
-  if (view.k === 1) { view.cx = SW / 2; view.cy = SH / 2; }
+  view.cx = Math.max(VB.x, Math.min(VB.x + VB.w, view.cx)); view.cy = Math.max(VB.y, Math.min(VB.y + VB.h, view.cy));
+  if (view.k === 1) { view.cx = VB.x + VB.w / 2; view.cy = VB.y + VB.h / 2; }
 }
 function setT(g) { const f = frame(), s = f.s0 * view.k; g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (f.ox - view.cx * s), dpr * (f.oy - view.cy * s)); }
 function visible(i) {
@@ -383,7 +384,7 @@ function setTrains(on) {
 document.addEventListener('visibilitychange', () => { if (!st.layers.trains) return; clearTimeout(T.timer); T.timer = 0; if (!document.hidden) pollTrains(); });
 const lateTrain = (t) => isNum(t.delay) && t.delay >= 300;
 function drawTrains() {
-  if (!st.layers.trains || !T.items.length) return;
+  if (HS.on || !st.layers.trains || !T.items.length) return;
   gT.setTransform(dpr, 0, 0, dpr, 0, 0);
   for (const it of T.items) {
     const [x, y] = toScreen(it.x, it.y);
@@ -393,7 +394,7 @@ function drawTrains() {
   gT.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function trainAt(px, py) {
-  if (!st.layers.trains) return null; let best = null, bd = 100;
+  if (HS.on || !st.layers.trains) return null; let best = null, bd = 100;
   for (const it of T.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = it; } }
   return best;
 }
@@ -402,13 +403,13 @@ function trainTip(t) {
   const d = t.delay, delay = !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`;
   return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(delay)}</span>`;
 }
-function redraw() { drawBase(); drawTop(); placeMarks(); placeLabels(); }
+function redraw() { if (HS.on) { drawHist(); drawTop(); return; } drawBase(); drawTop(); placeMarks(); placeLabels(); }
 function schedule(full) { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (full) redraw(); else { drawTop(); } }); }
 function resize() {
   const w = map.clientWidth, h = map.clientHeight; if (!w || !colors) return;
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = w; H = h;
   [cv, cvt].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; });
-  clamp(); redraw();
+  clamp(); redraw(); posHistBtn();
 }
 /* hit test */
 const probe = document.createElement('canvas').getContext('2d');
@@ -443,6 +444,7 @@ cvt.addEventListener('pointermove', (e) => {
     return;
   }
   if (e.pointerType === 'mouse') {
+    if (HS.on) { histHover(p); return; }
     const tr = trainAt(p[0], p[1]);
     if (tr) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
@@ -523,6 +525,7 @@ function trendHTML(code) {
   return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Renta por persona de ${YEARS[0]} a ${YEARS[LAST]}"><path d="${line(n)}" fill="none" stroke="#a9bdb8" stroke-width="2" stroke-dasharray="4 3"/><path d="${line(s)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(li)}" cy="${Y(s[li])}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text x="${x0}" y="${h - 6}">${YEARS[fi]}</text><text x="${x1}" y="${h - 6}" text-anchor="end">${YEARS[li]}</text><text x="${X(li) - 8}" y="${Y(s[li]) - 8}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(NF0.format(s[li]))} €</text></svg><div class="cap">Renta por persona ${YEARS[fi]}-${YEARS[li]}. Línea discontinua: media de España.</div>`;
 }
 function renderPanel() {
+  if (HS.on) { histPanel(); return; }
   const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle');
   if (T.panel && st.sel == null && st.layers.trains) {
     tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
@@ -550,13 +553,14 @@ function renderPanel() {
   $('xbtn').onclick = () => select(null); renderAttr();
 }
 function renderAttr() {
+  if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = LAYER_KEYS.some((k) => k !== 'trains' && st.layers[k]);
   $('attr').textContent = [D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources].filter(Boolean).join(' ');
 }
 function select(code) {
   st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) T.panel = false;
   if (st.sel != null) {
-    const c = CENT[CODES[st.sel]]; if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
+    const c = CENT[CODES[st.sel]]; if (c && !HS.on) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
     if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   }
   updateLabels(); renderPanel(); resize(); writeHash();
@@ -564,8 +568,9 @@ function select(code) {
 /* state in the hash: m = municipality, i = indicator, ly = layers */
 let booting = true;
 function writeHash() {
-  if (booting) return;
+  if (booting || HS.pending) return;
   const p = new URLSearchParams();
+  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
   if (st.key !== 'income' || st.sel != null) p.set('i', st.key);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
@@ -575,6 +580,8 @@ function writeHash() {
 function layerAvail(k) { return k === 'trains' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
+  if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
+  if (HS.on) histOff(false);
   const key = i && IND_BY[i] ? i : 'income';
   if (key !== st.key) setIndicator(key);
   for (const k of LAYER_KEYS) {
@@ -636,12 +643,193 @@ function syncCaret() { $('pcar').textContent = $('panel').classList.contains('op
 $('phead').addEventListener('click', () => { $('panel').classList.toggle('open'); syncCaret(); resize(); });
 window.addEventListener('resize', () => resize());
 
+/* Historia mode: the peninsula through the cuts of historia.json (entities are SVG paths in the same box as the municipality paths).
+   Self-contained block: state in HS, entry points histOn / histOff / histApply; hooks in redraw, renderPanel, renderAttr, writeHash, applyHash. */
+const HS = { on: false, data: null, loading: null, ci: 0, play: 0, muni: {}, land: null, hatch: {}, start: 722 };
+const INK_H = '#16211f', LAND_H = '#e8e4d8';
+function histLoad() {
+  if (HS.data) return Promise.resolve(HS.data);
+  return (HS.loading = HS.loading || fetch(new URL('../data/historia.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
+    for (const c of d.cortes) for (const e of c.entidades) e.p = new Path2D(e.d);
+    return (HS.data = d);
+  }).catch((err) => { HS.loading = null; throw err; }));
+}
+const histCut = () => HS.data.cortes[HS.ci];
+const histColor = (e) => HS.data.linajes[e.linaje] || '#9aa0a6';
+const histDates = (e) => [e.desde ? 'desde ' + histFmtDate(e.desde) : '', e.hasta ? 'hasta ' + histFmtDate(e.hasta) : ''].filter(Boolean).join(' ');
+const histFmtDate = (t) => { const m = /^(-?)(\d+)/.exec(t); return m ? m[2].replace(/^0+(?=\d)/, '') + (m[1] ? ' a. C.' : '') : t; };
+const histNear = (year) => { const c = HS.data.cortes; let b = 0; c.forEach((x, i) => { if (Math.abs(x.year - year) < Math.abs(c[b].year - year)) b = i; }); return b; };
+// Peninsula land: every municipality outside the Canary Islands inset, in one neutral colour.
+function histLand() {
+  if (!HS.land) {
+    HS.land = [];
+    for (let i = 0; i < N; i++) {
+      if (!PATHS[i]) continue; const o = i * 4, cx = (BBOX[o] + BBOX[o + 2]) / 2, cy = (BBOX[o + 1] + BBOX[o + 3]) / 2;
+      if (!(cx > CANARY[0] && cx < CANARY[2] && cy > CANARY[1] && cy < CANARY[3])) HS.land.push(i);
+    }
+  }
+  return HS.land;
+}
+function histHatch(col) {
+  const key = col + dpr; if (HS.hatch[key]) return HS.hatch[key];
+  const sz = Math.round(8 * dpr), c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d');
+  g.fillStyle = col; g.globalAlpha = 0.3; g.fillRect(0, 0, sz, sz); g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 2 * dpr;
+  g.beginPath(); for (const o of [0, -sz / 2, sz / 2]) { g.moveTo(o, sz + o); g.lineTo(sz + o, o); } g.stroke();
+  return (HS.hatch[key] = gB.createPattern(c, 'repeat'));
+}
+// Label point of an entity, computed once: the grid point inside the largest ring farthest from every edge, plus the half width of the run there.
+function histLabelPoint(e) {
+  if (e.lp !== undefined) return e.lp;
+  const rings = e.d.split('M').filter(Boolean).map((r) => { const n = r.match(/-?\d+(?:\.\d+)?/g).map(Number), pts = []; for (let k = 0; k + 1 < n.length; k += 2) pts.push([n[k], n[k + 1]]); return pts; });
+  const area = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length]; a += r[i][0] * q[1] - q[0] * r[i][1]; } return Math.abs(a); };
+  const big = rings.reduce((a, r) => (area(r) > area(a) ? r : a), rings[0]);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [x, y] of big) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const segs = []; for (const r of rings) for (let i = 0; i < r.length; i++) segs.push([r[i], r[(i + 1) % r.length]]);
+  const dist = (x, y) => {
+    let m = 1e18;
+    for (const [a, b] of segs) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((x - a[0]) * dx + (y - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); const ex = a[0] + t * dx - x, ey = a[1] + t * dy - y; m = Math.min(m, ex * ex + ey * ey); }
+    return Math.sqrt(m);
+  };
+  let best = null, bd = -1; const G = 18;
+  for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+    const x = x0 + ((i + 0.5) / G) * (x1 - x0), y = y0 + ((j + 0.5) / G) * (y1 - y0);
+    if (!probe.isPointInPath(e.p, x, y)) continue; const d = dist(x, y); if (d > bd) { bd = d; best = [x, y]; }
+  }
+  if (!best) return (e.lp = null);
+  const step = Math.max((x1 - x0) / 60, 0.2); let l = 0, r = 0;
+  while (l < 60 && probe.isPointInPath(e.p, best[0] - (l + 1) * step, best[1])) l++;
+  while (r < 60 && probe.isPointInPath(e.p, best[0] + (r + 1) * step, best[1])) r++;
+  return (e.lp = { x: best[0] + ((r - l) * step) / 2, y: best[1], hw: ((l + r) * step) / 2, r: bd });
+}
+function drawHist() {
+  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.clearRect(0, 0, W, H); setT(gB);
+  const s = scale(); gB.lineJoin = 'round';
+  gB.fillStyle = gB.strokeStyle = LAND_H; gB.lineWidth = 0.6 / s;
+  for (const i of histLand()) if (visible(i)) { gB.fill(PATHS[i]); gB.stroke(PATHS[i]); }
+  const cut = histCut();
+  for (const e of cut.entidades) {
+    const col = histColor(e);
+    if (e.relleno || e.aprox) { const pt = histHatch(col); pt.setTransform(new DOMMatrix().scale(1 / (dpr * s))); gB.fillStyle = pt; } else gB.fillStyle = col;
+    gB.fill(e.p); gB.strokeStyle = '#fff'; gB.lineWidth = 1 / s; gB.stroke(e.p);
+  }
+  // Labels in screen space, only where the text fits the shape; the roomiest shapes first, no two overlapping.
+  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.font = '600 12px system-ui, sans-serif'; gB.textAlign = 'center'; gB.textBaseline = 'middle'; gB.lineJoin = 'round';
+  const placed = [], order = cut.entidades.map((e) => [e, histLabelPoint(e)]).filter((x) => x[1]).sort((a, b) => b[1].r - a[1].r);
+  for (const [e, lp] of order) {
+    const name = e.nombre.replace(/\s*\(.*\)\s*$/, ''), [x, y] = toScreen(lp.x, lp.y), room = lp.hw * 2 * s * 0.92;
+    if (x < 0 || y < 0 || x > W || y > H || (!phone() && x > W - 372)) continue;
+    let lines = [name];
+    if (gB.measureText(name).width > room) {
+      const w = name.split(' '), k = Math.round(w.length / 2); lines = [w.slice(0, k).join(' '), w.slice(k).join(' ')];
+      if (w.length < 2 || Math.max(...lines.map((t) => gB.measureText(t).width)) > room) continue;
+    }
+    const h = lines.length * 14, w = Math.max(...lines.map((t) => gB.measureText(t).width));
+    if (lp.r * 2 * s < h + 2) continue;
+    const box = [x - w / 2 - 3, y - h / 2 - 2, x + w / 2 + 3, y + h / 2 + 2];
+    if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+    placed.push(box); gB.strokeStyle = 'rgba(255,255,255,.9)'; gB.lineWidth = 3; gB.fillStyle = INK_H;
+    lines.forEach((t, k) => { const yy = y + (k - (lines.length - 1) / 2) * 14; gB.strokeText(t, x, yy); gB.fillText(t, x, yy); });
+  }
+  gB.textAlign = 'start';
+}
+function histHover(p) {
+  const [x, y] = toMap(p[0], p[1]), e = histCut().entidades.find((q) => probe.isPointInPath(q.p, x, y));
+  cvt.style.cursor = 'default';
+  if (!e) { tip.hidden = true; return; }
+  showTip(`<b>${esc(e.nombre.replace(/\s*\(.*\)\s*$/, ''))}</b><span>${esc(histDates(e) || 'sin fechas')}</span>`, p[0] + 14, p[1] + 14);
+}
+// Which entity held this municipality's centroid in each cut (computed once per municipality).
+function histMuni(code) {
+  if (HS.muni[code]) return HS.muni[code];
+  const c = CENT[code];
+  return (HS.muni[code] = HS.data.cortes.map((cut) => (c ? cut.entidades.find((e) => probe.isPointInPath(e.p, c[0], c[1])) || null : null)));
+}
+function histLegend() {
+  const cut = histCut(), seen = [], hatched = cut.entidades.some((e) => e.relleno || e.aprox);
+  for (const e of cut.entidades) if (!seen.includes(e.linaje)) seen.push(e.linaje);
+  const names = HS.data.meta.linajes_nombres || {};
+  $('legend').innerHTML = seen.map((l) => `<li><i style="background:${esc(HS.data.linajes[l] || '#9aa0a6')}"></i>${esc(names[l] || l)}</li>`).join('')
+    + (hatched ? '<li><i class="hatch"></i>límites aproximados</li>' : '');
+}
+function histSetCut(i, keepPlay) {
+  if (!keepPlay) histStop();
+  HS.ci = Math.max(0, Math.min(HS.data.cortes.length - 1, i));
+  const cut = histCut();
+  $('hr').value = String(HS.ci); $('hbig').textContent = cut.label; histLegend();
+  $('nat').innerHTML = `<span><b>${esc(cut.label)}</b> · ${esc(cut.titulo)}</span>`;
+  cvt.setAttribute('aria-label', `Mapa histórico de la península, corte de ${cut.label}: ${cut.titulo}. Límites aproximados.`);
+  tip.hidden = true; histPanel(); redraw(); writeHash();
+}
+function histStop() { clearInterval(HS.play); HS.play = 0; const b = $('hplay'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los cortes'); } }
+function histTogglePlay() {
+  if (HS.play) { histStop(); return; }
+  if (HS.ci >= HS.data.cortes.length - 1) histSetCut(0, true);
+  $('hplay').textContent = '❚❚'; $('hplay').setAttribute('aria-label', 'Parar');
+  HS.play = setInterval(() => { if (HS.ci >= HS.data.cortes.length - 1) { histStop(); return; } histSetCut(HS.ci + 1, true); if (HS.ci >= HS.data.cortes.length - 1) histStop(); }, 2500);
+}
+function histPanel() {
+  const cut = histCut(), D2 = HS.data, body = $('pbody'); $('ptitle').textContent = '🏰 ' + cut.titulo;
+  const ents = cut.entidades.map((e) => `<li><span><i class="sw${e.relleno || e.aprox ? ' hatch' : ''}" style="--c:${esc(histColor(e))}"></i>${esc(e.nombre)}</span><b>${esc(histDates(e) || 'sin fechas')}</b></li>`).join('');
+  const ids = new Set([cut.id - 1, cut.id, cut.id + 1]);
+  const hitos = D2.hitos.filter((h) => ids.has(h.corte)).sort((a, b) => a.year - b.year);
+  let h = `<div class="eyebrow">🏰 HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Corte de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
+  if (cut.parcial) h += `<p class="cap">${esc(cut.parcial)}</p>`;
+  h += `<h3 class="t-h">Entidades en este corte</h3><ul class="kv hl">${ents}</ul><p class="cap">${esc(D2.meta.aviso || 'Límites aproximados')}. Lo rayado es aproximado o sin fuente.</p>`;
+  if (hitos.length) h += `<h3 class="t-h">Hitos cerca de este corte</h3><ul class="hh">${hitos.map((x) => `<li><button type="button" data-c="${x.corte - 1}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}</p></li>`).join('')}</ul>`;
+  if (st.sel != null) {
+    const r = ROWS[st.sel], rows = histMuni(CODES[st.sel]);
+    h += `<h3 class="t-h">Tu municipio en la historia</h3><p class="cap"><b>${esc(r[1])}</b> · ${esc(PROV[r[2]] ? PROV[r[2]].name : '')}. Según la posición de su centro en cada corte.</p><ul class="hm">${D2.cortes.map((c, i) => `<li><button type="button" data-c="${i}"${i === HS.ci ? ' class="on"' : ''}>${esc(c.label)} · ${rows[i] ? esc(rows[i].nombre.replace(/\s*\(.*\)\s*$/, '')) : '<span class="muted">sin entidad dibujada</span>'}</button></li>`).join('')}</ul><button type="button" class="full h-quit" id="hq">Quitar el municipio</button>`;
+  }
+  body.innerHTML = h;
+  body.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { histSetCut(+b.dataset.c); $('pbody').scrollTop = 0; }; });
+  const q = $('hq'); if (q) q.onclick = () => select(null);
+  syncCaret(); renderAttr();
+}
+function histUi(on) {
+  document.body.classList.toggle('hist', on);
+  $('bar').hidden = on; $('yr').hidden = on || st.key !== 'income'; $('hy').hidden = !on;
+  const b = $('hbtn'); b.textContent = on ? 'Hoy' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Volver al mapa de hoy' : 'Ver la historia de la península');
+  posHistBtn();
+}
+// Historia frames the peninsula (all cuts, with a margin), not the Canary Islands inset.
+function histBox(on) {
+  if (!on) { Object.assign(VB, { x: 0, y: 0, w: SW, h: SH }); return; }
+  if (!HS.box) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const c of HS.data.cortes) for (const e of c.entidades) { const n = e.d.match(/-?\d+(?:\.\d+)?/g); for (let k = 0; k + 1 < n.length; k += 2) { x0 = Math.min(x0, +n[k]); x1 = Math.max(x1, +n[k]); y0 = Math.min(y0, +n[k + 1]); y1 = Math.max(y1, +n[k + 1]); } }
+    HS.box = { x: x0 - 10, y: y0 - 10, w: x1 - x0 + 20, h: y1 - y0 + 20 };
+  }
+  Object.assign(VB, HS.box);
+}
+function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
+async function histOn(year) {
+  try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
+  const was = HS.on; stopPlay(); T.panel = false; HS.on = true; histUi(true); hover = null;
+  if (!was) { histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
+}
+function histOff(redo) {
+  histStop(); HS.on = false; histBox(false); view.k = 1; clamp(); histUi(false); tip.hidden = true; trainChip();
+  renderLegend(); renderNat(); renderYear(); renderAttr(); renderPanel();
+  if (redo !== false) { redraw(); writeHash(); }
+}
+async function histApply(year, m) {
+  if (!HS.on || !HS.data || histCut().year !== histNear2(year)) { HS.pending = true; try { await histOn(year); } finally { HS.pending = false; } }
+  if (!HS.on) return;
+  if (m && IDX[m] != null) { if (st.sel !== IDX[m]) select(m); } else if (!m && st.sel != null) { st.sel = null; histPanel(); redraw(); }
+  writeHash();
+}
+const histNear2 = (year) => HS.data.cortes[histNear(year)].year;
+$('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else histOn(); });
+$('hr').addEventListener('input', (e) => histSetCut(+e.target.value));
+$('hplay').addEventListener('click', histTogglePlay);
 async function boot() {
   const r = await fetch(new URL('../data/simple.json', import.meta.url)); D = await r.json();
   ROWS = D.munis.rows; N = ROWS.length; D.munis.cols.forEach((c, i) => (COL[c] = i));
   IND = D.indicators; IND.forEach((i) => (IND_BY[i.key] = i)); D.provinces.forEach((p) => (PROV[p.code] = p));
   CODES = ROWS.map((r) => r[0]); CODES.forEach((c, i) => (IDX[c] = i));
-  CENT = D.munis_centroid; SW = D.shapes.w; SH = D.shapes.h; YEARS = D.series.years; LAST = YEARS.length - 1;
+  CENT = D.munis_centroid; SW = D.shapes.w; SH = D.shapes.h; Object.assign(VB, { x: 0, y: 0, w: SW, h: SH }); YEARS = D.series.years; LAST = YEARS.length - 1;
   PATHS = new Array(N); BBOX = new Float32Array(N * 4); const re = /-?\d+(?:\.\d+)?/g;
   for (let i = 0; i < N; i++) {
     const d = D.shapes.munis[CODES[i]]; if (!d) { PATHS[i] = null; BBOX.set([1e9, 1e9, -1e9, -1e9], i * 4); continue; }
