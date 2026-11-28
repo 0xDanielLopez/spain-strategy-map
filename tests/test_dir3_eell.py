@@ -33,6 +33,18 @@ class ParseUnitsTest(unittest.TestCase):
         self.assertEqual((out["by_nif"], out["by_code"]), ({}, {}))
         self.assertEqual(out["stats"]["units_other_type_skipped"], 3)
 
+    def test_companies_and_foundations_filed_as_ay_or_oa_are_dropped_by_nif_letter(self):
+        out = self.parse([
+            row("LA0000020", "AY", "L01280796", "A2800001B"),   # sociedad anonima filed as AY
+            row("LA0000021", "OA", "L01280796", "B2800002C"),   # sociedad limitada filed as OA
+            row("LA0000022", "AY", "L01280796", "G2800003D"),   # foundation
+            row("LA0000023", "OA", "L01280796", "Q2800005A"),    # real organismo autonomo
+            row("LA0000024", "AY", "L01280796", ""),             # unit without NIF: kept by code
+        ])
+        self.assertEqual(out["by_nif"], {"Q2800005A": "28079"})
+        self.assertEqual(sorted(out["by_code"]), ["LA0000023", "LA0000024"])
+        self.assertEqual(out["stats"]["units_private_form_skipped"], 3)
+
     def test_units_of_other_levels_are_ignored(self):
         out = self.parse([row("L02000012", "DP", "L02000012", "P1200000F"), row("LA0000006", "AY", "L04120012", "P1200001F")])
         self.assertEqual((out["by_nif"], out["by_code"]), ({}, {}))

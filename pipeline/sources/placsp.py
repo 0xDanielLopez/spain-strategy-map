@@ -15,12 +15,28 @@ Which town hall a lot belongs to (fix 2 and 3). A body belongs to the municipali
   dir3    its own DIR3 code is a unit of a town hall in the official DIR3 list (source `dir3_eell`);
   nif     its NIF is the NIF of a town hall or of one of its units in that same official list (source `dir3_eell`): this is
           the only way to place the platforms that publish WITHOUT DIR3 (Cataluna, Pais Vasco, Navarra).
-No name matching, ever. Municipal companies, foundations and consortia are NOT part of "ayuntamiento y sus organismos":
-their chain carries no town-hall DIR3 and the official list does not link them (see `dir3_eell`), so they do not count.
+No name matching, ever. Municipal companies, foundations and consortia are NOT part of "ayuntamiento y sus organismos".
+The official DIR3 list files many of them under type AY/OA, so the NIF legal-form letter (the official classification of
+the NIF) decides: a body whose NIF starts with a company, foundation or association letter (PRIVATE_FORM_LETTERS in
+`dir3_eell`) is not placed by ANY route, and `dir3_eell` does not keep such units. Only NIF letters P, Q, S and bodies
+with no valid NIF can be placed. Measured on the 2025 data, before this rule 2,095 lots (about 2.6 % of the amount) of
+companies with an A or B NIF were counted as town hall.
 Bodies that publish without DIR3 whose NIF starts with "P" and that no official list places are only counted in
 "unmatched_p". Only the LATEST version of each entry (key = entry <id>, by <updated>) counts. A tender seen in both ZIPs
-under the same (body, ContractFolderID) is kept once (the newest version). A lot is counted once even when several
-awards name it.
+under the same (body, ContractFolderID) is kept once (the newest version).
+
+One lot, one amount (`lot_results`). A lot is counted once even when several TenderResult rows name it. The row that
+wins is the LAST one in the file, with one exception that does not depend on the order of the file: when that last row is
+an awarded one (code 2, 8, 9) with no amount or an amount of 0 and an EARLIER row of the same lot is an awarded one of the
+same year with an amount above 0, the lot takes the amount (and the offers count, if the last row has none) of the last
+such earlier row. Without it, a lot formalised (code 9) and then re-published as awarded (code 8) with 0 would be lost
+(measured: 4 lots in Madrid, 142.5 M EUR). Two rows with different non-zero amounts: the last row wins (documented, not
+verified: it may be a correction or a second award). Rows of a lot with an empty id are one lot.
+
+Award date. Only AwardDate gives the award year. The aggregated regional platforms ZIP carries no AwardDate on any of its
+awarded rows (Navarra, Galicia and the Catalan and Basque feeds), so in 2025 it adds 0 lots; every lot counted comes from
+the "perfiles del contratante" ZIP. Using the formalisation date (Contract/IssueDate) as a fallback would add 1,185 lots in
+228 municipalities, but it is a different date and it is NOT used. Both ZIPs are still read and cited.
 
 Code lists (official CODICE lists, listURI of the entries themselves, https://contrataciondelestado.es/codice/cl/...):
   TenderResultCode 2.09  AWARDED_RESULT_CODES = 2 (finally awarded), 8 (awarded), 9 (formalised) count as awarded.
@@ -68,6 +84,7 @@ from ..core import fetch
 from ..core.paths import INTERIM, RAW
 from ..core.source import Source, SourceInfo
 from ..core.store import atomic_write_text, load_interim
+from .dir3_eell import is_private_form
 
 BULK_DIR = "placsp_bulk"
 ZIPS = {
@@ -157,7 +174,9 @@ class Resolver:
         return cls(d["by_code"], d["by_nif"])
 
     def resolve(self, dir3: str, chain_dir3: list[str], nif: str):
-        """(ine, via) or None. via is one of VIAS."""
+        """(ine, via) or None. via is one of VIAS. A body with a company/foundation NIF is never placed (module docstring)."""
+        if is_private_form(nif):
+            return None
         m = DIR3_RE.match(dir3)
         if m:
             return m.group(1), "own"
@@ -229,7 +248,7 @@ def parse_entry(entry, resolver: Resolver):
     tp = kid(cfs, "TenderingProcess")
     out["procedure"] = text(kid(tp, "ProcedureCode")) if tp is not None else ""
     out["system"] = text(kid(tp, "ContractingSystemCode")) if tp is not None else ""
-    results = {}
+    rows = []
     for tr in kids(cfs, "TenderResult"):
         code = text(kid(tr, "ResultCode"))
         date = text(kid(tr, "AwardDate"))[:10]
@@ -237,8 +256,27 @@ def parse_entry(entry, resolver: Resolver):
         offers = to_int(text(kid(tr, "ReceivedTenderQuantity")))
         lid = text(path(tr, "AwardedTenderedProject", "ProcurementProjectLotID"))
         amount = to_float(text(path(tr, "AwardedTenderedProject", "LegalMonetaryTotal", "TaxExclusiveAmount")))
-        results[lid] = {"code": code, "year": year, "offers": offers, "amount": amount}  # a lot twice: keep the last
-    out["results"] = list(results.values())
+        rows.append((lid, {"code": code, "year": year, "offers": offers, "amount": amount}))
+    out["results"] = lot_results(rows)
+    return out
+
+
+def lot_results(rows) -> list[dict]:
+    """[(lot id, row)] in file order -> one row per lot (rule in the module docstring, "One lot, one amount")."""
+    by_lot: dict[str, list[dict]] = {}
+    for lid, row in rows:
+        by_lot.setdefault(lid, []).append(row)
+    out = []
+    for lot_rows in by_lot.values():
+        last = dict(lot_rows[-1])
+        if last["code"] in AWARDED_RESULT_CODES and not last["amount"]:
+            for earlier in reversed(lot_rows[:-1]):
+                if earlier["code"] in AWARDED_RESULT_CODES and earlier["year"] == last["year"] and (earlier["amount"] or 0) > 0:
+                    last["amount"] = earlier["amount"]
+                    if last["offers"] is None:
+                        last["offers"] = earlier["offers"]
+                    break
+        out.append(last)
     return out
 
 
@@ -422,13 +460,15 @@ def aggregate(records, p_by_province: dict, known_ine: set[str], coll_stats: dic
 
 NOTE = (
     "Importe adjudicado en 2025 (año de la fecha de adjudicación) por ayuntamientos y sus organismos autónomos, según la "
-    "Plataforma de Contratación del Sector Público y las plataformas autonómicas agregadas. Es el importe adjudicado, sin IVA, "
-    "no el gasto del año: un contrato de varios años cuenta entero en el año en que se adjudica. No incluye contratos "
+    "Plataforma de Contratación del Sector Público (perfiles del contratante; las plataformas autonómicas agregadas se leen, "
+    "pero en 2025 no aportan lotes porque publican las adjudicaciones sin fecha de adjudicación). Es el importe adjudicado, sin IVA, "
+    "no el gasto del año: un contrato de varios años cuenta entero en el año en que se adjudica. Un acuerdo marco y los contratos "
+    "basados en él se suman los dos, así que el importe puede contar dos veces el mismo dinero. No incluye contratos "
     "menores. Cuentan los lotes adjudicados, adjudicados definitivamente y formalizados; no cuentan las adjudicaciones "
     "provisionales, los desiertos, los desistimientos ni los encargos a medios propios. Se toma la última versión publicada de "
     "cada licitación y cada lote cuenta una vez. Cada órgano se asigna a su municipio por su código DIR3, por el DIR3 de "
     "sus órganos superiores o por su NIF en el directorio oficial DIR3; no se asigna por el nombre. No cuentan las empresas "
-    "municipales, fundaciones ni consorcios. Los ayuntamientos que contratan fuera de estas plataformas no aparecen. "
+    "municipales, fundaciones ni consorcios: se descartan los órganos cuyo NIF es de sociedad, fundación o asociación. Los ayuntamientos que contratan fuera de estas plataformas no aparecen. "
     "No se guarda ni se publica quién ganó cada contrato."
 )
 
@@ -468,7 +508,7 @@ class Placsp(Source):
         publisher="Ministerio de Hacienda, Plataforma de Contratación del Sector Público (PLACSP)",
         homepage="https://contrataciondelestado.es/wps/portal/DatosAbiertos",
         license="Datos abiertos del sector público; reutilización con cita de la fuente (Ley 37/2007).",
-        description="Contratos adjudicados por ayuntamientos y sus organismos en 2025, sin contratos menores: importe adjudicado, "
+        description="Contratos adjudicados por ayuntamientos y sus organismos autónomos en 2025, sin contratos menores: importe adjudicado, "
         "lotes con una sola oferta (solo en procedimientos con competencia) y lotes por procedimiento negociado sin publicidad, por municipio. "
         "Solo agregados: no se guarda ni se publica quién ganó.",
         used_for=["Lentes de contratación pública municipal: importe adjudicado por habitante, lotes con una sola oferta y negociado sin publicidad"],

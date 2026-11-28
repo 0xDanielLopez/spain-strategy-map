@@ -43,7 +43,7 @@ ATTRIBUTION = [
      "source": "Ministerio del Interior, Portal Estadístico de Criminalidad, Balance de Criminalidad 2025",
      "license": "Origen de los datos: Portal Estadístico de Criminalidad (Ministerio del Interior). Reutilización con cita de la fuente: https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/avisoLegal.html"},
     {"data": "importe adjudicado, lotes con una sola oferta y negociado sin publicidad (contratación de ayuntamientos y sus organismos en 2025, sin contratos menores)",
-     "source": "Plataforma de Contratación del Sector Público (PLACSP) y plataformas autonómicas agregadas; asignación al municipio con el directorio DIR3 (Agencia Estatal de Administración Digital)",
+     "source": "Plataforma de Contratación del Sector Público (PLACSP, perfiles del contratante); asignación al municipio con el directorio DIR3 (Agencia Estatal de Administración Digital)",
      "license": "Reutilización con cita de la fuente (Ley 37/2007). Origen de los datos: Plataforma de Contratación del Sector Público (Ministerio de Hacienda) y Agencia Estatal de Administración Digital del Ministerio para la Transformación Digital y de la Función Pública. Solo agregados por municipio: no se publica quién ganó cada contrato."},
     {"data": "reparto por municipio",
      "source": "Eurostat GISCO, Unidades Administrativas Locales (LAU) 2024",
@@ -231,16 +231,16 @@ NEW_LENSES = {
 # denominator (lots weighted by the share of the municipality in the hex). Awarded amount is NOT spending.
 _PROC_RAMP_AMOUNT = ["#0a1f2b", "#12475a", "#1f7a86", "#4fb09f", "#a6dba0", "#f3f9cf"]
 _PROC_RAMP_SHARE = ["#1b0b26", "#4a1b5e", "#8a2f7e", "#c9506f", "#f08f5b", "#fde08a"]
-_PROC_SCOPE = "ayuntamientos y sus organismos autónomos (distritos y organismos autónomos; sin empresas municipales, fundaciones ni consorcios)"
-_PROC_SOURCE = "Plataforma de Contratación del Sector Público y plataformas autonómicas agregadas, sin contratos menores; cada contrato se asigna a su municipio por el código DIR3 o por el NIF del directorio oficial DIR3, nunca por el nombre"
-_PROC_GAPS = "Sin dato en Cataluña y País Vasco (sus plataformas publican los órganos sin NIF ni código DIR3 y no hay una tabla oficial que los una a su municipio) ni en Navarra (publica las adjudicaciones sin fecha de adjudicación), y en los municipios que contratan fuera de estas plataformas."
+_PROC_SCOPE = "ayuntamientos y sus organismos autónomos (distritos y organismos autónomos; sin empresas municipales, fundaciones ni consorcios: se descartan los órganos con NIF de sociedad, fundación o asociación)"
+_PROC_SOURCE = "Plataforma de Contratación del Sector Público (perfiles del contratante), sin contratos menores; cada contrato se asigna a su municipio por el código DIR3 o por el NIF del directorio oficial DIR3, nunca por el nombre"
+_PROC_GAPS = "Sin dato en Cataluña y País Vasco (sus plataformas publican los órganos sin NIF ni código DIR3 y no hay una tabla oficial que los una a su municipio) ni en Navarra ni en parte de Galicia (publican las adjudicaciones sin fecha de adjudicación, y la fecha de adjudicación es la que da el año; las plataformas autonómicas agregadas no aportan ningún lote en 2025), y en los municipios que contratan fuera de esta plataforma."
 PROCUREMENT_LENSES = {
     "contracts_awarded_pc": (_terms_contracts_pc, {
         "group": "prosperity", "name": "Importe adjudicado por habitante (2025)", "icon": "l-income", "emoji": "🧾",
         "unit": "€ por habitante", "format": "eur", "scale": "linear", "higher_is": "neutral", "source": "placsp",
         "ramp": _PROC_RAMP_AMOUNT, "digits": 0,
-        "note": "Importe adjudicado, no gasto: un contrato de varios años cuenta entero en el año en que se adjudica, y los contratos menores no están en la fuente. Un solo contrato grande mueve mucho un municipio pequeño.",
-        "description": f"Importe adjudicado en 2025, sin IVA, por {_PROC_SCOPE}, dividido entre los habitantes de los municipios con dato (Censo anual de población, 1 de enero de 2026). {_PROC_SOURCE}. Cada lote cuenta una vez. {_PROC_GAPS}",
+        "note": "Importe adjudicado, no gasto: un contrato de varios años cuenta entero en el año en que se adjudica, y los contratos menores no están en la fuente. Un acuerdo marco y los contratos basados en él se suman los dos (el importe del acuerdo suele ser un techo que luego se gasta en esos contratos), así que puede contar dos veces el mismo dinero. Un solo contrato grande mueve mucho un municipio pequeño.",
+        "description": f"Importe adjudicado en 2025, sin IVA, por {_PROC_SCOPE}, dividido entre los habitantes de los municipios con dato (Censo anual de población, 1 de enero de 2026). {_PROC_SOURCE}. Cada lote cuenta una vez; los acuerdos marco y los contratos basados en ellos se suman los dos, por lo que el mismo dinero puede contarse dos veces (los acuerdos marco son cerca del 4 % del importe y los contratos basados en ellos cerca del 3,5 %). {_PROC_GAPS}",
     }),
     "contracts_single_bid": (_terms_single_bid, {
         "group": "prosperity", "name": "Lotes con una sola oferta", "icon": "l-income", "emoji": "1️⃣",

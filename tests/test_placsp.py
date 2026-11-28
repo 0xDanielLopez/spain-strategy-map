@@ -155,6 +155,31 @@ class AggregateTest(unittest.TestCase):
         _, (munis, _) = self.run_all([e])
         self.assertEqual((munis["28079"]["lots"], munis["28079"]["amount_eur"]), (2, 307.0))
 
+    def test_company_or_foundation_nif_is_never_a_town_hall_on_any_route(self):
+        r = placsp.Resolver(by_code={"LA0099999": "28079"}, by_nif={"A2800001B": "28079"})
+        self.assertIsNone(r.resolve(TOWN, [], "A2800001B"))            # own DIR3 but a company NIF
+        self.assertIsNone(r.resolve("", [TOWN], "B2800002C"))          # chain
+        self.assertIsNone(r.resolve("LA0099999", [], "G2800003D"))     # dir3 code
+        self.assertEqual(r.resolve(TOWN, [], "P2807900B"), ("28079", "own"))
+        self.assertEqual(r.resolve(TOWN, [], ""), ("28079", "own"))
+
+    def test_last_row_wins_but_an_awarded_zero_row_keeps_the_earlier_awarded_amount(self):
+        rows = [("1", {"code": "9", "year": 2025, "offers": 3, "amount": 500.0}),
+                ("1", {"code": "8", "year": 2025, "offers": None, "amount": 0.0}),
+                ("2", {"code": "9", "year": 2025, "offers": 1, "amount": 10.0}),
+                ("2", {"code": "8", "year": 2025, "offers": 1, "amount": 30.0}),   # two non-zero: the last
+                ("3", {"code": "9", "year": 2024, "offers": 1, "amount": 70.0}),
+                ("3", {"code": "8", "year": 2025, "offers": 1, "amount": 0.0}),    # other year: no donor
+                ("4", {"code": "9", "year": 2025, "offers": 1, "amount": 80.0}),
+                ("4", {"code": "3", "year": 2025, "offers": 1, "amount": 0.0})]    # last row not awarded: stays
+        out = placsp.lot_results(rows)
+        self.assertEqual([(x["code"], x["amount"], x["offers"]) for x in out],
+                         [("8", 500.0, 3), ("8", 30.0, 1), ("8", 0.0, 1), ("3", 0.0, 1)])
+
+    def test_lot_with_formalised_then_awarded_zero_row_keeps_its_amount(self):
+        e = entry_xml("e1", "2025-05-01T10:00:00+02:00", results=[lot(2, 47200000, "5", code="9"), lot(2, 0, "5", code="8")])
+        self.assertEqual([x["amount"] for x in parse(e)["results"]], [47200000.0])
+
     def test_scope_tiers_in_by_via(self):
         own = entry_xml("o", "2025-05-01T10:00:00+02:00", folder="1", results=[lot(1, 10)])
         dist = entry_xml("d", "2025-05-01T10:00:00+02:00", folder="1", dir3="", nif_body="P7807907F", chain=["", TOWN], results=[lot(1, 20)])

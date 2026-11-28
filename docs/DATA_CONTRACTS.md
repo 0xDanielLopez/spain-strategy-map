@@ -1114,8 +1114,10 @@ kept or written (no winner, no NIF of a winner, no tender title, no body name, n
 `data/interim/dir3_eell.json` (source `dir3_eell`, DIR3 "Listado Unidades EELL", Agencia Estatal de Administracion Digital,
 Ley 37/2007 with attribution): `{"by_code": {DIR3 unit code: INE}, "by_nif": {NIF: INE}, "stats"}`. Only units whose root
 unit is a town hall (`L01` + 5-digit INE + 1 check character) and whose entity type is AY (ayuntamiento and its internal
-units) or OA (organismo autonomo); municipal companies, foundations, consortia and entidades locales menores are left out
-(other legal persons). A NIF that points to two municipalities is dropped. Names and contacts are discarded at read time.
+units) or OA (organismo autonomo) and whose NIF is not a company, foundation or association one (first letter in
+`PRIVATE_FORM_LETTERS` = A B C D E F G H J N R U V W; the official table files many companies and foundations as AY/OA);
+municipal companies, foundations, consortia and entidades locales menores are left out (other legal persons). `placsp.Resolver`
+applies the same NIF-letter rule to the body of a lot on every route, so `own` and `chain` do not count companies either. A NIF that points to two municipalities is dropped. Names and contacts are discarded at read time.
 
 `data/interim/placsp.json` (source `placsp`; process after `dir3_eell`): `{"vintage": "2025", "downloaded",
 "municipalities": {ine: {tenders, lots, amount_eur, lots_with_offers, lots_single_bid_all, lots_competitive, lots_single_bid,
@@ -1129,7 +1131,9 @@ streamed without extracting. `PLACSP_SAMPLE=N` processes every k-th member (a te
 `dir3_eell` (`dir3`), or its NIF is a NIF of X or of one of its units in `dir3_eell` (`nif`: the only route for platforms that
 publish without DIR3). Never by name. Municipal companies, foundations and consortia do not count (lens wording:
 "ayuntamientos y sus organismos autonomos"). Awarded = TenderResultCode 2, 8 or 9 with AwardDate in 2025; only the latest
-version of each entry; a tender on both platforms under the same (body, ContractFolderID) once; a lot once. Amounts are
+version of each entry; a tender on both platforms under the same (body, ContractFolderID) once; a lot once (several
+TenderResult rows of a lot: the last row wins, except that an awarded last row with amount 0 or none takes the amount of the
+last earlier awarded row of the same year with amount > 0; rule `lot_results` in `placsp.py`). Amounts are
 `TaxExclusiveAmount`, so they are awarded amounts without VAT (a multi-year contract counts fully in the year it is awarded;
 minor contracts are not in the source): the lens says "importe adjudicado", never "gasto".
 
@@ -1140,6 +1144,16 @@ ContractingSystemCode not 3 or 4 (based on a framework agreement or on a dynamic
 system), 3 (negotiated without publicity, its own lens), 100 (own internal rules), 999 (other) and any other code; list names
 `SyndicationTenderingProcessCode-2.07` and `ContractingSystemTypeCode-2.08`, meanings in the `placsp.py` docstring.
 `lots_single_bid_all` / `lots_with_offers` keep the unfiltered figure only to show the artefact.
+
+*Aggregated platforms.* Only `AwardDate` gives the award year, and no awarded row of the aggregated regional platforms ZIP
+has one, so in 2025 it adds 0 lots (all come from the perfiles ZIP). Besides Navarra, this leaves out the Galician
+municipalities (about 60 with lots under a formalisation-date fallback) and the Catalan and Basque feeds. The formalisation
+date (`Contract/IssueDate`) is not used as a fallback: it is another date. Lens descriptions say so.
+
+*Framework agreements.* `amount_eur` sums the awarded amount of lots that establish a framework agreement or a dynamic purchasing
+system (`ContractingSystemCode` 1, 2; code 1 is about 4 % of the amount) and also of the contracts based on them (code 3, about 3.5 %).
+The framework amount is usually a ceiling the call-offs spend, so the sum can count the same money twice. Not excluded; the
+`contracts_awarded_pc` description and note say it.
 
 *Coverage of fix 3 (NIF -> municipality).* Navarra: the platform's body id (`ID_OC_PLAT`) is the body's NIF and is looked up in the DIR3 table (exact match only), but its awards carry no AwardDate, so none counts as awarded in 2025: no data. Cataluna and Pais Vasco: their platforms publish bodies with only an internal id (`ID_OC_PLAT` like `24446_25084_25090`), no NIF and no DIR3, and no official table was found that maps those ids to a municipality (DIR3 EELL, datos.gob.es and the regional catalogues were tried); they stay "sin dato" and the lens descriptions say so. Names are never matched.
 

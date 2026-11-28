@@ -10,6 +10,10 @@ from a town hall, WITHOUT matching names. Only these rows are kept:
   * its entity type (C_ID_TIPO_ENT_PUBLICA) is AY (ayuntamiento and its internal units, districts included) or OA
     (organismo autonomo).
 Municipal companies, foundations, consortia and "entidades locales menores" are NOT kept: they are other legal persons.
+The official table files many companies and foundations under type AY or OA, so the entity type alone is not enough: a
+unit whose NIF starts with a legal-form letter of a company, foundation or association (A, B, C, D, E, F, G, H, J, N, R,
+U, V, W) is dropped too. Only P (local corporation), Q (autonomous body), S (public body) and units without a valid NIF are
+kept (the legal-form letter is the official classification of the NIF, not a name).
 Everything else in the file (names, contacts, dates) is dropped at read time and never stored. A NIF that points to more
 than one municipality is dropped (ambiguous: never guessed).
 """
@@ -29,6 +33,13 @@ FILE = "Listado_Unidades_EELL.xlsx"
 SHEET = "Unidades EELL"
 HEADER = {"B": "C_ID_UD_ORGANICA", "E": "C_ID_TIPO_ENT_PUBLICA", "K": "C_ID_DEP_UD_PRINCIPAL", "R": "NIF_CIF"}
 KEEP_TYPES = {"AY", "OA"}
+PRIVATE_FORM_LETTERS = frozenset("ABCDEFGHJNRUVW")  # NIF legal forms: companies, foundations, associations, communities...
+
+
+def is_private_form(nif: str) -> bool:
+    """True when a normalised NIF starts with the legal-form letter of a company, foundation or association."""
+    return bool(NIF_RE.match(nif)) and nif[0] in PRIVATE_FORM_LETTERS
+
 ROOT_RE = re.compile(r"^L01([0-9]{5})[0-9A-Z]$")
 NIF_RE = re.compile(r"^[A-Z][0-9]{7}[0-9A-Z]$")
 
@@ -37,7 +48,7 @@ def parse_units(rows, known_ine: set[str]) -> dict:
     """Rows ({column letter: text}) -> {"by_code": {dir3: ine}, "by_nif": {nif: ine}, "stats": {...}}. Pure function."""
     by_code: dict[str, str] = {}
     nifs: dict[str, set[str]] = {}
-    kept = skipped_type = unknown_ine = header_rows = 0
+    kept = skipped_type = skipped_private = unknown_ine = header_rows = 0
     for r in rows:
         if r.get("B") == "C_ID_UD_ORGANICA":
             if {k: r.get(k, "").strip() for k in HEADER} != HEADER:
@@ -54,11 +65,14 @@ def parse_units(rows, known_ine: set[str]) -> dict:
         if ine not in known_ine:
             unknown_ine += 1
             continue
+        nif = re.sub(r"[\s.\-]", "", r.get("R", "")).upper()
+        if is_private_form(nif):
+            skipped_private += 1
+            continue
         kept += 1
         code = r.get("B", "").strip().upper()
         if code:
             by_code[code] = ine
-        nif = re.sub(r"[\s.\-]", "", r.get("R", "")).upper()
         if NIF_RE.match(nif):
             nifs.setdefault(nif, set()).add(ine)
     if not header_rows:
@@ -67,7 +81,8 @@ def parse_units(rows, known_ine: set[str]) -> dict:
     return {
         "by_code": dict(sorted(by_code.items())),
         "by_nif": dict(sorted(by_nif.items())),
-        "stats": {"units_kept": kept, "units_other_type_skipped": skipped_type, "units_unknown_ine": unknown_ine,
+        "stats": {"units_kept": kept, "units_other_type_skipped": skipped_type, "units_private_form_skipped": skipped_private,
+                  "units_unknown_ine": unknown_ine,
                   "nifs": len(nifs), "nifs_ambiguous_dropped": len(nifs) - len(by_nif),
                   "municipalities_with_nif": len(set(by_nif.values()))},
     }
