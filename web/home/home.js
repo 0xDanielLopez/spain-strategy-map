@@ -251,7 +251,7 @@ function placeMarks() {
       const lead = g.ms[0]; let { x, y } = g;
       // a group of another kind on the same spot: put this one beside it
       for (let i = 0; i < 3 && shown.some((s) => Math.abs(s.x - x) < 2 * MK_R && Math.abs(s.y - y) < 2 * MK_R); i++) x += 2 * MK_R + 2;
-      if (overlapsUi(x - MK_R, y - MK_R, x + MK_R, y + MK_R)) continue;
+      if (x < MK_R || y < MK_R || x > W - MK_R - 4 || y > H - MK_R || overlapsUi(x - MK_R, y - MK_R, x + MK_R, y + MK_R)) continue;
       lead.el.style.display = ''; lead.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
       if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; lead.tip = groupTip(kind, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
       else { delete lead.el.dataset.n; lead.tip = ''; lead.el.setAttribute('aria-label', lead.name); }
@@ -452,7 +452,7 @@ function renderPanel() {
     const rows = (a, cls) => a.map((x) => `<li class="row"><span>${esc(x.n)}</span><div class="track ${cls}"><i style="width:${Math.max(3, Math.abs(x.v) / mx * 100)}%"></i></div><span class="row-v">${esc(fmt(x.v, key))}</span></li>`).join('');
     const lists = partial(key) || yearOn(key) ? (partial(key) ? `<p class="cap">Este dato solo existe para ${esc(NF0.format(nWithData(key)))} municipios, no para todos. Por eso no hay lista de provincias.</p>` : '') : `<div class="bars"><h3>Las 5 provincias con más</h3><ul>${rows(hi, 'hi')}</ul><h3>Las 5 con menos</h3><ul>${rows(lo, 'lo')}</ul></div>`;
     body.innerHTML = `<div class="eyebrow">${ind.icon} ${esc(SHORT[key])}</div><h2 class="p-h">${esc(head)}</h2><p class="p-sub">Haz clic en un municipio o en una etiqueta para ver su ficha.</p>${lists}`;
-    $('pcar').textContent = '▴'; renderAttr(); return;
+    syncCaret(); renderAttr(); return;
   }
   const r = ROWS[st.sel], code = r[0], p = PROV[r[2]], v = val(st.sel, key), nat = nationOf(key).value;
   tt.textContent = r[1];
@@ -473,7 +473,7 @@ function select(code) {
   st.sel = code == null ? null : IDX[code]; hover = null;
   if (st.sel != null) {
     const c = CENT[CODES[st.sel]]; if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
-    if (phone()) $('panel').classList.add('open');
+    if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   }
   updateLabels(); renderPanel(); resize(); writeHash();
 }
@@ -548,7 +548,8 @@ document.addEventListener('click', (e) => {
 });
 $('yrr').addEventListener('input', (e) => { stopPlay(); setYear(+e.target.value); });
 $('play').addEventListener('click', togglePlay);
-$('phead').addEventListener('click', () => { const p = $('panel'); p.classList.toggle('open'); $('pcar').textContent = p.classList.contains('open') ? '▾' : '▴'; resize(); });
+function syncCaret() { $('pcar').textContent = $('panel').classList.contains('open') ? '▾' : '▴'; }
+$('phead').addEventListener('click', () => { $('panel').classList.toggle('open'); syncCaret(); resize(); });
 window.addEventListener('resize', () => resize());
 
 async function boot() {

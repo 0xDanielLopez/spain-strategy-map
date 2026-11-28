@@ -143,4 +143,20 @@ a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 /* The indicator chip needs the room: drop the municipalities count on narrower desktops. */
 .nat span:last-child{max-width:60ch}
 @media (max-width:1500px){.nat span:nth-child(2){display:none}}
-@media (max-width:760px){.search-ico{display:none}.search input{padding-left:12px;font-size:15px}.word{max-width:120px;font-size:14px}}
+/* Phone: the header takes two rows (name and Más, then a full-width search), as on municipio.html; the map is limited by
+   width, so the extra height costs it nothing. The legend wraps instead of scrolling, and the open sheet scrolls as one,
+   with the sources at its end. */
+@media (max-width:760px){
+.top{height:auto;flex-wrap:wrap;row-gap:8px;column-gap:10px;padding:8px 12px 10px}
+.word{flex:1;min-width:0;max-width:none;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{order:3;flex:1 0 100%}
+#q{height:42px;font-size:16px}
+.map{top:104px}
+#moremenu{top:52px}
+.legend{flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:3px;border-radius:14px;overflow:visible}
+.panel.open{overflow-y:auto;overscroll-behavior:contain}
+.panel.open .p-head{position:sticky;top:0;background:var(--surface);z-index:3}
+.panel.open .p-body{flex:none;overflow:visible}
+.panel.open .attr{max-height:none;overflow:visible}
+.panel.open .x{z-index:4;top:6px;right:44px}
+}
