@@ -320,6 +320,13 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
                      if PERSON_LIKE.match(a) and a not in NOT_PEOPLE})
     out.append(("PASS" if not people else "FAIL", "no list acronym looks like the name of a person"
                 + (f" (e.g. {people[:5]})" if people else "")))
+    # no given name + surname anywhere in a label (strip_person would still cut something)
+    simple_path = Path(web_dir) / "simple.json"
+    towns = {r[0]: r[1] for r in json.loads(simple_path.read_text(encoding="utf-8"))["munis"]["rows"]} if simple_path.exists() else {}
+    named = sorted({a for c, v in munis.items() for e in v.values() for _, a, *_ in e["lists"]
+                    if strip_person(a.rstrip("…"), towns.get(c, "")) != a.rstrip("…")})
+    out.append(("PASS" if not named else "FAIL", "no list label carries a given name and a surname"
+                + (f" (e.g. {named[:5]})" if named else "")))
     # the lists agree with the municipal row
     off = [c for c, e in n23.items() if e["validos"] is not None and e["votantes"] is not None and e["validos"] > e["votantes"]]
     out.append(("PASS" if not off else "FAIL", "votos válidos never above votantes (2023)" + (f" (e.g. {off[:3]})" if off else "")))
