@@ -175,12 +175,33 @@ def allocation(pairs: dict, n_sections: int) -> list[list[tuple[int, float]]]:
 WATER_SHARE = 0.4  # a dock 150 m wide crossing hexes of 150 m rarely fills half of any of them
 
 
-def mostly_water(lat, h: int) -> bool:
-    """A good part (WATER_SHARE) of the hex's WorldCover points are permanent water or have no data (open sea)."""
-    return lat.points[h] > 0 and lat.cls[h * NC] + lat.cls[h * NC + WATER_CLASS] >= WATER_SHARE * lat.points[h]
+BRIDGE_SHARE = 0.3  # a channel narrower than a hexagon fills only 0.3-0.4 of the hexes it crosses between its fuller ones
 
 
-def keep_water_dry(alloc: list[list[tuple[int, float]]], lat) -> list[list[tuple[int, float]]]:
+def mostly_water(lat, h: int, bridge=frozenset()) -> bool:
+    """A good part (WATER_SHARE) of the hex's WorldCover points are permanent water or have no data (open sea), or it is a bridge."""
+    return h in bridge or (lat.points[h] > 0 and lat.cls[h * NC] + lat.cls[h * NC + WATER_CLASS] >= WATER_SHARE * lat.points[h])
+
+
+def bridge_hexes(lat) -> frozenset:
+    """Hexes that close the gaps of a narrow channel (DERA scopes only, see build_scope).
+
+    A river 100 m wide meanders through 150 m hexes and fills 0.7 of one and 0.35 of the next: the second falls under
+    WATER_SHARE, stays land and the first becomes a lone dot. A hex with at least BRIDGE_SHARE of water and two mostly-water
+    neighbours is a link of the channel: it counts as water (its people, if any, go to the drier hexes of the section).
+    One pass over the plain wet hexes, so the band cannot grow into the banks.
+    """
+    out = set()
+    for h in range(lat.grid.size):
+        pts = lat.points[h]
+        if pts <= 0 or mostly_water(lat, h) or lat.cls[h * NC] + lat.cls[h * NC + WATER_CLASS] < BRIDGE_SHARE * pts:
+            continue
+        if sum(1 for j in lat.grid.neighbours(h) if mostly_water(lat, j)) >= 2:
+            out.add(h)
+    return frozenset(out)
+
+
+def keep_water_dry(alloc: list[list[tuple[int, float]]], lat, bridge=frozenset()) -> list[list[tuple[int, float]]]:
     """Nobody lives in a hex that is mostly water when the section has drier hexes: its share goes to them.
 
     Without this a few built-up pixels on a quay give the hex people, it stays land and a river or dock that crosses
@@ -188,7 +209,7 @@ def keep_water_dry(alloc: list[list[tuple[int, float]]], lat) -> list[list[tuple
     """
     out = []
     for rows in alloc:
-        dry = [(h, w) for h, w in rows if not mostly_water(lat, h)]
+        dry = [(h, w) for h, w in rows if not mostly_water(lat, h, bridge)]
         total = sum(w for _, w in dry)
         out.append([(h, w / total) for h, w in dry] if dry and len(dry) < len(rows) and total > 0 else rows)
     return out
@@ -465,7 +486,8 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
     area = 1.5 * SQRT3 * r * r  # km2 of a hexagon
 
     # population weights (needed first: a hex with people stays land)
-    alloc = keep_water_dry(allocation(lat.pairs, n_sec), lat)
+    bridge = bridge_hexes(lat) if dera else frozenset()  # Andalusian scopes only: other scopes' output is unchanged
+    alloc = keep_water_dry(allocation(lat.pairs, n_sec), lat, bridge)
     pop_of = [s["pop"] for s in sstats]
     hex_parts: dict[int, list] = defaultdict(list)
     for s, rows in enumerate(alloc):
@@ -482,7 +504,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
     for (s, h), (_, k) in lat.pairs.items():
         sec_hex_pts[h][s] += k
 
-    wet = lambda h: mostly_water(lat, h)
+    wet = lambda h: mostly_water(lat, h, bridge)
 
     def land_owner(h):  # (owner, county) of a hex that is land: the state with most points, and its dominant section
         v = lat.state_votes.get(h)

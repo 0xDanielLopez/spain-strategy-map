@@ -465,6 +465,25 @@ class KeepWaterDryTest(unittest.TestCase):
         rows = [[(0, 0.5), (1, 0.5)]]
         self.assertEqual(city.keep_water_dry(rows, self.Lat({0: 9, 1: 5})), rows)
 
+    def test_bridge_hex_between_two_wet_hexes_counts_as_water_and_loses_its_people(self):
+        class Grid:
+            size = 3
+
+            def neighbours(self, h):
+                return {0: [1], 1: [0, 2], 2: [1]}[h]
+
+        lat = self.Lat({0: 7, 1: 3, 2: 0})
+        lat.grid = Grid()
+        self.assertEqual(city.bridge_hexes(lat), frozenset())  # one wet neighbour is a bank, not a link
+        lat = self.Lat({0: 7, 1: 3, 2: 7})
+        lat.grid = Grid()
+        self.assertEqual(city.bridge_hexes(lat), frozenset({1}))
+        lat.cls[1 * city.NC + city.WATER_CLASS] = 2  # 0.2 of water: below BRIDGE_SHARE
+        self.assertEqual(city.bridge_hexes(lat), frozenset())
+        out = city.keep_water_dry([[(0, 0.2), (1, 0.4), (2, 0.4)]], self.Lat({0: 0, 1: 3, 2: 0}), frozenset({1}))
+        self.assertEqual([h for h, _ in out[0]], [0, 2])  # people of the bridge hex go to the dry ones
+        self.assertAlmostEqual(sum(w for _, w in out[0]), 1.0)
+
     def test_no_water_no_change(self):
         rows = [[(0, 1.0)], []]
         self.assertEqual(city.keep_water_dry(rows, self.Lat({})), rows)
