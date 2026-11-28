@@ -2,14 +2,14 @@
 
 España municipio a municipio: un mapa con los límites reales de los 8.132 municipios, una ficha por municipio con
 sus indicadores, buscador, comparador, secciones censales de Sevilla, Madrid, Barcelona y València y capas en directo,
-todo a partir de datos públicos.
+todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Estadística).
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
 El sitio tiene tres páginas sobre los mismos datos:
 
 - **Portada** (`web/index.html` y `web/home/`): un mapa a pantalla completa con los límites reales de los 8.132
-  municipios, las ciudades con su cifra, una barra para cambiar de dato (14 indicadores), un panel que se abre al tocar
+  municipios, las ciudades con su cifra, una barra para cambiar de dato (18 indicadores), un panel que se abre al tocar
   un municipio y capas sobre el mapa (trenes de Renfe en directo, aeropuertos, puertos y Patrimonio Mundial).
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
@@ -167,6 +167,11 @@ el sha256, el tamaño y la fecha de cada fichero descargado en `web/data/sources
 la fuente y la licencia de cada campo.
 
 La tabla de provincias a comunidades autónomas la escribí a mano a partir de los códigos del INE.
+
+La mayoría de los datos del mapa son del INE. Casi todas sus tablas se descargan de los ficheros CSV de su web
+(www.ine.es/jaxiT3) y una de su API JSON (servicios.ine.es/wstempus). Esa API es la misma que usa el
+[servidor MCP oficial del INE](https://github.com/es-ine/mcp), publicado en noviembre de 2026, con el que un asistente
+de IA puede buscar y consultar el catálogo de tablas del INE. El mapa no necesita el MCP para funcionar.
 
 Datos del INE: elaboración propia con datos extraídos del sitio web del INE: www.ine.es. El INE no participa,
 patrocina ni apoya este proyecto.
