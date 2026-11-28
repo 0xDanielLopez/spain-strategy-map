@@ -52,7 +52,7 @@ COVER_KEYS = [
 CHANGE_LENSES = {"growth", "foreign_change"}  # fractions that can be below 0 and above 1
 PROCUREMENT_LENS_IDS = {"contracts_awarded_pc", "contracts_single_bid", "contracts_negotiated"}
 NEW_LENS_IDS = {"non_primary_homes", "tourist_homes", "housing_density", "tourist_beds", "immigration", "foreign_change",
-                "born_abroad", "crime", "burglary", "unemployment"} | PROCUREMENT_LENS_IDS
+                "born_abroad", "crime", "burglary", "unemployment", "hospital_beds", "hospital_distance"} | PROCUREMENT_LENS_IDS
 PCT_KEYS = ["forest", "crop", "grass", "shrub", "wetland", "developed"]
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
 

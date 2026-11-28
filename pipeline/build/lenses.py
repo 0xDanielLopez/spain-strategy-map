@@ -17,7 +17,7 @@ import math
 
 from ..core.store import load_interim, load_interim_payload, save_interim, write_web
 
-REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime", "placsp", "sepe_paro", "ine_age"]
+REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime", "placsp", "sepe_paro", "ine_age", "_hospitales"]
 PRODUCES = ["lenses.json", "_lens_stats"]  # counties.json is not built, see docs/DATA_CONTRACTS.md
 
 COVERAGE_MIN = 0.9
@@ -48,6 +48,9 @@ ATTRIBUTION = [
     {"data": "paro registrado",
      "source": "Servicio Público de Empleo Estatal (SEPE), paro registrado por municipios",
      "license": "Origen de los datos: Servicio Público de Empleo Estatal. Reutilización con cita de la fuente y de la fecha de actualización: https://sede.sepe.gob.es/portalSede/datos-abiertos/aviso-legal.html. El SEPE no participa, patrocina ni apoya esta reutilización."},
+    {"data": "camas y hospitales",
+     "source": "Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025 (hospitales en funcionamiento a 31 de diciembre de 2024)",
+     "license": "Origen de los datos: Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025. Reutilización, también comercial, citando la fuente y la fecha de la última actualización, sin desnaturalizar el contenido: https://www.sanidad.gob.es/avisoLegal/home.htm"},
     {"data": "reparto por municipio",
      "source": "Eurostat GISCO, Unidades Administrativas Locales (LAU) 2024",
      "license": "© EuroGeographics para los límites administrativos. Solo uso no comercial."},
@@ -89,6 +92,7 @@ _terms_tourist_beds = _ratio("tourist_beds", "pop", 100.0)
 _terms_immigration = _ratio("imm_sum", "imm_pop_sum", 1000.0)  # sum / sum = mean / mean over the same 3 years
 _terms_crime = _ratio("crime_total", "pop", 1000.0)
 _terms_burglary = _ratio("burglary_dwellings", "pop", 1000.0)
+_terms_hospital_beds = _ratio("hosp_beds", "pop", 1000.0)  # beds of the municipality's hospitals per 1,000 residents: 0 beds is a real 0
 _terms_unemployment = _ratio("paro", "pop_15_64")  # registered unemployed / residents aged 15-64: 0 is a real 0, "<5" is None
 
 
@@ -240,6 +244,28 @@ NEW_LENSES = {
         "El INE no publica edades año a año por municipio desde 2022, así que el denominador empieza a los 15. Origen de los datos: Servicio Público de Empleo Estatal.",
     }),
 }
+# Hospitals (Catálogo Nacional de Hospitales, Sanidad). Group "people" (there is no "life" group). The catalogue has no
+# coordinates: beds are those of the hospitals of each municipality, spread over its hexes by area like any municipal sum, and
+# the distance is the straight line between municipality centroids (`_hospitales` interim, see hospitales.py).
+HOSPITAL_LENSES = {
+    "hospital_beds": (_terms_hospital_beds, {
+        "group": "people", "name": "Camas de hospital por 1.000 habitantes", "icon": "l-uninsured", "emoji": "🏥",
+        "unit": "camas por 1.000 hab.", "format": "float", "scale": "linear", "higher_is": "good", "source": "sanidad_cnh",
+        "ramp": ["#2a0a14", "#6b1a3a", "#a8325a", "#d9607a", "#f2a08f", "#fde3c6"], "digits": 2,
+        "note": "Un municipio sin hospital cuenta 0 camas aunque tenga uno al lado: los hospitales atienden a toda su comarca. "
+        "Incluye hospitales privados y de larga estancia.",
+        "description": "Camas de los hospitales de los municipios del hexágono ({catalogue}, hospitales en funcionamiento a {as_of}, Ministerio de Sanidad) por cada 1.000 habitantes (Censo anual de población, 1 de enero de 2026, INE). "
+        "Todos los hospitales con camas, públicos y privados, también los de larga estancia y salud mental. El catálogo no trae coordenadas de hospitales: cada uno cuenta en el centro de su municipio.",
+    }),
+    "hospital_distance": (_pw("hosp_dist"), {
+        "group": "people", "name": "Distancia al hospital más cercano", "icon": "l-commute", "emoji": "🚑",
+        "unit": "km en línea recta", "format": "float", "scale": "linear", "higher_is": "bad", "source": "sanidad_cnh",
+        "ramp": ["#fdf3d0", "#f6c971", "#e8894a", "#c4476a", "#7a2670", "#2a0f45"], "digits": 1,
+        "note": "Línea recta entre centros de municipio: no cuenta el mar, las carreteras ni el tiempo de viaje. Una isla sin hospital se mide hasta el más cercano, aunque esté en otra isla.",
+        "description": "Distancia media, ponderada por habitantes, desde el centro de cada municipio del hexágono hasta el centro del municipio del hospital con camas más cercano ({catalogue}, hospitales en funcionamiento a {as_of}, Ministerio de Sanidad); 0 si el municipio tiene uno. "
+        "El catálogo no trae coordenadas de hospitales: se usa el centro del municipio. Entran todos los hospitales, públicos y privados, también los de larga estancia.",
+    }),
+}
 # Town-hall procurement 2025 (PLACSP), group "prosperity". Shares are null in a hex with fewer than MIN_LOTS lots in their
 # denominator (lots weighted by the share of the municipality in the hex). Awarded amount is NOT spending.
 _PROC_RAMP_AMOUNT = ["#0a1f2b", "#12475a", "#1f7a86", "#4fb09f", "#a6dba0", "#f3f9cf"]
@@ -272,7 +298,7 @@ PROCUREMENT_LENSES = {
 }
 MIN_DEN = {"contracts_single_bid": MIN_LOTS, "contracts_negotiated": MIN_LOTS}
 PROCUREMENT_IDS = tuple(PROCUREMENT_LENSES)
-INE_SOURCES = {"ine", "ine_housing", "ine_migration", "placsp", "sepe_paro"}  # municipal data spread over the hexes by area
+INE_SOURCES = {"ine", "ine_housing", "ine_migration", "placsp", "sepe_paro", "sanidad_cnh"}  # municipal data spread over the hexes by area
 
 LAND_LENSES = {
     "forest": ("forest", {
@@ -330,10 +356,10 @@ def hex_density(parts: list, recs: list, land_km2: float, field: str = "pop") ->
 
 
 def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crime: dict, procurement: dict | None = None,
-                  paro: dict | None = None, age: dict | None = None) -> list[dict]:
+                  paro: dict | None = None, age: dict | None = None, hospitals: dict | None = None) -> list[dict]:
     """One flat record per municipality code: the ine record plus the fields of the housing, migration and crime
     interims, and (when given) the town-hall procurement interim, SEPE unemployment (`paro`: latest month,
-    `paro_year_ago`) and age (`pop_15_64`). A missing value stays None (never 0): a municipality with no procurement
+    `paro_year_ago`), age (`pop_15_64`) and the hospital interim `_hospitales` (`hosp_beds`, `hosp_dist` in km). A missing value stays None (never 0): a municipality with no procurement
     record has no data, it is not a municipality that awarded nothing. Shared by the lenses and counties.json."""
     pm = (procurement or {}).get("municipalities") or {}
     hm, mm, cm = housing["municipalities"], migration["municipalities"], crime["municipalities"]
@@ -363,6 +389,8 @@ def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crim
         months = pmo.get("months") or {}
         r.update(paro=months.get((paro or {}).get("latest")), paro_year_ago=months.get((paro or {}).get("year_ago")),
                  pop_15_64=(((age or {}).get("municipalities") or {}).get(code) or {}).get("pop_15_64"))
+        if hospitals:  # a municipality with no hospital has 0 beds (a real 0); the distance exists for every municipality
+            r.update(hosp_beds=hospitals["beds"].get(code, 0), hosp_dist=hospitals["nearest_km"].get(code))
         out.append(r)
     return out
 
@@ -403,18 +431,19 @@ def build() -> None:
         raise RuntimeError("placsp interim comes from a PLACSP_SAMPLE test run: re-run `process placsp` without it")
     paro = load_interim("sepe_paro")
     age = load_interim("ine_age")
+    hospitals = load_interim("_hospitales")
     lau = load_interim("gisco_lau")
     weights = world["muni_weights"]
     land_km2 = world["land_km2"]
     owner = world["owner"]
     n = len(owner)
     by_code = ine["municipalities"]
-    recs = merge_records(world["counties"], by_code, housing, migration, crime, procurement, paro=paro, age=age)
+    recs = merge_records(world["counties"], by_code, housing, migration, crime, procurement, paro=paro, age=age, hospitals=hospitals)
     lau_by_code = {m["code"]: m for m in lau["municipalities"]}
     ccaa_codes = world["states"]
     ccaa_of = [ccaa_codes.index(lau_by_code[c]["ccaa"]) for c in world["counties"]]
 
-    ALL_LENSES = {**INE_LENSES, **NEW_LENSES, **PROCUREMENT_LENSES}
+    ALL_LENSES = {**INE_LENSES, **NEW_LENSES, **PROCUREMENT_LENSES, **HOSPITAL_LENSES}
     values: dict[str, list] = {"density": [None] * n, "housing_density": [None] * n}
     for lid in ALL_LENSES:
         values[lid] = [None] * n
@@ -458,6 +487,8 @@ def build() -> None:
         meta = {k: v for k, v in meta.items() if k != "digits"}
         if lid == "unemployment":  # the month and the population year change with every refresh
             meta["description"] = meta["description"].format(month=paro["latest_label"].lower(), pop_year=age["period"])
+        if lid in HOSPITAL_LENSES:  # the catalogue date changes with every refresh
+            meta["description"] = meta["description"].format(catalogue=hospitals["catalogue"], as_of=hospitals["as_of_label"])
         lenses.append({"id": lid, **meta, "values": values[lid]})
     lenses.append({
         "id": "housing_density", "group": "housing", "name": "Viviendas por km²", "icon": "l-home", "emoji": "🏘️",
@@ -493,7 +524,7 @@ def build() -> None:
     for lens in lenses:
         if lens["id"] in ALL_LENSES or lens["id"] == "housing_density":
             vs = sorted(v for v in lens["values"] if v is not None)
-            if lens["id"] in NEW_LENSES or lens["id"] in PROCUREMENT_LENSES or lens["id"] == "housing_density":
+            if lens["id"] in NEW_LENSES or lens["id"] in PROCUREMENT_LENSES or lens["id"] in HOSPITAL_LENSES or lens["id"] == "housing_density":
                 print(f"    NEW {lens['id']:17} {len(vs)} of {spanish} hexes with value; min {vs[0]} median {vs[len(vs) // 2]} max {vs[-1]}" if vs else f"    NEW {lens['id']}: no values")
     with_value = [{k for k, _ in parts} for i, parts in enumerate(weights) if owner[i] >= 0 and parts and values["crime"][i] is not None]
     in_hex = set().union(*with_value) if with_value else set()
