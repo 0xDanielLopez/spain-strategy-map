@@ -6,8 +6,8 @@ const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGroupi
 const NF3 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', mayor_pay: 'sueldo del alcalde' };
-const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', turnout_2023: 'Participación 2023', mayor_pay: 'Sueldo del alcalde' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', rent_change: 'subida del alquiler desde 2015', mayor_pay: 'sueldo del alcalde' };
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', turnout_2023: 'Participación 2023', rent_change: 'Alquiler', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'], age_mean: ['Población más envejecida que', 'Población más joven que'], growth: ['Crece más que', 'Crece menos que'],
@@ -16,6 +16,7 @@ const PHRASE = {
   poverty: ['Más población bajo el umbral de pobreza que', 'Menos población bajo el umbral de pobreza que'], higher_education: ['Más población con estudios superiores que', 'Menos población con estudios superiores que'],
   unemployment: ['Más paro registrado que', 'Menos paro registrado que'],
   turnout_2023: ['Más participación que', 'Menos participación que'],
+  rent_change: ['Más subida del alquiler que', 'Menos subida del alquiler que'],
   mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -469,7 +470,7 @@ function trainChip() {
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  scLeave(); T.panel = true; WX.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  elOff(); scLeave(); T.panel = true; WX.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -778,7 +779,7 @@ function wxNote() {
 }
 function openWxPanel() {
   if (!wxOpens() || !st.layers.weather) return;
-  scLeave(); WX.panel = true; T.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  elOff(); scLeave(); WX.panel = true; T.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash(); $('pbody').scrollTop = 0;
 }
@@ -884,7 +885,7 @@ cvt.addEventListener('pointermove', (e) => {
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
     if (h == null) tip.hidden = true; else {
-      showTip(`<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
+      showTip(EL.on && EL.data ? elTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
     }
   }
 });
@@ -914,11 +915,12 @@ new ResizeObserver(resize).observe(map);
 function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted = the snapshot
   if (yi == null) { yi = snapIdx(key); stopPlay(); }
   st.key = key; st.yi = hasSeries(key) ? Math.min(yi, snapIdx(key)) : LAST;
-  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel); }).catch(() => {});
-  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; } // the late data load must not close Sueldos / trains
+  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel || EL.on); }).catch(() => {});
+  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; EL.on = false; } // the late data load must not close Sueldos / trains
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
+  if (EL.on && EL.data) elPaint();
   if (SC.on) scCompute();
   renderBar(); renderLegend(); renderNat(); renderYear(); updateLabels(); renderPanel();
   mapLabel();
@@ -927,6 +929,7 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
 }
 function mapLabel() {
   if (SC.on) { cvt.setAttribute('aria-label', `Mapa de ${SC.d.name} por secciones censales: ${IND_BY[SC.key].label}. Pulsa una sección para ver sus datos.`); return; }
+  if (EL.on && EL.data) { cvt.setAttribute('aria-label', `Mapa de España por municipios: lista más votada en las municipales de ${EL.year}. Pulsa un municipio para abrir su ficha.`); return; }
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
 }
 function renderBar() {
@@ -936,6 +939,8 @@ function renderBar() {
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
+  $('legend').classList.toggle('el', !!(EL.on && EL.data && !SC.on && !HS.on));
+  if (EL.on && EL.data && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
@@ -952,7 +957,7 @@ let playT = 0;
 function stopPlay() { const was = playT; clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); }
   if (was) writeHash(); } // setIndicator skips the hash while playing: write the stop it ended on
 function renderYear() {
-  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on; if (!on || SC.on) return;
+  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on || EL.on; if (!on || SC.on) return;
   const top = snapIdx(st.key); $('yrr').max = String(top);
   $('yrbig').innerHTML = st.yi > LAST ? `${CENSUS}<small>Censo</small>` : esc(YEARS[st.yi]); $('yrr').value = String(st.yi);
 }
@@ -1047,6 +1052,7 @@ function renderPanel() {
   if (WX.panel && st.sel == null && st.layers.weather) { tt.textContent = 'Avisos de AEMET'; body.innerHTML = wxPanelHTML(); $('xbtn').onclick = closeWxPanel; syncCaret(); renderAttr(); return; }
   if (V.on && V.kind === 'transp' && st.sel == null) { tt.textContent = 'Transparencia'; body.innerHTML = transpHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (V.on && st.sel == null) { tt.textContent = 'Sueldos públicos'; body.innerHTML = sueldosHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
+  if (EL.on && st.sel == null) { tt.textContent = 'Municipales'; body.innerHTML = elecHTML(); $('xbtn').onclick = closeElec; syncCaret(); renderAttr(); return; }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
     const nv = nationOf(key).value;
@@ -1073,11 +1079,11 @@ function renderPanel() {
   $('xbtn').onclick = () => select(null); renderAttr();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
-function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov); return h ? `<div class="m-facts">${h}</div>` : ''; }
+function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
+  const at = $('attr'), rest = [EL.on ? elecAttr() : '', transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1110,6 +1116,7 @@ function writeHash() {
   if (hasSeries(st.key) && st.yi !== snapIdx(st.key)) p.set('y', st.yi > LAST ? CENSUS : YEARS[st.yi]);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
   if (V.on) p.set('v', V.kind === 'transp' ? 'transparencia' : 'sueldos');
+  if (EL.on) { p.set('v', 'elecciones'); if (EL.year !== '2023') p.set('ey', EL.year); }
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
@@ -1126,6 +1133,8 @@ function applyHash() {
   }
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
+  const wantE = p.get('v') === 'elecciones';
+  if (wantE) { const ey = p.get('ey') === '2019' ? '2019' : '2023'; if (!EL.on || EL.year !== ey) openElec(ey, true); } else if (EL.on) elOff();
   renderAttr(); placeMarks(); placeLabels();
   const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
@@ -1145,7 +1154,7 @@ function loadSueldos() {
 }
 function openSueldos() {
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
-  scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
+  elOff(); scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
@@ -1208,7 +1217,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -1221,6 +1230,94 @@ $('pbody').addEventListener('click', (e) => {
   const s = e.target.closest('[data-sg]');
   if (s) { V.g = +s.dataset.sg; renderPanel(); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
   if (e.target.closest('#sw-map')) { setIndicator('mayor_pay'); if (phone()) { $('panel').classList.remove('open'); syncCaret(); resize(); } }
+});
+/* elecciones: municipal elections of 2023 and 2019 (elecciones.json, 3.3 MB: fetched once, the first time a municipality or the view is opened) */
+const EL = { on: false, year: '2023', my: '2023', myCode: null, data: null, p: null, err: false, tally: {} };
+function loadElec() {
+  if (EL.data) return Promise.resolve(EL.data);
+  if (!EL.p) EL.p = fetch(new URL('../data/elecciones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (EL.data = d)).catch((e) => { EL.p = null; EL.err = true; throw e; });
+  return EL.p;
+}
+function elTally(y) { // totals of the lists published per municipality (top 8 in 2023, top 5 in 2019), by party key
+  if (EL.tally[y]) return EL.tally[y];
+  const t = {}, E = EL.data; let n = 0;
+  for (const k in E.parties) t[k] = { votes: 0, seats: 0, won: 0 };
+  for (const code in E.munis) {
+    const e = E.munis[code][y]; if (!e) continue; n++;
+    if (e.win && t[e.win]) t[e.win].won++;
+    for (const l of e.lists) if (t[l[0]]) { t[l[0]].votes += l[2] || 0; t[l[0]].seats += l[3] || 0; }
+  }
+  return (EL.tally[y] = { t, n });
+}
+function elPaint() { // colour the map by the party key of the most-voted list
+  const E = EL.data, keys = Object.keys(E.parties), ix = {}; keys.forEach((k, i) => (ix[k] = i));
+  palette = keys.map((k) => E.parties[k].color).concat([css('--nodata', '#d6d2c8')]);
+  colors = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const m = E.munis[CODES[i]], e = m && m[EL.year], w = e && e.win; colors[i] = w && ix[w] != null ? ix[w] : keys.length; }
+}
+function elOff() { if (!EL.on) return; EL.on = false; setIndicator(st.key, st.yi, true); } // back to the indicator colours
+function closeElec() { elOff(); renderPanel(); resize(); writeHash(); }
+function openElec(year, fromHash) {
+  const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
+  scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
+  if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
+  if (EL.data) elPaint();
+  renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  loadElec().then(() => { if (EL.on) { elPaint(); renderLegend(); mapLabel(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (EL.on) renderPanel(); });
+}
+function elSetYear(y) { EL.year = y; elPaint(); renderLegend(); mapLabel(); renderPanel(); redraw(); writeHash(); }
+const elDot = (c) => `<i class="el-dot" style="background:${esc(c)}"></i>`;
+const elDate = (id) => { const e = EL.data.meta.elections.find((x) => x.id === id), a = e && /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.date); return a ? `${+a[3]} de ${MESES[+a[2] - 1]} de ${a[1]}` : id; };
+function elTip(i) {
+  const m = EL.data.munis[CODES[i]], e = m && m[EL.year], w = e && e.win && EL.data.parties[e.win];
+  return `<b>${esc(ROWS[i][1])}</b><span>Municipales ${esc(EL.year)}: ${w ? 'lista más votada ' + esc(w.label) : 'sin dato'}</span>`;
+}
+function elLegendHTML() {
+  const E = EL.data, t = elTally(EL.year).t;
+  const top = Object.keys(t).filter((k) => t[k].won > 0).sort((a, b) => t[b].won - t[a].won).slice(0, 10);
+  return `<li class="el-lh">Municipios donde fue la lista más votada (${EL.year}):</li>` + top.map((k) => `<li><i style="background:${esc(E.parties[k].color)}"></i>${esc(E.parties[k].label)} ${esc(NF0.format(t[k].won))}</li>`).join('') + `<li><i style="background:var(--nodata)"></i>${NA}</li>`;
+}
+function elecAttr() { return EL.data && (EL.on || (st.sel != null && !SC.on && !HS.on)) ? EL.data.meta.attribution : ''; }
+// One block in the municipality panel (inside .m-facts), whether or not the view is on; the file loads when a municipality is opened.
+function elecLine(code) {
+  if (!EL.data) {
+    if (!EL.err) loadElec().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const E = EL.data, ms = E.munis[code] || {}, y = EL.on ? EL.year : (EL.myCode === code ? EL.my : '2023'), e = ms[y], other = y === '2023' ? '2019' : '2023';
+  const tg = ms[other] ? `<button type="button" class="el-tg" data-eym="${other}">${other === '2019' ? 'Ver 2019' : 'Ver 2023'}</button>` : '';
+  if (!e) return `<div class="m-el"><p class="cap m-extra">🗳️ Municipales ${y}: sin datos en el fichero de Interior.</p>${tg}</div>`;
+  const w = e.win && E.parties[e.win], wl = e.lists.find((l) => l[0] === e.win);
+  let t = `🗳️ Municipales ${y}: `;
+  t += w ? `lista más votada ${elDot(w.color)}<b>${esc(w.label)}</b>${wl && isNum(wl[3]) && isNum(e.concejales) ? `, ${wl[3]} concejales de ${e.concejales}` : ''}` : 'sin votos por lista';
+  if (isNum(e.part)) t += `; participación ${esc(NF1.format(e.part))} %`;
+  // top 5 lists plus any further list that won seats; open-list towns (votes do not add up to the valid votes) show votes, not %
+  const shown = e.lists.filter((l, i) => i < 5 || (isNum(l[3]) && l[3] > 0)), sumV = e.lists.reduce((a, l) => a + (l[2] || 0), 0);
+  const open = !e.validos || sumV > e.validos || e.lists.some((l) => l[2] > e.validos);
+  const rows = shown.map((l) => {
+    const c = (E.parties[l[0]] || {}).color || '#b8b8b8', pc = e.validos ? l[2] / e.validos * 100 : null;
+    const nm = String(l[1]).replace(/\s*-\s*EQUIPO\b.*$/i, '');
+    return `<li class="el-r"><span class="el-a">${elDot(c)}${esc(nm)}</span><div class="track"><i style="width:${pc == null ? 0 : Math.max(2, Math.min(100, pc))}%;background:${esc(c)}"></i></div><span class="row-v">${open ? esc(NF0.format(l[2] || 0)) + ' votos · ' : (pc == null ? '' : esc(NF1.format(pc)) + ' % · ')}${isNum(l[3]) ? l[3] : '–'}</span></li>`;
+  }).join('');
+  const seatsShown = shown.reduce((a, l) => a + (l[3] || 0), 0), rest = isNum(e.concejales) ? e.concejales - seatsShown : 0;
+  const more = e.lists.length > shown.length || rest > 0 ? ` Solo se muestran las listas más votadas${rest > 0 ? '; ' + rest + (rest === 1 ? ' concejal queda' : ' concejales quedan') + ' en listas no mostradas' : ''}.` : '';
+  const cap = open ? 'Cada fila: votos de la lista y concejales (lista abierta: los votos pueden no sumar los votos válidos).' : 'Cada fila: % de votos válidos y concejales.';
+  return `<div class="m-el"><p class="cap m-extra">${t}</p><ul class="el-bars" aria-label="Listas más votadas: votos y concejales">${rows}</ul><p class="cap el-note">${cap}${more} La lista más votada no siempre gobierna: la alcaldía depende de los pactos.</p>${tg}</div>`;
+}
+function elecHTML() {
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🗳️ Municipales</div><h2 class="p-h sw-h">Qué lista fue la más votada en cada municipio</h2>`;
+  if (!EL.data) return h + `<p class="cap">${EL.err ? 'No se pudieron cargar las elecciones. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  const E = EL.data, { t, n } = elTally(EL.year);
+  h += `<div class="seg" role="group" aria-label="Elecciones">${E.meta.elections.map((x) => `<button type="button" data-eyv="${esc(x.id)}" aria-pressed="${x.id === EL.year}"${x.id === EL.year ? ' class="on"' : ''}>${esc(x.id)}</button>`).join('')}</div>`;
+  h += `<p class="p-sub">Municipales del ${esc(elDate(EL.year))}. El color es el de la lista más votada, no el del alcalde: la alcaldía depende de los pactos. ${esc(NF0.format(n))} municipios con dato; los demás salen en gris.</p>`;
+  const ks = Object.keys(t).filter((k) => t[k].votes > 0 || t[k].seats > 0).sort((a, b) => t[b].votes - t[a].votes), mx = Math.max(1, ...ks.map((k) => t[k].votes));
+  h += `<h3 class="m-lab">Votos y concejales en toda España</h3><ul>${ks.map((k) => `<li class="sr"><div class="sr-t"><span>${elDot(E.parties[k].color)}${esc(E.parties[k].label)}</span><b>${esc(NF0.format(t[k].votes))} votos</b></div><div class="track"><i style="width:${Math.max(1, t[k].votes / mx * 100)}%;background:${esc(E.parties[k].color)}"></i></div><p class="cap">${esc(NF0.format(t[k].seats))} concejales · lista más votada en ${esc(NF0.format(t[k].won))} municipios</p></li>`).join('')}</ul>`;
+  h += `<p class="cap el-note">${E.parties.sumar && E.parties.sumar.note ? esc(E.parties.sumar.note) + ' ' : ''}Suma de las listas publicadas por municipio (las 8 más votadas en 2023 y las 5 en 2019). ${esc(E.meta.notes[0] || '')}</p>`;
+  return h;
+}
+$('pbody').addEventListener('click', (e) => {
+  const v = e.target.closest('[data-eyv]'); if (v && EL.on && EL.data) { elSetYear(v.dataset.eyv); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
+  const m = e.target.closest('[data-eym]'); if (m) { if (EL.on && EL.data) elSetYear(m.dataset.eym); else { EL.my = m.dataset.eym; EL.myCode = st.sel != null ? CODES[st.sel] : null; renderPanel(); } const b = $('pbody').querySelector('[data-eym]'); if (b) b.focus(); }
 });
 /* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
 const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
@@ -1236,7 +1333,7 @@ function loadTransp(tab) {
 function openTransp() {
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
   const muni = st.sel != null ? CODES[st.sel] : null;
-  scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
+  elOff(); scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   loadTransp(TR.tab);
@@ -1361,7 +1458,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
+  if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec();
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -1547,7 +1644,7 @@ function histBox(on) {
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
 async function histOn(year) {
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
-  const was = HS.on; stopPlay(); T.panel = false; scExit(); HS.on = true; histUi(true); hover = null;
+  const was = HS.on; stopPlay(); T.panel = false; elOff(); scExit(); HS.on = true; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
 }
 function histOff(redo) {
