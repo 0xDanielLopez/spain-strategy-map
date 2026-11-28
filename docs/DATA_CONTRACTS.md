@@ -1357,7 +1357,7 @@ below `MIN_LOTS` = 10 lots. A municipality without a record is "no data", never 
 `python -m pipeline city <scope id>|all` (`pipeline/build/city.py`, scopes defined as data in `pipeline/scopes.py`) writes
 `web/data/city/<scope id>/{world,cities,nation,lenses,states,sources,projection}.json` and `web/data/city/index.json`. It is NOT
 part of `pipeline build` / `all` (the module has no `REQUIRES` / `PRODUCES` / `build()`), so the national files never change.
-The page opens a scope with `?scope=<id>`. Every file has the same contract as its national namesake; differences:
+The hex city maps live at `estrategia.html?scope=<id>` (the strategy map). The main UI has census sections at `./#m=<code>&sec=1` for Sevilla, Madrid, Barcelona and València. Every file has the same contract as its national namesake; differences:
 
 * **`index.json`**: `{"scopes": [{"id", "name", "kind": "municipality"|"urban_area", "city": "ES001F", "hex_km", "population", "title"}]}`.
 * **Scopes**: `madrid` (municipality 28079, hex radius 0.3 km, states = 21 districts, CUDIS) and `madrid-auf` (urban area ES001F,

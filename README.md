@@ -1,7 +1,8 @@
 # Spain Strategy Map
 
-España dibujada como un mapa de estrategia 4X: terreno en hexágonos, relieve, cobertura del suelo, lentes con datos
-del INE por municipio y las 68 áreas urbanas funcionales como ciudades, todo a partir de datos públicos.
+España municipio a municipio: un mapa con los límites reales de los 8.132 municipios, una ficha por municipio con
+sus indicadores, buscador, comparador, secciones censales de Sevilla, Madrid, Barcelona y València y capas en directo,
+todo a partir de datos públicos.
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
@@ -12,9 +13,9 @@ El sitio tiene tres páginas sobre los mismos datos:
   un municipio y capas sobre el mapa (trenes de Renfe en directo, aeropuertos, puertos y Patrimonio Mundial).
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
-- **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): el
-  mapa de hexágonos con ciudades, capas, años, comparador, mapas de ciudad y datos en directo. Los enlaces antiguos a la
-  raíz (`?scope=sevilla`, `#lens=...`) redirigen a esta página.
+- **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una
+  versión secundaria, en forma de juego, del mismo mapa (ver la sección "Mapa de estrategia" más abajo). Los enlaces
+  antiguos a la raíz (`?scope=sevilla`, `#lens=...`) se abren en la portada.
 
 La portada y la ficha leen `web/data/simple.json`, que genera `uv run python -m pipeline build simple`.
 
@@ -22,7 +23,11 @@ Este proyecto es un fork de [usaciv](https://karpathy.ai/usaciv/), de Andrej Kar
 Estados Unidos de la misma forma. Mantengo su pipeline, su rejilla hexagonal y el arte del mapa, y cambio los datos de
 EE. UU. por datos abiertos de España y de Europa.
 
-## Estado
+## Mapa de estrategia (secundario)
+
+España dibujada como un mapa de estrategia 4X: terreno en hexágonos, relieve, cobertura del suelo, lentes con datos del INE por municipio y las 68 áreas urbanas funcionales como ciudades. Vive en `estrategia.html`.
+
+### Estado
 
 Fases F0 (mapa base), F1 (lentes del INE), F2 (ciudades), F3 (capas del mapa) y F4 (Consejeros y vista de ciudad).
 
@@ -105,7 +110,7 @@ uv run python -m pipeline serve     # abre http://127.0.0.1:8765
 
 ## Mapas de ciudad
 
-Además del mapa de España hay una versión por ciudad: el mismo mapa de hexágonos, pero con hexágonos de 150 a 300 m y con los distritos de la ciudad en lugar de las comunidades. Se abre desde el panel de cada ciudad o con `?scope=sevilla`, `?scope=madrid` o `?scope=madrid-auf` (el área urbana de Madrid, con hexágonos de 1,2 km y municipios).
+Además del mapa de España hay una versión por ciudad: el mismo mapa de hexágonos, pero con hexágonos de 150 a 300 m y con los distritos de la ciudad en lugar de las comunidades. Se abre desde el panel de cada ciudad o en `estrategia.html?scope=sevilla`, `estrategia.html?scope=madrid` o `estrategia.html?scope=madrid-auf` (el área urbana de Madrid, con hexágonos de 1,2 km y municipios). La portada tiene Sevilla, Madrid, Barcelona y València por secciones censales (`./#m=<código>&sec=1`).
 
 Sevilla es la ciudad donde pruebo primero lo que es propio de una ciudad: sus 11 distritos con nombre, el Guadalquivir y la dársena como agua, y las viviendas turísticas por sección censal (estadística experimental del INE a partir de anuncios; no es un registro de licencias). Lo que funciona allí pasa después al resto de ciudades.
 

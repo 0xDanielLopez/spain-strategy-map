@@ -446,179 +446,17 @@ function route() {
   const root = document.getElementById('app');
   root.innerHTML = '';
   window.scrollTo(0, 0);
-  if (h.m && IDX[h.m] != null) { document.title = ROWS[IDX[h.m]][1] + ' | España, municipio a municipio'; current = showCard(root, h.m); }
-  else {
-    document.title = 'España, municipio a municipio';
-    const y = +h.y; const yi = YEARS.indexOf(y);
-    state.evo = state.key === 'income' && yi >= 0; state.yi = state.evo ? yi : LAST;
-    current = showHome(root, h.h && IDX[h.h] != null ? h.h : null);
-  }
-}
-
-/* ---------- home ---------- */
-const EXPLORE = [
-  ['🏙️', 'Mapas de ciudad', 'estrategia.html?scope=sevilla', 'Sevilla, Madrid, Barcelona y Las Palmas por secciones censales'],
-  ['🕒', 'Años 2015-2024', 'estrategia.html#lens=income&y=2015', 'Renta, edad y hogares año a año'],
-  ['⚖️', 'Comparar municipios', 'estrategia.html#advisor=compare&a=41091&b=29067', 'Parecidos y cara a cara'],
-  ['🚆', 'En directo', 'estrategia.html', 'Trenes de Renfe y tiempo de AEMET'],
-  ['🔎', 'Transparencia', 'estrategia.html#advisor=transparency', 'Seguridad, boletines y contratación'],
-  ['🗺️', 'Capas del mapa', 'estrategia.html', 'Puertos, aeropuertos, energía y patrimonio'],
-];
-function showHome(root, highlight) {
-  const ind0 = () => IND_BY[state.key];
-  root.innerHTML = `
-    <div class="layout">
-      <section class="hero" id="find" aria-live="polite"></section>
-      <section class="mapcol" aria-labelledby="map-title">
-        <div class="maphead">
-          <div class="maptitle"><span class="ico" id="map-ico" aria-hidden="true"></span><div><h2 id="map-title"></h2><p class="bench" id="bench"></p></div></div>
-          <div class="actions">
-            <button type="button" class="btn" id="btn-ind" aria-expanded="false" aria-controls="picker">Cambiar indicador</button>
-            <button type="button" class="btn" id="btn-evo" aria-pressed="false" aria-controls="evo">Ver evolución</button>
-          </div>
-        </div>
-        <div class="legend" id="legend"></div>
-        <div class="picker" id="picker" hidden></div>
-        <div class="evo" id="evo" hidden>
-          <button type="button" class="play" id="play" aria-label="Reproducir">▶</button>
-          <div class="evo-body"><div class="evo-year" id="evo-year"></div>
-            <input type="range" id="range" min="0" max="${LAST}" step="1" aria-label="Año">
-            <div class="evo-ticks"><span>${YEARS[0]}</span><span>${YEARS[LAST]}</span></div></div>
-        </div>
-        <div class="map" id="map"></div>
-        <p class="src" id="src"></p>
-      </section>
-      <aside class="side" id="side" aria-label="Provincias con más y con menos"></aside>
-    </div>
-    <section class="explore" aria-labelledby="ex-h">
-      <h2 class="h2" id="ex-h">Más para explorar</h2>
-      <p class="note">Estas piezas siguen, por ahora, en el mapa de estrategia.</p>
-      <div class="ex-grid">${EXPLORE.map((e) => `<a class="ex-card" href="${e[2]}"><span class="ex-t"><span aria-hidden="true">${e[0]}</span> ${e[1]}</span><span class="ex-d">${e[3]}</span></a>`).join('')}</div>
-    </section>`;
-  const $ = (id) => root.querySelector('#' + id);
-  let timer = null, hl = highlight != null ? IDX[highlight] : null;
-
-  const map = createMap($('map'), {
-    twoStep: true,
-    label: '',
-    tip: (i) => {
-      const v = values(state.key, state.yi)[i], r = ROWS[i];
-      return `<b>${esc(r[1])}</b><span>${esc(ind0().label)}: ${fmt(v, state.key)}</span>`;
-    },
-    pick: (code) => go({ m: code, i: state.key }),
-  });
-  const palette = () => [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
-
-  function paintMap() {
-    const b = breaks(state.key), vals = values(state.key, state.yi), c = new Uint8Array(N);
-    for (let i = 0; i < N; i++) c[i] = bucketOf(vals[i], b);
-    map.setColors(c, palette());
-    const nat = natValue(state.key, state.yi);
-    map.setLabel(`Mapa de España por municipios: ${ind0().label}, ${yearOf(state.key, state.yi)}. ${NatWord(state.key)}: ${fmt(nat, state.key)}${unitTail(state.key)}. Toca un municipio para abrir su ficha. También puedes usar el buscador.`);
-  }
-
-  function renderFind() {
-    const ind = ind0(), F = D.findings && D.findings[state.key];
-    let h;
-    if (F && F.length && state.yi === LAST) {
-      h = `<p class="eyebrow">Lo que dicen los datos</p><h1 class="find-h">${esc(F[0])}</h1><ul class="bullets">${F.slice(1, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
-    } else if (state.key === 'income') {
-      const n0 = D.series.nation[0], n1 = D.series.nation[state.yi];
-      h = `<p class="eyebrow">Evolución</p><h1 class="find-h">En ${YEARS[state.yi]}, cada persona tenía de media ${fmt(n1, 'income')} netos al año.</h1><ul class="bullets"><li>En ${YEARS[0]} eran ${fmt(n0, 'income')}.</li><li>${state.yi === 0 ? 'Es el primer año de la serie.' : `Desde ${YEARS[0]} la renta ha subido un ${NF1.format((n1 / n0 - 1) * 100)} %.`}</li></ul>`;
-    } else {
-      const n = D.nation[state.key];
-      h = `<p class="eyebrow">Para situarte</p><h1 class="find-h"><span aria-hidden="true">${ind.icon}</span> ${esc(ind.label)}: ${natWord(state.key)}, ${fmt(n.value, state.key)}${unitTail(state.key)}</h1><ul class="bullets"><li>El municipio mediano: <b>${fmt(n.median, state.key)}</b></li><li>Dato de ${yearOf(state.key, state.yi)}. ${esc(sourceOf(state.key, state.yi))}</li></ul>`;
-    }
-    $('find').innerHTML = h;
-  }
-  function renderHead() {
-    const ind = ind0(), nat = natValue(state.key, state.yi);
-    $('map-ico').textContent = ind.icon; $('map-title').textContent = ind.label;
-    $('bench').textContent = `${NatWord(state.key)}: ${fmt(nat, state.key)}${unitTail(state.key)} · ${yearOf(state.key, state.yi)}`;
-    $('btn-evo').hidden = state.key !== 'income';
-    $('src').textContent = `Fuente: ${sourceOf(state.key, state.yi)}. Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial).`;
-  }
-  function renderLegend() {
-    const b = breaks(state.key), k = state.key;
-    const labs = [`menos de ${fmt(b[0], k)}`, `${fmt(b[0], k)} a ${fmt(b[1], k)}`, `${fmt(b[1], k)} a ${fmt(b[2], k)}`, `${fmt(b[2], k)} a ${fmt(b[3], k)}`, `${fmt(b[3], k)} o más`];
-    let h = '<div class="leg-axis" aria-hidden="true"><span>menos</span><i></i><span>más</span></div><ul class="leg-row">';
-    labs.forEach((t, n) => (h += `<li><i style="background:var(--seq-${n + 1})"></i><span>${t}</span></li>`));
-    h += '<li><i class="nodata"></i><span>sin dato</span></li></ul>';
-    const miss = N - sortedVals(k, state.yi).length;
-    h += `<p class="note">Cada color agrupa a una quinta parte de los municipios con dato.${miss / N > 0.05 ? ` Sin dato: ${NF0.format(miss)} municipios.` : ''}</p>`;
-    $('legend').innerHTML = h;
-  }
-  function renderSide() {
-    const k = state.key, yi = state.yi;
-    const ps = D.provinces.map((p) => ({ code: p.code, name: p.name, v: provValue(p.code, k, yi) })).filter((p) => isNum(p.v)).sort((a, b) => b.v - a.v);
-    const top = ps.slice(0, 5), bot = ps.slice(-5).reverse(), nat = natValue(k, yi);
-    const all = top.concat(bot).map((p) => p.v).concat([nat, 0]);
-    const lo = Math.min(...all), hi = Math.max(...all), span = (hi - lo) * 1.04 || 1;
-    const pos = (v) => Math.max(0, Math.min(100, ((v - lo) / span) * 100));
-    const noun = nounOf(ind0());
-    if (isPartial(k)) {
-      // A province's mean could rest on one or two municipalities: do not rank provinces on partial data.
-      const share = Math.round(popCoverage(k) * 10);
-      $('side').innerHTML = `<p class="nat"><span>Solo hay dato de <b>${NF0.format(nWithData(k))} municipios</b>, donde viven ${share} de cada 10 personas.</span></p><p class="src">Por eso aquí no se comparan provincias. Toca un municipio coloreado para ver su dato.</p>`;
-      return;
-    }
-    const group = (title, list, cls) => `<div class="bars"><h3>${title}</h3>${list.map((p) => {
-      const a = pos(0), b = pos(p.v);
-      return `<div class="row"><span class="row-n">${esc(p.name)}</span><span class="track" style="--np:${pos(nat).toFixed(2)}%"><i class="${cls}" style="left:${Math.min(a, b).toFixed(2)}%;width:${Math.max(Math.abs(b - a), 0.6).toFixed(2)}%"></i></span><span class="row-v">${fmt(p.v, k)}</span></div>`;
-    }).join('')}</div>`;
-    $('side').innerHTML = `<p class="nat"><span class="nat-mark" aria-hidden="true"></span>La línea marca la media de España: <b>${fmt(nat, k)}</b></p>` +
-      group('Las 5 provincias con más ' + noun, top, 'top') +
-      group('Las 5 con menos ' + noun, bot, 'bot') +
-      `<p class="src">Media de los municipios de cada provincia, ponderada por población.</p>`;
-  }
-  function renderEvo() {
-    $('evo').hidden = !(state.evo && state.key === 'income');
-    $('btn-evo').setAttribute('aria-pressed', String(state.evo));
-    $('btn-evo').textContent = state.evo ? 'Ocultar evolución' : 'Ver evolución';
-    $('evo-year').textContent = YEARS[state.yi]; $('range').value = state.yi;
-    $('play').textContent = timer ? '❚❚' : '▶'; $('play').setAttribute('aria-label', timer ? 'Pausar' : 'Reproducir');
-  }
-  function syncHash() { replaceHash({ i: state.key, y: state.evo && state.key === 'income' ? YEARS[state.yi] : null, h: highlight }); }
-  function refresh() { paintMap(); renderHead(); renderFind(); renderLegend(); renderSide(); renderEvo(); syncHash(); }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
-
-  // indicator picker
-  const picker = $('picker');
-  function buildPicker() {
-    picker.innerHTML = IND.map((o) => `<button type="button" class="chip${o.key === state.key ? ' on' : ''}" data-k="${o.key}" aria-pressed="${o.key === state.key}"><span aria-hidden="true">${o.icon}</span> ${esc(o.label)}</button>`).join('');
-  }
-  $('btn-ind').addEventListener('click', () => {
-    const open = picker.hidden; if (open) buildPicker();
-    picker.hidden = !open; $('btn-ind').setAttribute('aria-expanded', String(open));
-  });
-  picker.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-k]'); if (!b) return;
-    state.key = b.dataset.k; stop();
-    if (state.key !== 'income') { state.evo = false; state.yi = LAST; }
-    picker.hidden = true; $('btn-ind').setAttribute('aria-expanded', 'false'); refresh();
-  });
-  // evolution
-  $('btn-evo').addEventListener('click', () => {
-    state.evo = !state.evo; stop(); if (!state.evo) state.yi = LAST; refresh();
-  });
-  $('range').addEventListener('input', () => { stop(); state.yi = +$('range').value; refresh(); });
-  $('play').addEventListener('click', () => {
-    if (timer) { stop(); renderEvo(); return; }
-    if (state.yi >= LAST) { state.yi = 0; refresh(); }
-    timer = setInterval(() => {
-      if (state.yi >= LAST) { stop(); renderEvo(); return; }
-      state.yi++; refresh();
-    }, 800);
-    renderEvo();
-  });
-
-  refresh();
-  if (hl != null) {
-    map.setSelected(hl, false);
-    map.focus(hl, 4);
-    map.sticky(hl);
-  }
-  return { destroy() { stop(); map.destroy(); } };
+  if (h.m && IDX[h.m] != null) { document.title = ROWS[IDX[h.m]][1] + ' | España, municipio a municipio'; current = showCard(root, h.m); return; }
+  // No valid municipality: this page is only the municipality card, the map lives on the front page.
+  const q = new URLSearchParams(location.search);
+  const qc = q.get('m') || q.get('id');
+  if (qc && IDX[qc] != null) { location.replace('municipio.html#m=' + encodeURIComponent(qc) + (h.i && IND_BY[h.i] ? '&i=' + encodeURIComponent(h.i) : '')); return; }
+  const p = new URLSearchParams();
+  const hl = h.h && IDX[h.h] != null ? h.h : null; // the old highlight is a municipality: the main UI takes it as m, never as h
+  if (hl) p.set('m', hl);
+  if (h.i && IND_BY[h.i]) { p.set('i', h.i); if (h.y && /^\d{4}$/.test(h.y)) p.set('y', h.y); }
+  const s = p.toString();
+  location.replace('./' + (s ? '#' + s : ''));
 }
 
 /* ---------- municipality card ---------- */
@@ -767,7 +605,7 @@ function showCard(root, code) {
       <section class="panel" aria-labelledby="sh">
         <h2 class="h2" id="sh">🧩 Se parecen a ${esc(name)}</h2>
         ${sim.length ? `<p class="note">Municipios de tamaño parecido con indicadores parecidos.</p><div class="chips">${sim.map((i) => `<a class="chip sim" href="#m=${CODES[i]}&i=${state.key}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></a>`).join('')}</div>` : `<p class="note">No hay municipios comparables: ${NA}.</p>`}
-        <p class="note"><a href="estrategia.html#advisor=compare&a=${esc(code)}">Comparar con otro municipio</a></p>
+        <p class="note">${sim.length ? `<a href="./#m=${esc(code)}&c=${CODES[sim[0]]}&i=${state.key}">Comparar con ${esc(ROWS[sim[0]][1])} en el mapa</a>` : `<a href="./${homeHash(code)}">Compáralo con otro municipio en el mapa</a>`}</p>
         <h2 class="h2 share-h">🔗 Comparte</h2>
         <button type="button" class="btn" id="copy">Copiar enlace</button>
         <p class="note muted" id="copymsg" role="status"></p>

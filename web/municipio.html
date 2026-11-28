@@ -2,13 +2,6 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <script>
-    // Links shared before this page became the front page point at the strategy map: send them there.
-    (function () {
-      var gameHash = /(^#|&)(lens|city|state|county|advisor|at|layers|view|a|b|band|res)=/.test(location.hash);
-      if (/[?&]scope=/.test(location.search) || gameHash) location.replace("estrategia.html" + location.search + location.hash);
-    })();
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>España, municipio a municipio</title>
   <meta name="description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
@@ -21,7 +14,6 @@
   <header class="top">
     <div class="top-in">
       <a class="word" href="./" id="wordlink">España, municipio a municipio</a>
-      <a class="other" href="estrategia.html">Mapa de estrategia</a>
       <div class="search" role="search">
         <label class="sr" for="q">Busca tu municipio</label>
         <span class="search-ico" aria-hidden="true">🔎</span>
@@ -37,6 +29,6 @@
       <li>Los datos son por municipio. Las comparaciones «de cada 10 municipios» cuentan municipios, no personas.</li>
     </ul>
   </footer>
-  <script type="module" src="simple/simple.js?v=7"></script>
+  <script type="module" src="simple/simple.js?v=8"></script>
 </body>
 </html>

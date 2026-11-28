@@ -415,7 +415,7 @@ function drawInsets(ctx, vp, w) {
 }
 
 function drawBorders(ctx, w, s, Rpx, lens) {
-  // Inner colour band per state (Civ-style), then the edge lines.
+  // Inner colour band per state (strategy-map style), then the edge lines.
   for (const [st, segs] of w.bands) {
     ctx.beginPath();
     for (let k = 0; k < segs.length; k += 8) {

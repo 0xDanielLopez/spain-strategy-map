@@ -10,8 +10,8 @@
   city    <scope id>|all   [--only a,b] [--jobs N] [--plan] build the city-scale map(s) into web/data/city/ (pipeline/scopes.py; not part of build/all)
   list                   show sources and builders
   serve                  serve web/ on http://127.0.0.1:8765
-  package                build usaciv.zip: the site to upload, with the source code inside
-                         as usaciv-source.zip
+  package                build spain-strategy-map.zip: the site to upload, with the source code inside
+                         as spain-strategy-map-source.zip
 
 --offline: never touch the network. core.fetch.OFFLINE is set, so download() of a
 cached file is a no-op and of a missing one (or any url_exists()) raises OfflineError,
