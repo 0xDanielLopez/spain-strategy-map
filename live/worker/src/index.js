@@ -17,7 +17,7 @@ const ADSB = [
   "https://api.adsb.lol/v2/lat/37.9/lon/-3.6/dist/250",
   "https://api.adsb.lol/v2/lat/28.4/lon/-15.6/dist/250",
 ];
-const FLIGHTS_FRESH_S = 360;
+const FLIGHTS_FRESH_S = 360; // adsb.lol without a key cuts Workers at 1 min (probe 28-11: 175 -> 74 aircraft, stale); the map moves planes by dead reckoning between refreshes
 
 async function getJson(url, extra = {}) {
   const ctl = new AbortController();
