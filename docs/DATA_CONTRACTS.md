@@ -1094,6 +1094,38 @@ single_bidder, bidders_known, under_15k, under_40k, band_15k, band_40k}}}, "unas
 "organs": [{name, by_year}]}`. Amounts are award amounts without VAT. The single-bidder share uses `bidders_known` as denominator.
 No winners and no titles are read.
 
+### pmp.json
+
+Days that the public administrations take to pay their suppliers (Periodo Medio de Pago, Ministerio de Hacienda, Central de
+Información). Source `hacienda_pmp` (`pipeline/sources/hacienda_pmp.py`: one xlsx per month, `.../cdi/pmp/publicacion-pmp-YYYY-MM.xlsx`,
+from 2024-08; sheets "Tabla 4.1" for the 17 CCAA and "Tabla 5.2" for the local entities), builder `pipeline/build/pmp.py`
+(`uv run python -m pipeline fetch hacienda_pmp`, `process hacienda_pmp`, `build pmp`). About 35 kB.
+
+```jsonc
+{
+  "meta": {"source", "attribution": "Origen de los datos: Ministerio de Hacienda, septiembre de 2026", "license", "url",
+           "latest_month": "2026-09", "latest_label", "published_through": "2026-10", "legal_limit_days": 30, "unit": "días",
+           "counts": {"months", "ayuntamientos", "provinciales", "ccaa"}, "unmatched": 0, "note"},
+  "months": ["2024-08", "...", "2026-09"],                      // ascending; one value per month in every series below
+  "ayuntamientos": {"28079": {"n": "Madrid", "s": [15.53, 16.42, "..."]}},   // INE code -> INE name + days per month, null = no figure
+  "provinciales": {"Diputación Prov. de Almería": [18.29, "..."]},          // diputaciones, consejos, cabildos, as Hacienda names them
+  "ccaa": {"Andalucía": [25.18, "..."]}
+}
+```
+
+- Town halls: the ~106 that report every month. The plain monthly files list only these; the quarterly files (March, June,
+  September, December) list all ~8,100, and this file keeps only the monthly ones (the quarter months still carry their value).
+- INE code by exact normalised name + province against `gisco_lau` (Hacienda writes the article last, "Ejido (El)"; one hand-checked
+  alias, Palma). A row that does not match is counted in `meta.unmatched` and left out, never guessed (0 at the last build).
+- `null` = empty cell or "Sin datos", never 0. The data is published about 2 months late: the file of the newest month exists
+  but is empty, so `months` ends at the newest month with a figure (`latest_month`) and `published_through` is the newest file.
+- Provincial entities are keyed by name: Lanzarote's cabildo changed name in the files and Formentera's consejo appears late, so
+  those series have nulls (not merged). Cells are text with decimal commas in some files; both forms are read.
+- Real values go above 400 days (Jaén 690.62 in 2024-08, Parla 432.32 in 2024-09). `check` accepts 0-1000 and notes the series above 400.
+- Licence: Hacienda's aviso legal allows commercial and non-commercial reuse (Real Decreto 1495/2011) if the source is cited
+  ("Origen de los datos: Ministerio de Hacienda"), the date of the last update is mentioned, the meaning is not distorted and no
+  endorsement is suggested. It excludes nothing about raw data.
+
 
 ## historia.json
 
