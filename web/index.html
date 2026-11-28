@@ -28,8 +28,8 @@
   <meta name="description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="home/home.css?v=24">
-  <script type="module" src="home/home.js?v=27"></script>
+  <link rel="stylesheet" href="home/home.css?v=26">
+  <script type="module" src="home/home.js?v=29"></script>
 </head>
 <body>
 <header class="top">
@@ -46,7 +46,7 @@
 <a href="estrategia.html" class="m-strat">🎲 Mapa de estrategia (versión juego)</a>
 </nav>
 <main class="map" id="map">
-<canvas class="cv" id="cv" aria-hidden="true"></canvas><canvas class="cv" id="cvt" role="img" aria-label="Mapa de España por municipios"></canvas>
+<canvas class="cv" id="cv" aria-hidden="true"></canvas><canvas class="cv" id="cvx" aria-hidden="true"></canvas><canvas class="cv" id="cvt" role="img" aria-label="Mapa de España por municipios"></canvas>
 <div class="ov" id="ov"></div>
 <div class="tip" id="tip" hidden></div>
 <button class="btn fl" id="layers" aria-expanded="false" hidden>Capas ▾</button>
@@ -55,8 +55,13 @@
 <div class="fl" id="note" hidden></div>
 <div class="fl" id="wnote" hidden></div>
 <div class="zoom fl"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="reset" aria-label="Toda España" title="Toda España" style="font-size:13px">⤢</button></div>
+<div class="hbar" id="hbar" hidden>
+<div class="hb-top"><button type="button" id="hplay" class="hb-play" aria-label="Reproducir los cortes">▶</button><b id="hbig"></b><span class="hb-t" id="hbt"></span><span class="hb-nav"><button type="button" id="hprev" aria-label="Corte anterior">‹</button><button type="button" id="hnext" aria-label="Corte siguiente">›</button></span></div>
+<div class="hb-row"><div class="hb-trk" id="htrk" role="slider" tabindex="0" aria-label="Corte histórico (flechas del teclado: de uno en uno)"></div></div>
+<p class="hb-help" id="hhelp">Arrastra o pulsa en la línea. Flechas del teclado: de uno en uno. Rombos: hitos.</p>
+</div>
 <div class="dock">
-<div class="lrow"><div class="yr" id="yr" hidden><button id="play" aria-label="Reproducir los años">▶</button><input type="range" id="yrr" min="0" max="9" step="1" value="9" aria-label="Año"><b id="yrbig">2024</b></div><div class="yr" id="hy" hidden><button id="hplay" aria-label="Reproducir los cortes">▶</button><input type="range" id="hr" min="0" max="22" step="1" value="0" aria-label="Corte histórico"><b id="hbig"></b></div><ul class="legend" id="legend"></ul></div>
+<div class="lrow"><div class="yr" id="yr" hidden><button id="play" aria-label="Reproducir los años">▶</button><input type="range" id="yrr" min="0" max="9" step="1" value="9" aria-label="Año"><b id="yrbig">2024</b></div><ul class="legend" id="legend"></ul></div>
 <div class="bar" id="bar"></div>
 </div>
 <aside class="panel" id="panel"><button class="p-head" id="phead"><span id="ptitle">España de un vistazo</span><span id="pcar">▴</span></button><div class="p-body" id="pbody"></div><p class="attr" id="attr"></p></aside>

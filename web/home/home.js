@@ -130,19 +130,21 @@ const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:h
 const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
-const phone = () => matchMedia('(max-width:760px)').matches;
+const MQ = matchMedia('(max-width:760px)'); // one MediaQueryList: phone() runs thousands of times per redraw
+const phone = () => MQ.matches;
 let PATHS, BBOX, CANARY, colors, palette = [];
 const map = $('map'), cv = $('cv'), cvt = $('cvt'), gB = cv.getContext('2d'), gT = cvt.getContext('2d'), ov = $('ov'), tip = $('tip');
 let W = 0, H = 0, dpr = 1, raf = 0;
 const view = { k: 1, cx: 500, cy: 460 };
 const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
-  if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
+  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
+  if (HS.on) return { l: 0, r: 384, t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 }; // the timeline bar and the legend above it
   return { l: 0, r: 384, t: 4, b: 128 };
 }
 function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / VB.w, fh / VB.h) }; }
 const scale = () => frame().s0 * view.k;
-function toScreen(x, y) { const f = frame(), s = f.s0 * view.k; return [(x - view.cx) * s + f.ox, (y - view.cy) * s + f.oy]; }
+function toScreen(x, y, f = frame()) { const s = f.s0 * view.k; return [(x - view.cx) * s + f.ox, (y - view.cy) * s + f.oy]; }
 function toMap(px, py) { const f = frame(), s = f.s0 * view.k; return [(px - f.ox) / s + view.cx, (py - f.oy) / s + view.cy]; }
 function clamp() {
   view.k = Math.max(1, Math.min(120, view.k));
@@ -150,15 +152,15 @@ function clamp() {
   if (view.k === 1) { view.cx = VB.x + VB.w / 2; view.cy = VB.y + VB.h / 2; }
 }
 function setT(g) { const f = frame(), s = f.s0 * view.k; g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (f.ox - view.cx * s), dpr * (f.oy - view.cy * s)); }
-function visible(i) {
-  const o = i * 4, [x0, y0] = toScreen(BBOX[o], BBOX[o + 1]), [x1, y1] = toScreen(BBOX[o + 2], BBOX[o + 3]);
+function visible(i, f) {
+  const o = i * 4, [x0, y0] = toScreen(BBOX[o], BBOX[o + 1], f), [x1, y1] = toScreen(BBOX[o + 2], BBOX[o + 3], f);
   return x1 >= -2 && x0 <= W + 2 && y1 >= -2 && y0 <= H + 2;
 }
 function drawBase() {
   gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.clearRect(0, 0, W, H); setT(gB);
   const s = scale(); gB.lineJoin = 'round';
   const groups = palette.map(() => []);
-  for (let i = 0; i < N; i++) if (PATHS[i] && visible(i)) groups[colors[i]].push(i);
+  const fr0 = frame(); for (let i = 0; i < N; i++) if (PATHS[i] && visible(i, fr0)) groups[colors[i]].push(i);
   const edge = view.k >= 3 ? 'rgba(255,255,255,.75)' : null;
   groups.forEach((list, k) => {
     gB.fillStyle = palette[k]; gB.strokeStyle = edge || palette[k]; gB.lineWidth = edge ? 0.5 / s : 0.6 / s;
@@ -1069,6 +1071,7 @@ function schedule(full) { if (raf) return; raf = requestAnimationFrame(() => { r
 function resize() {
   const w = map.clientWidth, h = map.clientHeight; if (!w || !colors) return;
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = w; H = h;
+  if (HS.on && HS.data) histBarFit();
   [cv, cvt].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; });
   clamp(); redraw(); posHistBtn();
 }
@@ -1120,7 +1123,9 @@ cvt.addEventListener('pointermove', (e) => {
 const endp = (e) => {
   const p = rel(e), was = ptrs.size; ptrs.delete(e.pointerId);
   if (was === 2) { pinch = null; g = null; return; } if (!g) return;
-  const tap = !g.moved && Math.abs(p[0] - g.x) + Math.abs(p[1] - g.y) <= 6; g = null;
+  const tap = !g.moved && Math.abs(p[0] - g.x) + Math.abs(p[1] - g.y) <= 6, sx = p[0] - g.x, sy = p[1] - g.y; g = null;
+  // Historia on a phone: a horizontal swipe on the map at zoom 1 goes to the previous or next cut
+  if (HS.on && e.type === 'pointerup' && e.pointerType !== 'mouse' && view.k === 1 && Math.abs(sx) > 50 && Math.abs(sx) > 1.5 * Math.abs(sy)) { histSetCut(HS.ci + (sx < 0 ? 1 : -1)); return; }
   if (e.type === 'pointercancel' || !tap) return;
   if (SC.on) { scTap(p); return; }
   if (HS.on) { histTap(p, e.pointerType); return; }
@@ -1687,7 +1692,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec();
+  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -1697,13 +1702,13 @@ document.addEventListener('click', (e) => {
 });
 $('yrr').addEventListener('input', (e) => { stopPlay(); setYear(+e.target.value); });
 $('play').addEventListener('click', togglePlay);
-function syncCaret() { $('pcar').textContent = $('panel').classList.contains('open') ? '▾' : '▴'; }
+function syncCaret() { const o = $('panel').classList.contains('open'); $('pcar').textContent = o ? '▾' : '▴'; document.body.classList.toggle('sheet-open', o); }
 $('phead').addEventListener('click', () => { $('panel').classList.toggle('open'); syncCaret(); resize(); });
 window.addEventListener('resize', () => resize());
 
 /* Historia mode: the peninsula through the cuts of historia.json (entities are SVG paths in the same box as the municipality paths).
    Self-contained block: state in HS, entry points histOn / histOff / histApply; hooks in redraw, renderPanel, renderAttr, writeHash, applyHash. */
-const HS = { on: false, data: null, loading: null, ci: 0, play: 0, muni: {}, land: null, hatch: {}, start: 722 };
+const HS = { on: false, data: null, loading: null, ci: 0, play: 0, muni: {}, land: null, hatch: {}, start: 722, barH: 150, drag: null, ct: 0, pf: 0, lc: null, lk: '', drawn: false, fr: null, bw: 0, eq: false, leg: '', pcut: -1 };
 const INK_H = '#16211f', LAND_H = '#e8e4d8';
 function histLoad() {
   if (HS.data) return Promise.resolve(HS.data);
@@ -1715,7 +1720,8 @@ function histLoad() {
 const histCut = () => HS.data.cortes[HS.ci];
 const histColor = (e) => HS.data.linajes[e.linaje] || '#9aa0a6';
 // OHM start/end dates belong to this version of the borders, not to the entity's whole life, so say so.
-const histDates = (e) => (e.desde && e.hasta ? `límites de ${histFmtDate(e.desde)} a ${histFmtDate(e.hasta)}` : e.desde ? `límites desde ${histFmtDate(e.desde)}` : e.hasta ? `límites hasta ${histFmtDate(e.hasta)}` : '');
+const histName = (e) => e.nombre.replace(/\s*\(.*\)\s*$/, '');
+const histDates = (e) => { const a = e.desde && histFmtDate(e.desde), b = e.hasta && histFmtDate(e.hasta), v = a && b ? `de ${a} a ${b}` : a ? `desde ${a}` : b ? `hasta ${b}` : ''; return v ? `límites dibujados según OpenHistoricalMap (versión ${v})` : ''; };
 const histFmtDate = (t) => { const m = /^(-?)(\d+)/.exec(t); return m ? m[2].replace(/^0+(?=\d)/, '') + (m[1] ? ' a. C.' : '') : t; };
 const histCanary = (i) => { const o = i * 4, cx = (BBOX[o] + BBOX[o + 2]) / 2, cy = (BBOX[o + 1] + BBOX[o + 3]) / 2; return cx > CANARY[0] && cx < CANARY[2] && cy > CANARY[1] && cy < CANARY[3]; };
 const histNear = (year) => { const c = HS.data.cortes; let b = 0; c.forEach((x, i) => { if (Math.abs(x.year - year) < Math.abs(c[b].year - year)) b = i; }); return b; };
@@ -1762,12 +1768,22 @@ function histLabelPoint(e) {
   while (r < 60 && probe.isPointInPath(e.p, best[0] + (r + 1) * step, best[1])) r++;
   return (e.lp = { x: best[0] + ((r - l) * step) / 2, y: best[1], hw: ((l + r) * step) / 2, r: bd });
 }
+// The land under every cut (municipalities + the shapes of all cuts) never changes between cuts: paint it once into an offscreen canvas per view and reuse it.
+function histLandLayer(f, s) {
+  const key = [W, H, dpr, f.ox, f.oy, f.s0, view.k, view.cx, view.cy].join('|');
+  if (HS.lc && HS.lk === key) return HS.lc;
+  const c = HS.lc || (HS.lc = document.createElement('canvas')); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (f.ox - view.cx * s), dpr * (f.oy - view.cy * s));
+  g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = LAND_H; g.lineWidth = 0.6 / s;
+  const all = view.k === 1; // at zoom 1 the whole peninsula is on screen: no per-municipality culling
+  for (const i of histLand()) if (all || visible(i, f)) { g.fill(PATHS[i]); g.stroke(PATHS[i]); }
+  for (const q of histShapes()) { g.fill(q); g.stroke(q); } // Portugal and the rest: wherever any cut draws land
+  HS.lk = key; return c;
+}
 function drawHist() {
-  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.clearRect(0, 0, W, H); setT(gB);
-  const s = scale(); gB.lineJoin = 'round';
-  gB.fillStyle = gB.strokeStyle = LAND_H; gB.lineWidth = 0.6 / s;
-  for (const i of histLand()) if (visible(i)) { gB.fill(PATHS[i]); gB.stroke(PATHS[i]); }
-  for (const q of histShapes()) { gB.fill(q); gB.stroke(q); } // Portugal and the rest: wherever any cut draws land
+  const f = frame(), s = f.s0 * view.k;
+  gB.setTransform(1, 0, 0, 1, 0, 0); gB.clearRect(0, 0, cv.width, cv.height); gB.drawImage(histLandLayer(f, s), 0, 0);
+  setT(gB); gB.lineJoin = 'round'; HS.drawn = true;
   const cut = histCut();
   for (const e of cut.entidades) {
     const col = histColor(e);
@@ -1776,10 +1792,10 @@ function drawHist() {
   }
   // Labels in screen space, only where the text fits the shape; the roomiest shapes first, no two overlapping.
   gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.font = '600 12px system-ui, sans-serif'; gB.textAlign = 'center'; gB.textBaseline = 'middle'; gB.lineJoin = 'round';
-  const placed = [], order = cut.entidades.map((e) => [e, histLabelPoint(e)]).filter((x) => x[1]).sort((a, b) => b[1].r - a[1].r);
+  const ph = phone(), placed = [], order = cut.entidades.map((e) => [e, histLabelPoint(e)]).filter((x) => x[1]).sort((a, b) => b[1].r - a[1].r);
   for (const [e, lp] of order) {
-    const name = e.nombre.replace(/\s*\(.*\)\s*$/, ''), [x, y] = toScreen(lp.x, lp.y), room = lp.hw * 2 * s * 0.92;
-    if (x < 0 || y < 0 || x > W || y > H || (!phone() && x > W - 372)) continue;
+    const name = histName(e), [x, y] = toScreen(lp.x, lp.y, f), room = lp.hw * 2 * s * 0.92;
+    if (x < 0 || y < 0 || x > W || y > H || (!ph && x > W - 372)) continue;
     let lines = [name];
     if (gB.measureText(name).width > room) {
       const w = name.split(' '), k = Math.round(w.length / 2); lines = [w.slice(0, k).join(' '), w.slice(k).join(' ')];
@@ -1794,17 +1810,27 @@ function drawHist() {
   }
   gB.textAlign = 'start';
 }
-// Mouse click selects the land municipality under it (never the hidden Canary ones); touch has no hover, so a tap names the shape instead.
-function histTap(p, type) {
-  if (type !== 'mouse') { histHover(p); return; }
-  const [x, y] = toMap(p[0], p[1]);
-  for (const i of histLand()) { const o = i * 4; if (x >= BBOX[o] && x <= BBOX[o + 2] && y >= BBOX[o + 1] && y <= BBOX[o + 3] && probe.isPointInPath(PATHS[i], x, y)) { select(CODES[i]); return; } }
+// Label points are computed lazily; warm them all while the browser is idle so no cut pays for it while dragging.
+function histWarm() {
+  if (HS.warm) return; HS.warm = true;
+  const jobs = HS.data.cortes.flatMap((c) => c.entidades), idle = window.requestIdleCallback || ((fn) => setTimeout(() => fn({ timeRemaining: () => 8 }), 60));
+  const run = (dl) => { while (jobs.length && dl.timeRemaining() > 4) histLabelPoint(jobs.shift()); if (jobs.length) idle(run); };
+  idle(run);
 }
+// The land municipality under a screen point (never the hidden Canary ones).
+function histMuniAt(p) {
+  const [x, y] = toMap(p[0], p[1]);
+  for (const i of histLand()) { const o = i * 4; if (x >= BBOX[o] && x <= BBOX[o + 2] && y >= BBOX[o + 1] && y <= BBOX[o + 3] && probe.isPointInPath(PATHS[i], x, y)) return i; }
+  return -1;
+}
+// A click or a tap selects the land municipality under it, the same on desktop and phone.
+function histTap(p) { const i = histMuniAt(p); if (i >= 0) select(CODES[i]); }
 function histHover(p) {
   const [x, y] = toMap(p[0], p[1]), e = histCut().entidades.find((q) => probe.isPointInPath(q.p, x, y));
-  cvt.style.cursor = 'default';
+  cvt.style.cursor = histMuniAt(p) >= 0 ? 'pointer' : 'default';
   if (!e) { tip.hidden = true; return; }
-  showTip(`<b>${esc(e.nombre.replace(/\s*\(.*\)\s*$/, ''))}</b><span>${esc(histDates(e) || 'sin fechas')}</span>`, p[0] + 14, p[1] + 14);
+  const names = HS.data.meta.linajes_nombres || {};
+  showTip(`<b>${esc(histName(e))}</b><span>${esc(names[e.linaje] || '')}</span>`, p[0] + 14, p[1] + 14);
 }
 // Which entity held this municipality's centroid in each cut (computed once per municipality).
 function histMuni(code) {
@@ -1812,52 +1838,185 @@ function histMuni(code) {
   const c = CENT[code];
   return (HS.muni[code] = HS.data.cortes.map((cut) => (c ? cut.entidades.find((e) => probe.isPointInPath(e.p, c[0], c[1])) || null : null)));
 }
+// Legend: one entry per colour, named like the entities the map labels (a colour with more than two entities shows its lineage and the count).
 function histLegend() {
-  const cut = histCut(), seen = [], hatched = cut.entidades.some((e) => e.relleno || e.aprox);
-  for (const e of cut.entidades) if (!seen.includes(e.linaje)) seen.push(e.linaje);
-  const names = HS.data.meta.linajes_nombres || {};
-  $('legend').innerHTML = seen.map((l) => `<li><i style="background:${esc(HS.data.linajes[l] || '#9aa0a6')}"></i>${esc(names[l] || l)}</li>`).join('')
-    + (hatched ? '<li><i class="hatch"></i>límites aproximados</li>' : '');
+  const cut = histCut(), g = new Map(), hatched = cut.entidades.some((e) => e.relleno || e.aprox), names = HS.data.meta.linajes_nombres || {};
+  for (const e of cut.entidades) { if (!g.has(e.linaje)) g.set(e.linaje, []); const a = g.get(e.linaje), n = histName(e); if (!a.includes(n)) a.push(n); }
+  const html = [...g].map(([l, ns]) => `<li><i style="background:${esc(HS.data.linajes[l] || '#9aa0a6')}"></i>${esc(ns.length > 3 ? `${names[l] || l} (${ns.length})` : ns.length > 2 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : ns.join(' y '))}</li>`).join('') + (hatched ? '<li><i class="hatch"></i>límites aproximados</li>' : '');
+  if (html !== HS.leg) { HS.leg = html; $('legend').innerHTML = html; HS.legH = $('legend').offsetHeight || HS.legH; }
 }
-function histSetCut(i, keepPlay) {
-  if (!keepPlay) histStop();
-  HS.ci = Math.max(0, Math.min(HS.data.cortes.length - 1, i));
+/* Timeline bar: fixed along the bottom of the map; its place depends on nothing but the viewport. Desktop = proportional to time with era bands, a tick per cut and
+   diamonds for the hitos; phone = equal steps (>= 16 px per cut). Pointer events with capture, snapping to the nearest tick in pixels. */
+const HERAS = [['Hispania romana', 'Roma', -218, 409, '#8e6bb0'], ['Visigodos', 'Visig.', 409, 711, '#a07b3c'], ['al-Ándalus y reinos cristianos', 'al-Ándalus y reinos', 711, 1440, '#2a9d8f'], ['Monarquía hispánica', 'Monarquía', 1440, 1716, '#b5483a']];
+const histYear = (c) => (c.year < 0 ? `${-c.year} a. C.` : String(c.year));
+const histPct = (f) => (f * 100).toFixed(3) + '%';
+function histBarBuild() {
+  const cs = HS.data.cortes, n = cs.length, trk = $('htrk'), eq = phone(), y0 = cs[0].year, y1 = cs[n - 1].year, wpx = trk.clientWidth || 600;
+  const fr = cs.map((c, i) => (eq ? i / (n - 1) : (c.year - y0) / (y1 - y0)));
+  HS.fr = fr; HS.eq = eq; HS.bw = Math.round(trk.clientWidth);
+  let h = '';
+  for (const [name, short, a0, a1, col] of HERAS) {
+    const ia = cs.findIndex((c) => c.year >= a0), ib = cs.reduce((b, c, i) => (c.year < a1 || (a1 === y1 && c.year <= a1) ? i : b), 0);
+    const l = Math.max(0, eq ? (ia - 0.5) / (n - 1) : (a0 - y0) / (y1 - y0)), r = Math.min(1, eq ? (ib + 0.5) / (n - 1) : (a1 - y0) / (y1 - y0));
+    h += `<div class="hb-era" style="--c:${col};left:${histPct(l)};width:${histPct(r - l)}">${esc(eq ? short : name)}</div>`;
+  }
+  h += '<div class="hb-prog" id="hbprog"></div>';
+  cs.forEach((c, i) => { h += `<div class="hb-tick" data-t="${i}" style="left:${histPct(fr[i])}"></div>`; });
+  // Year labels: as many as fit without touching (the first is left-aligned, the last right-aligned so neither is clipped).
+  const cw = eq ? 5.8 : 6.3, lw = (c) => histYear(c).length * cw, put = [];
+  let endLimit = wpx - lw(cs[n - 1]) - 6; put[n - 1] = 'l'; let lastEnd = -1e9;
+  cs.forEach((c, i) => {
+    if (i === n - 1) return; const px = fr[i] * wpx, w = lw(c), a = i === 0 ? px : px - w / 2, b = a + w;
+    if (a >= lastEnd + 6 && b <= endLimit) { put[i] = i === 0 ? 'f' : 'm'; lastEnd = b; }
+  });
+  cs.forEach((c, i) => { if (put[i]) h += `<div class="hb-yr${put[i] === 'f' ? ' f' : put[i] === 'l' ? ' l' : ''}" style="left:${histPct(fr[i])}">${esc(histYear(c))}</div>`; });
+  if (!eq) HS.data.hitos.forEach((x, k) => { h += `<div class="hb-h" data-h="${k}" title="${esc(x.label + ' · ' + x.titulo)}" style="left:${histPct((x.year - y0) / (y1 - y0))}"></div>`; });
+  h += '<div class="hb-hd" id="hbhd"></div>';
+  trk.innerHTML = h; trk.setAttribute('aria-valuemin', '0'); trk.setAttribute('aria-valuemax', String(n - 1));
+  histBarPos();
+}
+// Re-fit the bar when the viewport changes: measure its height (the map frame leaves room for it) and rebuild it when its width or mode changed.
+function histBarFit() {
+  const bar = $('hbar'); if (bar.hidden) return;
+  const trk = $('htrk'); if (trk.clientWidth && (Math.round(trk.clientWidth) !== HS.bw || phone() !== HS.eq)) histBarBuild();
+  const lh = $('legend').offsetHeight; if (lh) HS.legH = lh;
+  const bh = bar.offsetHeight; if (bh && bh !== HS.barH) HS.barH = bh;
+  document.documentElement.style.setProperty('--hb-h', HS.barH + 'px');
+}
+function histBarPos() {
+  if (!HS.fr) return;
+  const i = HS.ci, trk = $('htrk'), hd = $('hbhd'); if (!hd) return;
+  hd.style.left = histPct(HS.fr[i]);
+  const old = trk.querySelector('.hb-tick.on'); if (old) old.classList.remove('on');
+  const t = trk.querySelector(`.hb-tick[data-t="${i}"]`); if (t) t.classList.add('on');
+  const cut = HS.data.cortes[i];
+  trk.setAttribute('aria-valuenow', String(i)); trk.setAttribute('aria-valuetext', `${cut.label}: ${cut.titulo}`);
+}
+// Hit zones: the midpoints between ticks, pushed apart so that no cut gets less than a minimum width (the dense 711-722 and 1480-1492 clusters borrow from their roomier neighbours).
+function histZones(w) {
+  const n = HS.fr.length, m = Math.min(12, (w * 0.9) / n), b = HS.fr.slice(0, -1).map((f, i) => ((f + HS.fr[i + 1]) / 2) * w);
+  for (let i = 0; i < b.length; i++) b[i] = Math.max(b[i], i ? b[i - 1] + m : m);
+  for (let i = b.length - 1; i >= 0; i--) b[i] = Math.min(b[i], i < b.length - 1 ? b[i + 1] - m : w - m);
+  return b;
+}
+function histBarAt(cx, rect) {
+  if (!HS.zk || HS.zk[0] !== rect.width || HS.zk[1] !== HS.fr) HS.zk = [rect.width, HS.fr, histZones(rect.width)];
+  const z = HS.zk[2], x = cx - rect.left; let i = 0; while (i < z.length && x >= z[i]) i++;
+  return i;
+}
+function histPlayBtn() {
+  const b = $('hplay'); if (!b || !HS.data) return;
+  const again = !HS.play && HS.ci >= HS.data.cortes.length - 1;
+  b.className = 'hb-play' + (again ? ' again' : '');
+  b.textContent = HS.play ? '❚❚' : again ? '↺ Volver a empezar' : '▶';
+  b.setAttribute('aria-label', HS.play ? 'Parar' : again ? 'Volver a empezar' : 'Reproducir los cortes');
+}
+// Progress while playing: the filled part of the timeline slides to the next cut during the 2.5 s of each step.
+function histProg() {
+  const p = $('hbprog'); if (!p || !HS.fr) return;
+  const i = HS.ci, last = HS.data.cortes.length - 1;
+  p.style.transition = 'none'; p.style.width = histPct(HS.fr[i]);
+  if (HS.play && i < last) { void p.offsetWidth; p.style.transition = 'width 2.5s linear'; p.style.width = histPct(HS.fr[i + 1]); }
+}
+// Cheap part of a cut change (also the drag preview): index, year, title, handle, legend, chip, aria. No panel, no hash, no redraw.
+function histShow() {
   const cut = histCut();
-  $('hr').value = String(HS.ci); $('hbig').textContent = cut.label; histLegend();
+  $('hbig').textContent = cut.label; $('hbt').textContent = cut.titulo; histBarPos(); histLegend(); histPlayBtn(); histProg();
   $('nat').innerHTML = `<span><b>${esc(cut.label)}</b> · ${esc(cut.titulo)}</span>`;
   cvt.setAttribute('aria-label', `Mapa histórico de la península, corte de ${cut.label}: ${cut.titulo}. Límites aproximados.`);
-  tip.hidden = true; histPanel(); redraw(); writeHash();
+  tip.hidden = true;
 }
-function histStop() { clearInterval(HS.play); HS.play = 0; const b = $('hplay'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los cortes'); } }
+// Cross-fade: the previous frame is copied onto #cvx, which then fades out over the new map (250 ms).
+const cvx = $('cvx'), reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function histSnap() {
+  if (cvx.width !== cv.width || cvx.height !== cv.height) { cvx.width = cv.width; cvx.height = cv.height; cvx.style.width = cv.style.width; cvx.style.height = cv.style.height; }
+  const g = cvx.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvx.width, cvx.height); g.drawImage(cv, 0, 0);
+  cvx.style.transition = 'none'; cvx.style.opacity = '1';
+}
+function histFade() { void cvx.offsetWidth; cvx.style.transition = 'opacity .25s ease-out'; cvx.style.opacity = '0'; }
+// Full cut change: preview + panel + hash + redraw (with the cross-fade).
+function histSetCut(i, keepPlay) {
+  if (!keepPlay) histStop();
+  clearTimeout(HS.ct); cancelAnimationFrame(HS.pf); HS.pf = 0;
+  i = Math.max(0, Math.min(HS.data.cortes.length - 1, i));
+  const fade = HS.on && HS.drawn && i !== HS.ci && !HS.drag && !reduceMotion.matches;
+  if (fade) histSnap();
+  HS.ci = i; histShow(); histPanel(); redraw(); writeHash();
+  if (fade) histFade();
+}
+// While dragging: only the preview (one rAF-throttled map draw + year + legend); the panel and the hash follow on release or after 150 ms of calm.
+function histPreview(i) {
+  if (!HS.on) return;
+  i = Math.max(0, Math.min(HS.data.cortes.length - 1, i));
+  if (i !== HS.ci) {
+    HS.ci = i; histShow();
+    if (!HS.pf) HS.pf = requestAnimationFrame(() => { HS.pf = 0; drawHist(); drawTop(); });
+  }
+  clearTimeout(HS.ct); HS.ct = setTimeout(histCommit, 150);
+}
+function histCommit() { clearTimeout(HS.ct); HS.ct = 0; if (HS.on) { histPanel(); writeHash(); } }
+function histStop() { clearInterval(HS.play); HS.play = 0; histPlayBtn(); histProg(); }
+function histStep() {
+  if (HS.ci >= HS.data.cortes.length - 1) { histStop(); return; }
+  histSetCut(HS.ci + 1, true);
+  if (HS.ci >= HS.data.cortes.length - 1) histStop();
+}
+// Play: the first step happens at once, then one cut every 2.5 s; at the end it stops and offers "Volver a empezar".
 function histTogglePlay() {
   if (HS.play) { histStop(); return; }
-  if (HS.ci >= HS.data.cortes.length - 1) histSetCut(0, true);
-  $('hplay').textContent = '❚❚'; $('hplay').setAttribute('aria-label', 'Parar');
-  HS.play = setInterval(() => { if (HS.ci >= HS.data.cortes.length - 1) { histStop(); return; } histSetCut(HS.ci + 1, true); if (HS.ci >= HS.data.cortes.length - 1) histStop(); }, 2500);
+  HS.play = setInterval(histStep, 2500);
+  if (HS.ci >= HS.data.cortes.length - 1) histSetCut(0, true); else histStep();
+}
+function histGoHito(k) {
+  const x = HS.data.hitos[k]; HS.focus = k; histSetCut(x.corte - 1);
+  if (phone()) { $('panel').classList.add('open'); syncCaret(); resize(); }
+  const el = $('pbody').querySelector('.hh li.on'); if (el) el.scrollIntoView({ block: 'nearest' });
+}
+const histMonths = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const histFmtFull = (t) => { const m = /^(-?)(\d+)(?:-(\d\d)(?:-(\d\d))?)?$/.exec(t); if (!m) return t; return (m[4] ? +m[4] + ' ' : '') + (m[3] ? histMonths[+m[3] - 1] + ' ' : '') + (+m[2]) + (m[1] ? ' a. C.' : ''); };
+// "Qué cambió": entities added and removed against the previous cut (or against the `antes` state, when the cut has one), straight from the data.
+function histChange(i) {
+  const cs = HS.data.cortes, cut = cs[i], prev = cs[i - 1], nm = (list) => [...new Set(list.map(histName))];
+  const list = (a) => (a.length > 6 ? a.slice(0, 6).join(', ') + ` y ${a.length - 6} más` : a.join(', '));
+  if (!prev && !cut.antes) return '<li>Primer corte de la serie: aquí empieza el mapa.</li>';
+  const cur = nm(cut.entidades), baseNames = nm(cut.antes ? cut.antes.entidades : prev.entidades), bset = new Set(baseNames), cset = new Set(cur);
+  const added = cur.filter((n) => !bset.has(n)), gone = baseNames.filter((n) => !cset.has(n)), out = [];
+  if (cut.antes) out.push(`Justo antes (${esc(histFmtFull(cut.antes.fecha))}) el mapa dibujaba: ${esc(list(baseNames))}.`);
+  if (added.length) out.push(`${cut.antes ? 'Después el mapa empieza a dibujar' : 'El mapa empieza a dibujar'}: ${esc(list(added))}.`);
+  if (gone.length) out.push(`${cut.antes ? 'Después deja de dibujar' : 'Deja de dibujar'}: ${esc(list(gone))}.`);
+  if (!out.length || (cut.antes && !added.length && !gone.length)) out.push(`Mismas entidades que ${cut.antes ? 'justo antes' : 'en el corte de ' + esc(prev.label)}; cambian los límites dibujados.`);
+  return out.map((t) => `<li>${t}</li>`).join('');
 }
 function histPanel() {
-  const cut = histCut(), D2 = HS.data, body = $('pbody'); $('ptitle').textContent = '🏰 ' + cut.titulo;
-  const ents = cut.entidades.map((e) => `<li><span><i class="sw${e.relleno || e.aprox ? ' hatch' : ''}" style="--c:${esc(histColor(e))}"></i>${esc(e.nombre)}</span><b>${esc(histDates(e) || 'sin fechas')}</b></li>`).join('');
-  const ids = new Set([cut.id - 1, cut.id, cut.id + 1]);
-  const hitos = D2.hitos.filter((h) => ids.has(h.corte)).sort((a, b) => a.year - b.year);
-  let h = `<div class="eyebrow">🏰 HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Corte de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
+  const cs = HS.data.cortes, cut = histCut(), D2 = HS.data, body = $('pbody'), i = HS.ci; $('ptitle').textContent = '🏰 ' + cut.titulo;
+  const prev = cs[i - 1], next = cs[i + 1];
+  // hitos by YEAR: those inside this cut's own window (halfway to the neighbouring cuts, at most 100 years either side)
+  const lo = Math.max(cut.year - 100, prev ? (prev.year + cut.year) / 2 : -1e9), hi = Math.min(cut.year + 100, next ? (next.year + cut.year) / 2 : 1e9);
+  const hitos = D2.hitos.map((x, k) => [x, k]).filter(([x]) => x.corte - 1 === i || x.year >= lo && x.year < hi || (!next && x.year >= lo && x.year <= hi)).sort((a, b) => a[0].year - b[0].year);
+  let h = `<div class="eyebrow">🏰 HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Mapa de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
   if (cut.parcial) h += `<p class="cap">${esc(cut.parcial)}</p>`;
-  h += `<h3 class="t-h">Entidades en este corte</h3><ul class="kv hl">${ents}</ul><p class="cap">${esc(D2.meta.aviso || 'Límites aproximados')}. Lo rayado es aproximado o sin fuente.</p>`;
-  if (hitos.length) h += `<h3 class="t-h">Hitos cerca de este corte</h3><ul class="hh">${hitos.map((x) => `<li><button type="button" data-c="${x.corte - 1}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}</p></li>`).join('')}</ul>`;
+  h += `<div class="h-chg"><b>Qué cambió${cut.antes || !prev ? '' : ' desde ' + esc(prev.label)}</b><ul>${histChange(i)}</ul></div>`;
   if (st.sel != null) {
-    const r = ROWS[st.sel], rows = histMuni(CODES[st.sel]);
-    h += `<h3 class="t-h">Tu municipio en la historia</h3><p class="cap"><b>${esc(r[1])}</b> · ${esc(PROV[r[2]] ? PROV[r[2]].name : '')}. Según la posición de su centro en cada corte.</p><ul class="hm">${D2.cortes.map((c, i) => `<li><button type="button" data-c="${i}"${i === HS.ci ? ' class="on"' : ''}>${esc(c.label)} · ${rows[i] ? esc(rows[i].nombre.replace(/\s*\(.*\)\s*$/, '')) : '<span class="muted">sin entidad dibujada</span>'}</button></li>`).join('')}</ul><button type="button" class="full h-quit" id="hq">Quitar el municipio</button>`;
+    const r = ROWS[st.sel], rows = histMuni(CODES[st.sel]), runs = [];
+    rows.forEach((e, k) => { const n = e ? histName(e) : null, L = runs[runs.length - 1]; if (L && L.n === n) L.b = k; else runs.push({ n, a: k, b: k }); });
+    h += `<h3 class="t-h">Tu municipio en la historia</h3><p class="cap"><b>${esc(r[1])}</b> · ${esc(PROV[r[2]] ? PROV[r[2]].name : '')}. Según la posición de su centro en cada corte.</p><ul class="hm">${runs.map((q) => { const on = i >= q.a && i <= q.b; return `<li><button type="button" data-m="${on ? i : q.a}"${on ? ' class="on"' : ''}>${esc(q.a === q.b ? cs[q.a].label : cs[q.a].label + ' a ' + cs[q.b].label)} · ${q.n ? esc(q.n) : '<span class="muted">sin entidad dibujada</span>'}</button></li>`; }).join('')}</ul><button type="button" class="full h-quit" id="hq">Quitar el municipio</button>`;
   }
-  body.innerHTML = h;
-  body.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { histSetCut(+b.dataset.c); $('pbody').scrollTop = 0; }; });
+  const ents = cut.entidades.map((e) => `<li><span class="n"><i class="sw${e.relleno || e.aprox ? ' hatch' : ''}" style="--c:${esc(histColor(e))}"></i>${esc(e.nombre)}</span>${histDates(e) ? `<small>${esc(histDates(e))}</small>` : ''}</li>`).join('');
+  h += `<h3 class="t-h">Entidades en este corte</h3><ul class="hl2">${ents}</ul><p class="cap">${esc(D2.meta.aviso || 'Límites aproximados')}. Lo rayado es aproximado o sin fuente. Las fechas son las de la versión del dibujo, no la vida del reino.</p>`;
+  if (hitos.length) h += `<h3 class="t-h">Hitos de este periodo</h3><ul class="hh">${hitos.map(([x, k]) => `<li${HS.focus === k ? ' class="on"' : ''}><button type="button" data-h="${k}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}</p></li>`).join('')}</ul>`;
+  const keep = HS.pcut === i; HS.pcut = i; HS.focus = null;
+  body.innerHTML = h; if (!keep) { body.scrollTop = 0; $('panel').scrollTop = 0; }
+  body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { const t = body.scrollTop; histSetCut(+b.dataset.m); body.scrollTop = t; }; });
+  body.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => histGoHito(+b.dataset.h); });
   const q = $('hq'); if (q) q.onclick = () => select(null);
   syncCaret(); renderAttr();
 }
 function histUi(on) {
   document.body.classList.toggle('hist', on);
-  $('bar').hidden = on; $('yr').hidden = on || !hasSeries(st.key); $('hy').hidden = !on;
-  const b = $('hbtn'); b.textContent = on ? 'Hoy' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
-  b.setAttribute('aria-label', on ? 'Volver al mapa de hoy' : 'Ver la historia de la península');
+  $('bar').hidden = on; $('yr').hidden = on || !hasSeries(st.key); $('hbar').hidden = !on;
+  if (!on) { cvx.style.transition = 'none'; cvx.style.opacity = '0'; HS.drawn = false; HS.pcut = -1; }
+  const b = $('hbtn'); b.textContent = on ? '✕ Salir de Historia' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Salir de Historia y volver al mapa de hoy' : 'Ver la historia de la península');
   posHistBtn();
 }
 // Historia frames the peninsula (all cuts, with a margin), not the Canary Islands inset.
@@ -1874,10 +2033,14 @@ function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.
 async function histOn(year) {
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
   const was = HS.on; stopPlay(); T.panel = false; elOff(); scExit(); HS.on = true; histUi(true); hover = null;
-  if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
+  if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); }
+  HS.bw = -1; histBarFit(); if (!HS.fr || HS.bw < 0) histBarBuild();
+  histSetCut(histNear(year == null ? HS.start : year), true); histStop(); const bh0 = HS.barH; histBarFit(); if (HS.barH !== bh0) resize(); histWarm();
 }
 function histOff(redo) {
-  histStop(); HS.on = false; histBox(false); view.k = 1;
+  histStop(); clearTimeout(HS.ct); HS.ct = 0; cancelAnimationFrame(HS.pf); HS.pf = 0;
+  { const d = HS.drag; HS.drag = null; if (d) try { $('htrk').releasePointerCapture(d.id); } catch (_) { /* already released */ } }
+  HS.on = false; histBox(false); view.k = 1;
   // Back to the view from before Historia; a selection made inside it (or a direct entry at k=1) zooms onto that municipality as select() does.
   const c = st.sel != null ? CENT[CODES[st.sel]] : null;
   if (HS.saved && !(HS.saved.k === 1 && c)) Object.assign(view, HS.saved); else if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; }
@@ -1893,8 +2056,39 @@ async function histApply(year, m) {
 }
 const histNear2 = (year) => HS.data.cortes[histNear(year)].year;
 $('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else histOn(); });
-$('hr').addEventListener('input', (e) => histSetCut(+e.target.value));
 $('hplay').addEventListener('click', histTogglePlay);
+$('hprev').addEventListener('click', () => histSetCut(HS.ci - 1));
+$('hnext').addEventListener('click', () => histSetCut(HS.ci + 1));
+{
+  const trk = $('htrk');
+  trk.addEventListener('pointerdown', (e) => {
+    if (!HS.on || !HS.fr || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    try { trk.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer */ }
+    const hit = e.target.closest('[data-h]');
+    HS.drag = { id: e.pointerId, rect: trk.getBoundingClientRect(), x: e.clientX, hito: hit ? +hit.dataset.h : null, moved: false };
+    histStop(); if (!hit) histPreview(histBarAt(e.clientX, HS.drag.rect));
+    e.preventDefault();
+  });
+  trk.addEventListener('pointermove', (e) => {
+    const d = HS.drag; if (!HS.on || !d || d.id !== e.pointerId) return;
+    if (d.hito != null && !d.moved && Math.abs(e.clientX - d.x) < 5) return;
+    d.moved = true; d.hito = null; histPreview(histBarAt(e.clientX, d.rect));
+  });
+  const end = (e) => {
+    const d = HS.drag; if (!d || d.id !== e.pointerId) return; HS.drag = null;
+    if (!HS.on) return;
+    if (d.hito != null && !d.moved && e.type === 'pointerup') histGoHito(d.hito); else histCommit();
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => trk.addEventListener(t, end));
+}
+// Arrow keys, Home and End move between cuts anywhere in Historia (never while typing in a field).
+document.addEventListener('keydown', (e) => {
+  if (!HS.on || !HS.data || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+  const n = HS.data.cortes.length, k = e.key, to = k === 'ArrowRight' ? HS.ci + 1 : k === 'ArrowLeft' ? HS.ci - 1 : k === 'Home' ? 0 : k === 'End' ? n - 1 : null;
+  if (to == null) return;
+  e.preventDefault(); if (e.repeat) { histStop(); histPreview(to); } else histSetCut(to);
+});
 /* Census-section mode: a city drawn by sections (secciones/<code>.json, lazy) over the dimmed national map. Self-contained block: state in SC,
    entry points scEnter / scExit / scLeave; hooks in drawBase, drawTop, pointer handlers, setIndicator, renderBar/Legend/Nat/Panel/Attr, writeHash, applyHash. */
 const SC = { on: false, code: null, d: null, index: null, files: {}, key: 'income', ki: 0, b: null, cls: null, note: '', sec: null, hov: null, loading: null, err: false };
