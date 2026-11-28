@@ -117,3 +117,20 @@ class CheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SourcesCatalogTest(unittest.TestCase):
+    def test_registered_source_missing_from_catalog_fails(self):
+        from pipeline.sources import BY_ID
+
+        def entry(i):
+            return {"id": i, "title": "t", "publisher": "p", "homepage": "h", "license": "l", "description": "d",
+                    "used_for": "u", "vintage": "v", "files": [{"file": "f", "url": "u", "retrieved": "r", "sha256": "s", "bytes": 1}]}
+
+        ids = sorted(BY_ID)
+        rep = check.Report(quiet=True)
+        check.check_sources(rep, [entry(i) for i in ids[1:]], registry=True)
+        self.assertTrue(rep.failed)
+        rep = check.Report(quiet=True)
+        check.check_sources(rep, [entry(i) for i in ids], registry=True)
+        self.assertFalse(rep.failed)

@@ -1,0 +1,363 @@
+# "La Península en la historia": the cuts (snapshots) of the history map and the OpenHistoricalMap (OHM) relations
+# that draw each of them. Read by pipeline/sources/ohm_historia.py (which relations to fetch) and by
+# pipeline/build/historia.py (what to draw). Subset of YAML: see pipeline/core/miniyaml.py.
+#
+# - A cut is a FIXED list of OHM relation ids, no date formula: OHM is a living database and a date filter would
+#   lose or duplicate sections (a relation that ends in 1212 does not exist at 1212.6).
+# - Entity order is paint order. Within a cut each shape is carved by the shapes that come AFTER it, so shapes do
+#   not overlap: put the umbrella (empire, al-Ándalus) first and what sits on top (Asturias, Castilla) last.
+# - linaje: roma, cartago, suevos, visigodos, bizancio, al-andalus, asturias-leon-castilla, pamplona-navarra,
+#   aragon, cataluna, portugal, carolingios, otros. Same colour in every cut.
+# - nombre: shown when OHM has no name:es; forzar_nombre: true shows ours even if OHM has one (lower case, wrong period...).
+# - sin_recorte: do not clip the shape to the Natural Earth land (Gibraltar is too small for the 1:50m coast).
+# - sustituto: the shape is that of another year of the same entity (drawn and labelled "aprox.").
+# - relleno: true on a cut adds "peninsula land minus every shape of the cut" as a hatched "zona andalusí, límite
+#   sin fuente" (computed after the substitutes).
+# - relleno_hasta_lat: latitude; the fill never goes north of it (OHM leaves Christian holes there: Val d'Aran,
+#   Urgell, Bidasoa), so they are not hatched as al-Andalus.
+# - antes: optional state just before the date of the cut (same keys as the cut: fecha, entidades).
+# - parcial: the cut may cover less than 90 % of the peninsula; the text says why.
+# - reserva: relations fetched in the same request but not used (kept for gaps without a second download). Señorío de
+#   Vizcaya (2974349) and Reino de Galicia (2974173) are CC BY-SA in OHM: never use them.
+#
+# Texts are our own wording (facts only; no copied sentences). Contested dates are written as ranges.
+
+reserva: [2849523, 2860163, 2740059, 2860257, 2739886, 2739970, 2803889, 2974173, 2974122, 2974123, 2803891, 2860342, 2974349]
+
+cortes:
+  - id: 1
+    year: -218
+    label: "218 a. C."
+    titulo: "Roma desembarca en Emporion"
+    texto: "En el año 218 a. C., durante la segunda guerra púnica, un ejército romano desembarca en Emporion y abre en la península un frente contra Cartago. Los cartagineses controlaban entonces el sur y el este; el resto lo ocupaban pueblos íberos, celtíberos y lusitanos que este mapa no dibuja."
+    parcial: "Solo se dibujan los dominios cartagineses y la zona de la conquista romana; los pueblos prerromanos no tienen polígono."
+    entidades:
+      - {rel: 2849518, nombre: "Iberia cartaginesa", linaje: cartago}
+      - {rel: 2697850, nombre: "Conquista romana", linaje: roma}
+
+  - id: 2
+    year: 14
+    label: "14"
+    titulo: "La Hispania de Augusto"
+    texto: "Las guerras cántabras, que se prolongaron hasta el año 19 a. C., cierran la conquista romana de la península. Augusto organiza Hispania en tres provincias: Tarraconense, Lusitania y Bética. Los límites interiores son aproximados."
+    entidades:
+      - {rel: 2697836, nombre: "Hispania Tarraconense", linaje: roma}
+      - {rel: 2697833, nombre: "Lusitania", linaje: roma}
+      - {rel: 2697835, nombre: "Bética", linaje: roma}
+
+  - id: 3
+    year: 300
+    label: "300"
+    titulo: "Las provincias de Diocleciano"
+    texto: "Hacia el año 300 la reorganización administrativa del Imperio divide la antigua Tarraconense. La península queda repartida en cinco provincias: Gallaecia, Tarraconense, Cartaginense, Lusitania y Bética. Las fechas exactas de cada cambio se discuten."
+    entidades:
+      - {rel: 2697835, nombre: "Bética", linaje: roma}
+      - {rel: 2697833, nombre: "Lusitania", linaje: roma}
+      - {rel: 2697840, nombre: "Cartaginense", linaje: roma}
+      - {rel: 2697841, nombre: "Hispania Tarraconense", linaje: roma}
+      - {rel: 2697837, nombre: "Gallaecia", linaje: roma}
+
+  - id: 4
+    year: 418
+    label: "409/418"
+    titulo: "Suevos, vándalos y alanos; visigodos federados"
+    texto: "Desde el año 409 (algunos autores dicen 406, cuando cruzan el Rin) suevos, vándalos y alanos se instalan en la península y Roma pierde el control efectivo de buena parte de ella. En 418 los visigodos, aliados del Imperio, se asientan en Aquitania tras combatir a vándalos y alanos. Vándalos y alanos no tienen polígono en este mapa."
+    entidades:
+      - {rel: 2850084, nombre: "Imperio romano de Occidente", linaje: roma}
+      - {rel: 2697841, nombre: "Hispania Tarraconense", linaje: roma}
+      - {rel: 2697840, nombre: "Cartaginense", linaje: roma}
+      - {rel: 2831478, nombre: "Reino suevo", forzar_nombre: true, linaje: suevos}
+      - {rel: 2750695, nombre: "Reino visigodo (federados)", forzar_nombre: true, linaje: visigodos}
+
+  - id: 5
+    year: 507
+    label: "507"
+    titulo: "Vouillé: los visigodos se centran en Hispania"
+    texto: "En 507 los francos vencen a los visigodos en Vouillé y estos pierden casi toda la Galia. El reino visigodo desplaza su centro de gravedad hacia Hispania, mientras los suevos conservan el noroeste."
+    entidades:
+      - {rel: 2891550, nombre: "Reino visigodo", linaje: visigodos}
+      - {rel: 2831478, nombre: "Reino suevo", forzar_nombre: true, linaje: suevos}
+
+  - id: 6
+    year: 600
+    label: "585/600"
+    titulo: "El reino visigodo de Toledo"
+    texto: "Leovigildo anexiona el reino suevo en 585 y su hijo Recaredo abandona el arrianismo en 589, en el III Concilio de Toledo. A comienzos del siglo VII los visigodos dominan casi toda la península, salvo la provincia bizantina de Spania, en el sureste."
+    entidades:
+      - {rel: 2850078, nombre: "Provincia bizantina de Spania", linaje: bizancio}
+      - {rel: 2831479, nombre: "Reino visigodo", linaje: visigodos}
+
+  - id: 7
+    year: 650
+    label: "624/650"
+    titulo: "Fin de la Spania bizantina"
+    texto: "Hacia 624 el rey Suintila expulsa a los bizantinos de sus últimas plazas del sur y el reino visigodo queda unido. Hacia 650 abarca casi toda la península y la Septimania, al otro lado de los Pirineos; el ducado de Vasconia actúa con autonomía en el norte."
+    entidades:
+      - {rel: 2850079, nombre: "Reino visigodo", linaje: visigodos}
+      - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+
+  - id: 8
+    year: 711
+    label: "711/712"
+    titulo: "Los omeyas llegan a la península"
+    texto: "En 711 (algunos autores dicen 712) un ejército dirigido por Tariq ibn Ziyad derrota al rey Rodrigo en la batalla del Guadalete. En pocos años las fuerzas omeyas dominan casi toda la península, que pasa a ser al-Ándalus. OpenHistoricalMap no dibuja el avance año a año: el mapa muestra el dominio ya establecido."
+    antes:
+      fecha: "710"
+      entidades:
+        - {rel: 2850079, nombre: "Reino visigodo", linaje: visigodos}
+        - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+    entidades:
+      - {rel: 2803912, nombre: "Al-Ándalus", linaje: al-andalus}
+      - {rel: 2850077, nombre: "Resto del reino visigodo (Septimania)", forzar_nombre: true, linaje: visigodos}
+      - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+
+  - id: 9
+    year: 722
+    label: "718/722"
+    titulo: "Pelayo y Covadonga"
+    texto: "Pelayo vence a una fuerza andalusí en Covadonga, en una fecha que las crónicas sitúan en 718 o en 722, y la tradición ve ahí el origen del reino de Asturias. Su alcance militar real se discute. En el mapa el núcleo asturiano aparece en el norte, dentro de un al-Ándalus que domina el resto."
+    entidades:
+      - {rel: 2803912, nombre: "Al-Ándalus", linaje: al-andalus}
+      - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+      - {rel: 2740133, nombre: "Reino de Asturias", linaje: asturias-leon-castilla}
+
+  - id: 10
+    year: 756
+    label: "756"
+    titulo: "El emirato independiente de Córdoba"
+    texto: "En 756 Abderramán I, de la dinastía omeya, toma el poder en Córdoba y funda un emirato independiente de los abasíes. Al norte, el reino de Asturias se mantiene como núcleo cristiano y el ducado de Vasconia ocupa el Pirineo occidental."
+    parcial: "OpenHistoricalMap no dibuja el valle del Ebro ni la franja del Duero y el Pirineo central en 756: quedan en blanco."
+    entidades:
+      - {rel: 2697816, nombre: "Emirato de Córdoba", linaje: al-andalus}
+      - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+      - {rel: 2740132, nombre: "Reino de Asturias", linaje: asturias-leon-castilla}
+
+  - id: 11
+    year: 830
+    label: "801/824"
+    titulo: "Pamplona y la Marca Hispánica"
+    texto: "En 801 los francos toman Barcelona y organizan la Marca Hispánica con condados al sur de los Pirineos. La tradición sitúa hacia 824 el origen del reino de Pamplona, aunque la fecha y el carácter del hecho se discuten. El emirato de Córdoba domina el centro y el sur."
+    parcial: "OpenHistoricalMap deja en blanco el valle del Ebro, parte del Duero y el Pirineo central: no hay relación que los cubra en 830."
+    entidades:
+      - {rel: 2697816, nombre: "Emirato de Córdoba", linaje: al-andalus}
+      - {rel: 2890644, nombre: "Ducado de Vasconia", linaje: otros}
+      - {rel: 2890535, nombre: "Imperio carolingio (Marca Hispánica)", forzar_nombre: true, linaje: carolingios}
+      - {rel: 2740130, nombre: "Reino de Asturias", linaje: asturias-leon-castilla}
+      - {rel: 2740068, nombre: "Reino de Pamplona", linaje: pamplona-navarra}
+      - {rel: 2740015, nombre: "Condado de Aragón", linaje: aragon}
+      - {rel: 2739936, nombre: "Condado de Sobrarbe", linaje: aragon}
+
+  - id: 12
+    year: 929
+    label: "929"
+    titulo: "El califato de Córdoba"
+    texto: "En 929 Abderramán III se proclama califa y el poder de Córdoba pasa a ser también religioso. Al norte conviven el reino de León, el de Pamplona, el condado de Castilla y los condados catalanes, con fronteras que cambian con frecuencia."
+    entidades:
+      - {rel: 2803480, nombre: "Califato de Córdoba", linaje: al-andalus}
+      - {rel: 2740152, nombre: "Reino de León", linaje: asturias-leon-castilla}
+      - {rel: 2740151, nombre: "Condado de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2740167, nombre: "Portugalia", linaje: portugal}
+      - {rel: 2740067, nombre: "Reino de Pamplona", linaje: pamplona-navarra}
+      - {rel: 2740014, nombre: "Condado de Aragón", linaje: aragon}
+      - {rel: 2739936, nombre: "Condado de Sobrarbe", linaje: aragon}
+      - {rel: 2739866, nombre: "Condado de Ribagorza", linaje: aragon}
+      - {rel: 2739868, nombre: "Condado de Barcelona", linaje: cataluna}
+      - {rel: 2739869, nombre: "Condado de Ampurias", linaje: cataluna}
+      - {rel: 2739871, nombre: "Condado de Besalú", linaje: cataluna}
+      - {rel: 2739872, nombre: "Condado de Cerdaña", linaje: cataluna}
+      - {rel: 2739864, nombre: "Condado de Conflent", linaje: cataluna}
+      - {rel: 2739870, nombre: "Condado de Osona", linaje: cataluna}
+      - {rel: 2739875, nombre: "Condado de Pallars", linaje: cataluna}
+      - {rel: 2739865, nombre: "Condado de Rosellón", linaje: cataluna}
+      - {rel: 2739873, nombre: "Condado de Urgel", linaje: cataluna}
+      - {rel: 2739867, nombre: "Condado de Gerona", forzar_nombre: true, linaje: cataluna}
+
+  - id: 13
+    year: 1035
+    label: "1031/1035"
+    titulo: "Las taifas"
+    texto: "El califato se disuelve en 1031 y el territorio andalusí se fragmenta en reinos de taifas, como los de Sevilla, Zaragoza, Toledo o Badajoz. En el norte se consolidan León, Castilla, Pamplona, Aragón y los condados catalanes. La zona sombreada del sur agrupa las taifas: sus fronteras no tienen fuente en este mapa. Se dibuja 1035 porque 1031 no tiene datos."
+    relleno: true
+    relleno_hasta_lat: 41.5
+    entidades:
+      - {rel: 2697817, nombre: "Taifa de Zaragoza (Ebro)", linaje: al-andalus}
+      - {rel: 2740149, nombre: "Reino de León", linaje: asturias-leon-castilla}
+      - {rel: 2740147, nombre: "Condado de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2740167, nombre: "Portugalia", linaje: portugal}
+      - {rel: 2740065, nombre: "Reino de Pamplona", linaje: pamplona-navarra}
+      - {rel: 2740013, nombre: "Condado de Aragón", linaje: aragon}
+      - {rel: 2739935, nombre: "Condado de Sobrarbe", linaje: aragon}
+      - {rel: 2739930, nombre: "Condado de Ribagorza", linaje: aragon}
+      - {rel: 2739884, nombre: "Condado de Barcelona", linaje: cataluna}
+      - {rel: 2739869, nombre: "Condado de Ampurias", linaje: cataluna}
+      - {rel: 2739871, nombre: "Condado de Besalú", linaje: cataluna}
+      - {rel: 2739879, nombre: "Condado de Cerdaña", linaje: cataluna}
+      - {rel: 2739864, nombre: "Condado de Conflent", linaje: cataluna}
+      - {rel: 2739880, nombre: "Condado de Osona", linaje: cataluna}
+      - {rel: 2739881, nombre: "Condado de Pallars", linaje: cataluna}
+      - {rel: 2739865, nombre: "Condado de Rosellón", linaje: cataluna}
+      - {rel: 2739878, nombre: "Condado de Urgel", linaje: cataluna}
+      - {rel: 2739867, nombre: "Condado de Gerona", forzar_nombre: true, linaje: cataluna}
+
+  - id: 14
+    year: 1086
+    label: "1085/1086"
+    titulo: "Alfonso VI toma Toledo"
+    texto: "En 1085 Alfonso VI de León y Castilla conquista Toledo, la primera gran ciudad andalusí que pasa a manos cristianas. Las taifas piden ayuda a los almorávides, que cruzan el Estrecho en 1086 y reorganizan el sur. La zona sombreada no tiene fuente de fronteras."
+    relleno: true
+    relleno_hasta_lat: 41.5
+    entidades:
+      - {rel: 2740159, nombre: "Reino de León", linaje: asturias-leon-castilla}
+      - {rel: 2740145, nombre: "Reino de Castilla", forzar_nombre: true, linaje: asturias-leon-castilla}
+      - {rel: 2740167, nombre: "Portugalia", linaje: portugal}
+      - {rel: 2740063, nombre: "Reino de Pamplona", linaje: pamplona-navarra}
+      - {rel: 2739931, nombre: "Reino de Aragón", linaje: aragon}
+      - {rel: 2739885, nombre: "Condado de Barcelona", linaje: cataluna}
+      - {rel: 2739869, nombre: "Condado de Ampurias", linaje: cataluna}
+      - {rel: 2739871, nombre: "Condado de Besalú", linaje: cataluna}
+      - {rel: 2739879, nombre: "Condado de Cerdaña", linaje: cataluna}
+      - {rel: 2739864, nombre: "Condado de Conflent", linaje: cataluna}
+      - {rel: 2739883, nombre: "Condado de Osona", linaje: cataluna}
+      - {rel: 2739877, nombre: "Condado de Pallars Jussá", linaje: cataluna}
+      - {rel: 2739876, nombre: "Condado de Pallars Sobirá", linaje: cataluna}
+      - {rel: 2739865, nombre: "Condado de Rosellón", linaje: cataluna}
+      - {rel: 2739882, nombre: "Condado de Urgel", linaje: cataluna}
+      - {rel: 2739867, nombre: "Condado de Gerona", forzar_nombre: true, linaje: cataluna}
+
+  - id: 15
+    year: 1140
+    label: "1139/1179"
+    titulo: "Nace el reino de Portugal"
+    texto: "Alfonso Enríquez se proclama rey de Portugal en 1139, el tratado de Zamora de 1143 lo reconoce y el papado lo confirma en 1179, así que la fecha de nacimiento se discute. Aragón y el condado de Barcelona comparten dinastía desde 1137. El sur, con el poder almorávide en descomposición, aparece sombreado sin fuente de fronteras."
+    relleno: true
+    relleno_hasta_lat: 41.5
+    entidades:
+      - {rel: 2740172, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2740170, nombre: "Reino de León y Castilla", forzar_nombre: true, linaje: asturias-leon-castilla}
+      - {rel: 2740061, nombre: "Reino de Pamplona", linaje: pamplona-navarra}
+      - {rel: 2739941, nombre: "Reino de Aragón", linaje: aragon}
+      - {rel: 2739885, nombre: "Condado de Barcelona", linaje: cataluna}
+      - {rel: 2739869, nombre: "Condado de Ampurias", linaje: cataluna}
+      - {rel: 2739871, nombre: "Condado de Besalú", linaje: cataluna}
+      - {rel: 2739879, nombre: "Condado de Cerdaña", linaje: cataluna}
+      - {rel: 2739864, nombre: "Condado de Conflent", linaje: cataluna}
+      - {rel: 2739883, nombre: "Condado de Osona", linaje: cataluna}
+      - {rel: 2739877, nombre: "Condado de Pallars Jussá", linaje: cataluna}
+      - {rel: 2739876, nombre: "Condado de Pallars Sobirá", linaje: cataluna}
+      - {rel: 2739865, nombre: "Condado de Rosellón", linaje: cataluna}
+      - {rel: 2739882, nombre: "Condado de Urgel", linaje: cataluna}
+      - {rel: 2739867, nombre: "Condado de Gerona", forzar_nombre: true, linaje: cataluna}
+
+  - id: 16
+    year: 1212
+    label: "1212"
+    titulo: "Las Navas de Tolosa"
+    texto: "En julio de 1212 una coalición de Castilla, Aragón y Navarra derrota a los almohades en Las Navas de Tolosa, un triunfo que abre a los reinos cristianos el valle del Guadalquivir. Portugal aparece con la forma de 1199 (aprox.) porque OpenHistoricalMap no la dibuja en estos años. La zona sombreada del sur no tiene fuente de fronteras."
+    relleno: true
+    relleno_hasta_lat: 40.5
+    entidades:
+      - {rel: 2740171, nombre: "Reino de Portugal", linaje: portugal, sustituto: 1199}
+      - {rel: 2740182, nombre: "Reino de León", linaje: asturias-leon-castilla}
+      - {rel: 2740168, nombre: "Reino de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2803894, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2848627, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 17
+    year: 1250
+    label: "1238/1248"
+    titulo: "Valencia y Sevilla"
+    texto: "Jaime I de Aragón toma Valencia en 1238 y Fernando III de Castilla conquista Sevilla en 1248. En el sur solo sobrevive el reino nazarí de Granada, tributario de Castilla. Portugal aparece con la forma de 1297 (aprox.), cuando ya incluía el Algarve."
+    entidades:
+      - {rel: 2692924, nombre: "Reino de Portugal", linaje: portugal, sustituto: 1297}
+      - {rel: 2803895, nombre: "Reino nazarí de Granada", linaje: al-andalus}
+      - {rel: 2740178, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2803894, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2739974, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 18
+    year: 1400
+    label: "1400"
+    titulo: "Cinco reinos"
+    texto: "A comienzos del siglo XV la península se reparte entre cinco poderes: las coronas de Castilla y de Aragón, el reino de Navarra, el de Portugal y el emirato nazarí de Granada. Este reparto cambiará con las uniones dinásticas de finales de siglo."
+    entidades:
+      - {rel: 2692924, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2739790, nombre: "Reino nazarí de Granada", linaje: al-andalus}
+      - {rel: 2803896, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2803894, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2860518, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 19
+    year: 1480
+    label: "1469/1479"
+    titulo: "Isabel y Fernando"
+    texto: "Isabel de Castilla y Fernando de Aragón se casan en 1469 y Fernando hereda la Corona de Aragón en 1479. Las dos coronas se unen por vía dinástica pero conservan sus leyes, monedas e instituciones, por lo que se discute que sea una unión de España. El mapa las dibuja por separado."
+    entidades:
+      - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2860650, nombre: "Reino nazarí de Granada", linaje: al-andalus}
+      - {rel: 2974155, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2974114, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2974127, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 20
+    year: 1492
+    label: "1491/1492"
+    fecha: "1492-01-02"
+    titulo: "Cae el emirato de Granada"
+    texto: "El 2 de enero de 1492 Boabdil entrega Granada a los Reyes Católicos y termina la última presencia política andalusí en la península; el territorio nazarí pasa a la Corona de Castilla. El mapa muestra el reparto tras la entrega, y la víspera queda en el estado anterior."
+    antes:
+      fecha: "1491-12-31"
+      entidades:
+        - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+        - {rel: 2739793, nombre: "Reino nazarí de Granada", linaje: al-andalus}
+        - {rel: 2974154, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+        - {rel: 2974114, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+        - {rel: 2974127, nombre: "Corona de Aragón", linaje: aragon}
+    entidades:
+      - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2974153, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2974114, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2974127, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 21
+    year: 1512
+    label: "1512"
+    fecha: "1512-07-10"
+    titulo: "Navarra pasa a Castilla"
+    texto: "En 1512 las tropas de Fernando el Católico ocupan el reino de Navarra; la incorporación formal a Castilla llega en 1515 y los combates en la frontera pirenaica duran hasta 1524. Los historiadores discuten si fue una conquista o una anexión."
+    entidades:
+      - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2974149, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2974127, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 22
+    year: 1600
+    label: "1580/1640"
+    titulo: "La Monarquía Hispánica y Portugal"
+    texto: "Entre 1580 y 1640 los reyes de la Monarquía Hispánica lo son también de Portugal, de modo que toda la península comparte monarca. Cada reino conserva sus leyes e instituciones: es una monarquía compuesta, no un Estado único. El mapa dibuja los reinos con sus límites propios porque OpenHistoricalMap no pinta la unión."
+    entidades:
+      - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2974146, nombre: "Corona de Castilla", linaje: asturias-leon-castilla}
+      - {rel: 2974113, nombre: "Reino de Navarra", linaje: pamplona-navarra}
+      - {rel: 2974127, nombre: "Corona de Aragón", linaje: aragon}
+
+  - id: 23
+    year: 1716
+    label: "1707/1716"
+    titulo: "Los decretos de Nueva Planta"
+    texto: "Tras la guerra de Sucesión, Felipe V suprime las instituciones propias de la Corona de Aragón con los decretos de Nueva Planta: Valencia y Aragón en 1707, Mallorca en 1715 y Cataluña en 1716. Navarra y las provincias vascas conservan sus fueros. Portugal sigue siendo un reino independiente y Gibraltar es británico desde 1713."
+    entidades:
+      - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2860668, nombre: "España", linaje: asturias-leon-castilla}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+
+hitos:
+  - {year: 74, label: "73/74", titulo: "Derecho latino", texto: "Vespasiano concede el derecho latino a las comunidades de Hispania, base de los municipios flavios. La fecha exacta del edicto se discute.", corte: 2, debatida: true}
+  - {year: 212, label: "212", titulo: "Edicto de Caracalla", texto: "La ciudadanía romana se extiende a casi todos los habitantes libres del Imperio, también en Hispania.", corte: 3, debatida: false}
+  - {year: 589, label: "589", titulo: "III Concilio de Toledo", texto: "El rey Recaredo y la nobleza visigoda abandonan el arrianismo y adoptan el catolicismo niceno.", corte: 6, debatida: false}
+  - {year: 732, label: "732/733", titulo: "Poitiers", texto: "Una incursión andalusí al norte de los Pirineos se detiene cerca de Poitiers. Ocurre fuera de la península y la fecha se discute.", corte: 9, debatida: true}
+  - {year: 801, label: "801", titulo: "Barcelona franca", texto: "Los francos toman Barcelona y organizan los condados de la Marca Hispánica.", corte: 11, debatida: false}
+  - {year: 1137, label: "1137", titulo: "Aragón y Cataluña", texto: "El reino de Aragón y el condado de Barcelona pasan a compartir dinastía.", corte: 15, debatida: false}
+  - {year: 1230, label: "1230", titulo: "Castilla y León", texto: "Fernando III hereda León y reúne de forma definitiva las coronas de Castilla y de León.", corte: 17, debatida: false}
+  - {year: 1469, label: "1469", titulo: "Boda de Isabel y Fernando", texto: "Se casan la heredera de Castilla y el heredero de Aragón, un matrimonio que unirá a las dos dinastías.", corte: 19, debatida: false}
+  - {year: 1580, label: "1580", titulo: "Felipe II, rey de Portugal", texto: "Felipe II es reconocido rey de Portugal y toda la península queda bajo un mismo monarca.", corte: 22, debatida: false}
+  - {year: 1640, label: "1640", titulo: "Portugal recupera su rey", texto: "Una sublevación en Lisboa proclama rey a Juan IV de Braganza y comienza la guerra de Restauración.", corte: 22, debatida: false}

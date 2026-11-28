@@ -5,14 +5,15 @@ import { liveUrl } from '../js/ext/live/config.js';
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales' };
-const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', mayor_pay: 'sueldo del alcalde' };
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'], age_mean: ['Población más envejecida que', 'Población más joven que'], growth: ['Crece más que', 'Crece menos que'],
   density: ['Más densidad que', 'Menos densidad que'], elderly: ['Más personas de 65 años o más que', 'Menos personas de 65 años o más que'],
   foreign: ['Más población extranjera que', 'Menos población extranjera que'], household: ['Hogares más grandes que', 'Hogares más pequeños que'],
-  poverty: ['Más población bajo el umbral de pobreza que', 'Menos población bajo el umbral de pobreza que'], higher_education: ['Más población con estudios superiores que', 'Menos población con estudios superiores que'] };
+  poverty: ['Más población bajo el umbral de pobreza que', 'Menos población bajo el umbral de pobreza que'], higher_education: ['Más población con estudios superiores que', 'Menos población con estudios superiores que'],
+  mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const isNum = (v) => v != null && !Number.isNaN(v);
@@ -73,7 +74,8 @@ function coverage(key) {
 const partial = (key) => coverage(key) < 0.9;
 const isPartial = partial;
 const nWithData = (key) => ROWS.reduce((n, r) => n + (isNum(r[COL[key]]) ? 1 : 0), 0);
-const natWord = (key) => (isPartial(key) ? `media de los ${NF0.format(nWithData(key))} municipios con dato` : 'media de España');
+const isMedian = (key) => !!(IND_BY[key] && IND_BY[key].aggregate === 'median');
+const natWord = (key) => (isMedian(key) ? 'mediana de los municipios con dato' : isPartial(key) ? `media de los ${NF0.format(nWithData(key))} municipios con dato` : 'media de España');
 const NatWord = (key) => { const w = natWord(key); return w[0].toUpperCase() + w.slice(1); };
 const unitTail = (key) => { const i = IND_BY[key]; return i && i.format === 'dec1' && key !== 'household' && i.unit ? ' ' + i.unit : ''; };
 function sentenceFor(key, v) {
@@ -493,7 +495,7 @@ function renderLegend() {
 function renderNat() {
   const key = st.key, nv = nationOf(key).value;
   const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
-  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + YEARS[st.yi] : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
+  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + YEARS[st.yi] : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
 }
 /* year control (income only) */
 let playT = 0;
@@ -532,7 +534,7 @@ function renderPanel() {
     const list = D.provinces.map((p) => ({ n: p.name, v: p.values[key] })).filter((x) => isNum(x.v)).sort((a, b) => b.v - a.v);
     const hi = list.slice(0, 5), lo = list.slice(-5).reverse(), mx = Math.max(...list.map((x) => Math.abs(x.v))) || 1;
     const rows = (a, cls) => a.map((x) => `<li class="row"><span>${esc(x.n)}</span><div class="track ${cls}"><i style="width:${Math.max(3, Math.abs(x.v) / mx * 100)}%"></i></div><span class="row-v">${esc(fmt(x.v, key))}</span></li>`).join('');
-    const lists = partial(key) || yearOn(key) ? (partial(key) ? `<p class="cap">Este dato solo existe para ${esc(NF0.format(nWithData(key)))} municipios, no para todos. Por eso no hay lista de provincias.</p>` : '') : `<div class="bars"><h3>Las 5 provincias con más</h3><ul>${rows(hi, 'hi')}</ul><h3>Las 5 con menos</h3><ul>${rows(lo, 'lo')}</ul></div>`;
+    const lists = isMedian(key) ? '<p class="cap">Las provincias van por la mediana de sus municipios y muchas empatan en 0 €, por eso no hay lista de las 5 con menos.</p>' : partial(key) || yearOn(key) ? (partial(key) ? `<p class="cap">Este dato solo existe para ${esc(NF0.format(nWithData(key)))} municipios, no para todos. Por eso no hay lista de provincias.</p>` : '') : `<div class="bars"><h3>Las 5 provincias con más</h3><ul>${rows(hi, 'hi')}</ul><h3>Las 5 con menos</h3><ul>${rows(lo, 'lo')}</ul></div>`;
     body.innerHTML = `<div class="eyebrow">${ind.icon} ${esc(SHORT[key])}</div><h2 class="p-h">${esc(head)}</h2><p class="p-sub">Haz clic en un municipio o en una etiqueta para ver su ficha.</p>${lists}`;
     syncCaret(); renderAttr(); return;
   }

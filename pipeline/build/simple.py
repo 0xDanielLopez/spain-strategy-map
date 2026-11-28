@@ -1,11 +1,14 @@
 """simple.json: the data of the simple interface (web/simple/): a map of municipal boundaries, one card per municipality.
 
 Everything comes from files that already exist: counties.json (the municipal rows of the explorer), the interims
-ine_series (income by year) and gisco_lau (boundaries), states.json and projection.json. Nothing is downloaded.
+ine_series (income by year), gisco_lau (boundaries) and ispa (what the mayors were paid), states.json and projection.json.
+Nothing is downloaded.
 
 Format: see docs/DATA_CONTRACTS.md "simple.json". Percentages are 0-100, income is an integer in euros, a missing
-value is null (never 0). Province and national values are population-weighted means (density = people / km2; growth = sum of 2026
-population over sum of 2021 population; crime_rate and tourist are population-weighted means of municipal rates).
+value is null (never 0; mayor_pay 0 is a real zero: a mayor who is paid nothing). Province and national values are population-weighted
+means (density = people / km2; growth = sum of 2026 population over sum of 2021 population; crime_rate and tourist are
+population-weighted means of municipal rates), except mayor_pay: the MEDIAN of the municipalities with a value (an average
+weighted by population would only show the big cities).
 """
 
 from __future__ import annotations
@@ -17,8 +20,9 @@ import statistics
 
 from ..core.geo import MapProjection
 from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
+from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json"]
 
@@ -33,12 +37,13 @@ SOUTH_PROVINCES = {"35", "38", "51", "52"}
 
 SOURCES = ("INE (Atlas de distribución de renta de los hogares 2015-2024, Censo anual de población 2021 y 2026, "
            "Censo de Población y Viviendas 2021, estadística experimental de viviendas turísticas 2026, Estadística de "
-           "Migraciones y Cambios de Residencia 2022-2024); Ministerio del Interior (Balance de Criminalidad 2025). "
-           "Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial).")
+           "Migraciones y Cambios de Residencia 2022-2024); Ministerio del Interior (Balance de Criminalidad 2025). ")
+LIMITS_CREDIT = "Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial)."
 
 PROVINCES = """01 Araba/Álava|02 Albacete|03 Alicante/Alacant|04 Almería|05 Ávila|06 Badajoz|07 Illes Balears|08 Barcelona|09 Burgos|10 Cáceres|11 Cádiz|12 Castellón/Castelló|13 Ciudad Real|14 Córdoba|15 A Coruña|16 Cuenca|17 Girona|18 Granada|19 Guadalajara|20 Gipuzkoa|21 Huelva|22 Huesca|23 Jaén|24 León|25 Lleida|26 La Rioja|27 Lugo|28 Madrid|29 Málaga|30 Murcia|31 Navarra|32 Ourense|33 Asturias|34 Palencia|35 Las Palmas|36 Pontevedra|37 Salamanca|38 Santa Cruz de Tenerife|39 Cantabria|40 Segovia|41 Sevilla|42 Soria|43 Tarragona|44 Teruel|45 Toledo|46 Valencia/València|47 Valladolid|48 Bizkaia|49 Zamora|50 Zaragoza|51 Ceuta|52 Melilla""".split("|")
 PROVINCE_NAME = {p[:2]: p[3:] for p in PROVINCES}
 
+SRC_ISPA = "ISPA (Ministerio para la Transformación Digital y de la Función Pública)"
 SRC_ATLAS = "INE, Atlas de distribución de renta de los hogares, 2024"
 SRC_CENSUS = "INE, Censo anual de población, 2026"
 # key, label, unit, format, year, source, higher_is, icon (the order is part of the contract)
@@ -57,7 +62,11 @@ INDICATORS = [
     ("born_abroad", "Nacidos en el extranjero", "% de la población", "pct", 2026, "INE, Censo anual de población 2026 (tabla 65031)", "neutral", "🌍"),
     ("immigration", "Llegadas desde el extranjero", "por 1.000 hab. al año", "dec1", 2024, "INE, Estadística de Migraciones y Cambios de Residencia (media anual 2022-2024)", "neutral", "✈️"),
     ("crime_rate", "Infracciones penales", "por 1.000 hab.", "dec1", 2025, "Ministerio del Interior, Balance de Criminalidad 2025", "neutral", "🚨"),
+    ("mayor_pay", "Sueldo del alcalde", "€", "eur", 2024, SRC_ISPA, "neutral", "🏛️"),
 ]
+EXTERNAL = {"mayor_pay"}  # not in counties.json: read from the ispa interim, by INE code
+MEDIAN_KEYS = {"mayor_pay"}  # province and national values are medians, not population-weighted means
+DED_CODE = {"exclusiva": "e", "parcial": "p", "sin dedicación": "s"}  # munis.mayor_ded: one character per municipal row
 KEYS = [i[0] for i in INDICATORS]
 FRACTIONS = {"growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad"}  # 0..1 in counties.json, 0-100 here
 COLS = ["code", "name", "province", "ccaa", "population"] + KEYS
@@ -108,13 +117,16 @@ def aggregate(rows: list[list], key: str, area: dict[str, float]) -> float | Non
     if key == "density":
         a = sum(area[r[0]] for r in rows)
         return sum(r[POP] or 0 for r in rows) / a if a else None
+    if key in MEDIAN_KEYS:
+        xs = [r[K[key]] for r in rows if r[K[key]] is not None]
+        return statistics.median(xs) if xs else None
     return weighted_mean(rows, key)
 
 
 def round_value(key: str, x: float | None):
     if x is None:
         return None
-    return round(x) if key in ("income", "density") else round(x, 2)
+    return round(x) if key in ("income", "density", "mayor_pay") else round(x, 2)
 
 
 def quantile(values: list[float], q: float) -> float:
@@ -261,7 +273,28 @@ def build_points(tf: dict) -> dict:
     return {"airports": airports, "ports": ports, "heritage": heritage}
 
 
+def mayor_pay_by_code(ispa: dict) -> tuple[dict[str, int], dict[str, str]]:
+    """({INE code: total paid to the mayor in 2024, whole euros}, {INE code: dedication character}) of the ISPA rows that
+    were joined to an INE code. A town hall that sent no data has no entry (null on the map, never 0)."""
+    pay, ded = {}, {}
+    for a in ispa["alcaldes"]:
+        if a["code"]:
+            pay[a["code"]] = int(round(a["total"]))
+            ded[a["code"]] = DED_CODE.get(a["dedicacion"], "-")
+    return pay, ded
+
+
+def ispa_credit(ispa: dict) -> str:
+    """The attribution the Ministry asks for: the origin and the date of the last update of the file."""
+    lm = (ispa.get("files_last_modified") or {}).get(ALCALDES) or ispa.get("last_modified")  # the mayors file only
+    when = f"{lm[8:10]}-{lm[5:7]}-{lm[:4]}" if lm else "fecha desconocida"
+    return (f"Sueldo del alcalde: ISPA 2025, retribuciones de {ispa['ano']}. Origen de los datos: Ministerio para la "
+            f"Transformación Digital y de la Función Pública. Última actualización del fichero: {when}.")
+
+
 def build() -> None:
+    ispa = load_interim("ispa")
+    mayor_pay, mayor_ded = mayor_pay_by_code(ispa)
     counties = json.loads((WEB_DATA / "counties.json").read_text(encoding="utf-8"))
     ci = {k: i for i, k in enumerate(counties["columns"])}
     series = load_interim("ine_series")
@@ -283,7 +316,8 @@ def build() -> None:
         if not p21 and g is not None and r[ci["population"]]:
             p21 = r[ci["population"]] / (1 + g)  # counties.json growth is a fraction
         pop21[code] = p21
-        rows.append([code, name, r[ci["province"]], gm[code]["ccaa"], r[ci["population"]]] + [to_value(k, r[ci[k]]) for k in KEYS])
+        rows.append([code, name, r[ci["province"]], gm[code]["ccaa"], r[ci["population"]]] + [
+            mayor_pay.get(code) if k in EXTERNAL else to_value(k, r[ci[k]]) for k in KEYS])
 
     by_prov: dict[str, list] = {}
     for r in rows:
@@ -378,15 +412,16 @@ def build() -> None:
 
     vintage = load_interim_payload("ine_series")["vintage"]
     doc = {
-        "meta": {"sources": SOURCES,
+        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
-                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024]},
+                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"]},
                  "shapes_note": "Mapa de España con Canarias en un recuadro.",
                  "built": "Renta de 2024, población de 2026. " + vintage + "."},
-        "indicators": [dict(key=a, label=b, unit=u, format=f, year=y, source=s, higher_is=h, icon=e)
+        "indicators": [dict(key=a, label=b, unit=u, format=f, year=y, source=s, higher_is=h, icon=e,
+                            **({"aggregate": "median"} if a in MEDIAN_KEYS else {}))
                        for a, b, u, f, y, s, h, e in INDICATORS],
-        "munis": {"cols": COLS, "rows": rows}, "provinces": provinces, "nation": nation, "series": ser,
+        "munis": {"cols": COLS, "rows": rows, "mayor_ded": "".join(mayor_ded.get(r[0], "-") for r in rows)}, "provinces": provinces, "nation": nation, "series": ser,
         "shapes": {"w": MAP_W, "h": height, "munis": shapes, "from_world": from_world}, "points": points, "provinces_bbox": bbox, "munis_centroid": centroid,
         "findings": findings,
     }

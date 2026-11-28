@@ -309,25 +309,32 @@ each year, not adjusted for inflation, and each municipality is spread over its 
 ### simple.json
 
 Data of the simple interface (`web/simple/`): a map of municipal boundaries and a card per municipality. Produced by
-`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
+`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
 `uv run python -m pipeline build simple`. Under 3.0 MB (`check` fails above). Percentages are 0-100, income is an integer in
 euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE string, province = 2 digits, ccaa = 2 digits.
 
-- `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior; ends with "Límites municipales: Eurostat GISCO,
-  © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 14 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
+  Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
+  Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
+- `indicators[]`: 15 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
-  are `null`). The five new ones are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
+  are `null`), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
+  and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five before it are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
   `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better` or `neutral`.
-- `munis`: `{"cols", "rows"}`; columns `code, name, province, ccaa, population` plus the 14 indicator keys (cols 5..18).
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 15 indicator keys (cols 5..19).
+  `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
+  `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
+  per-code object in sueldos.json would go over its 60 kB limit.
   Names are natural: the article that the INE puts last goes first ("Las Palmas de Gran Canaria"), each side of a
   bilingual "A/B" name alone. `growth` is the change 2021-2026 in %.
 - `provinces[]`: `{"code", "name", "ccaa", "ccaa_name", "population", "values"}`; `values` is the population-weighted mean
   of each indicator (density = people / km2; `growth` = sum of 2026 population over sum of 2021 population minus 1,
   over the municipalities with both, 2021 from the census series; `crime_rate` and `tourist` are means of municipal
-  rates weighted by population, over the municipalities with a value).
+  rates weighted by population, over the municipalities with a value). EXCEPTION: `mayor_pay` is the MEDIAN of the
+  municipalities with a value (a mean weighted by population would only show the big cities), also in `nation[key].value`.
 - `nation[key]`: `{"value", "median", "q"}`; `value` as in `provinces[].values` (so `growth` is the ratio of sums), `median` and `q` (p5, p25, p50, p75, p95) over
   municipalities with a value.
 - `series`: income per person by year: `{"years" (2015-2024), "nation", "provinces", "munis"}`, 10 values each, `null` for a gap.
@@ -953,6 +960,57 @@ each file before it is written).
 read `total` and never sum the typologies. `population` is the Censo anual 2026, not the year of the facts. A missing
 count is `null`, never 0. 2024 values come from the 2025 closing (which restates 2024).
 
+### sueldos.json
+
+Pay of the public sector. Built by `pipeline/build/sueldos.py` (REQUIRES `ispa`) from `data/sueldos/tablas.yaml` (COMMITTED, typed
+from the primary documents) and the `ispa` interim; sources `hacienda_sepg`, `gencat_mossos`, `boe_sueldos`, `ine_salarios` only download
+the documents (`pipeline/sources/sueldos_docs.py`), `ispa` (`pipeline/sources/ispa.py`) also parses them. Under 60 kB (`check` fails above).
+Euros are gross per year. All text is Spanish.
+
+```jsonc
+{"meta": {"sources": [{id, editor, vintage}],   // the licence texts are in sources.json, by id
+           "creditos": ["Origen de los datos: Ministerio para la Transformación Digital ... Última actualización del fichero: 13-11-2026.", "..."],
+           "updated": "2026-11-13", "nota"},
+ "grupos": [{"id": "gobierno|policia|justicia|funcionarios|cargos_autonomicos|salario_sector", "titulo", "nota",
+             "filas": [{"cuerpo", "cargo", "importe", "ano", "ccaa"?: "13", "componentes"?: {"base", "destino", "especifico"},
+                        "nota"?: 3,        // index into the top-level "notas" (the same note sits on many rows)
+                        "fuente": "ispa",  // an id of sources.json
+                        "doc": 2,          // index into "documentos": the file the number was read in
+                        "comprobado": "..."}]}],   // the literal text read in that document
+ "notas": ["..."], "documentos": [{"fuente", "url"}],
+ "alcaldes": {"ano": 2024, "n_con_dato": 6934, "n_sin_remitir": 1195, "mediana", "maximo", "por_dedicacion": {...}, "nota",
+              "tope_por_tramo": [{"tramo", "tope", "ano": 2023, "desde"?, "hasta"?, "dedicacion"?, "fuente"}], "tope_nota"},
+ "omitidas": [{"que", "motivo"}]}
+```
+
+- `ccaa` (INE code of the autonomous community, as in `states.json`) is on the rows of cargos autonómicos and of the A1 average of
+  the civil servants by community, for a map of communities. `componentes` (base = base pay with the 2 extra pays, destino,
+  especifico) is on the Mossos, the Guardia Civil / Policía Nacional and the Secretario de Estado rows; it adds up to `importe`.
+- Guardia Civil and Policía Nacional rows are a FLOOR computed by the project (base and destino of 2026 + the general component of the
+  specific of 2005 not updated; no singular, productivity or trienios), and say so in their note. Mossos rows are the Generalitat's
+  `total_anual` of 2026 for the ordinary categories (the "segona activitat" rows are left out, the "a extingir" ones are labelled).
+  Justice rows are base pay only. The civil-servant averages of the communities are general-administration posts without
+  personal complements and exclude País Vasco and Navarra. EAES sections P and Q mix public and private employment.
+- `alcaldes`: count of the town halls with data (all of them, matched or not) and without, the median (5,744.53: the average of the two
+  middle values; zeros are real zeros) and the cap table of the Ley 31/2022, DA 27, labelled "tope legal 2023": the cap of the
+  highest-paid member of a corporation by population band, the 2023 amounts with the 2023 budget extended (the 2026 cap may be 1.5 %
+  higher: not verified). Under 1,000 inhabitants the cap depends on the dedication (75 / 50 / 25 %); ISPA only says "parcial", so there is
+  no denominator. The mayor's pay per municipality is the `mayor_pay` indicator of simple.json, not here.
+- `omitidas`: numbers left out and why (no data sent, no published table).
+- NO personal names: ISPA files have none and none are added. A town hall has one mayor, so a municipal figure is the pay of an
+  identifiable person; the project shows the official figure with its source and nothing else about the person.
+- `comprobado`: a row's segments are separated by `" || "`; a segment may start with `file.ext: ` when it was read in another
+  cached document. `tests/test_sueldos.py` re-reads every segment in `data/raw` when the documents are cached (and the builder prints how
+  many it found). Mossos rows: the dataset columns `categoria | grup | nivell | sou | complement_de_destinaci | complement_espec_fic | total_anual`.
+
+`ispa` interim (`data/interim/ispa.json`, git-ignored): `{"ano", "last_modified" (mayors file), "files_last_modified" ({file: ISO date}), "alcaldes": [{name, province, ccaa, dedicacion, total, code}],
+"sin_remitir": [{name, province, ccaa, habitantes, code}], "ccaa_cargos": [{ccaa, cargo, n, retribucion}], "match": {alcaldes, matched, rate},
+"unmatched": [...]}`. `code` is the INE code joined by normalised name + province against `gisco_lau` (accents, articles last
+("Coruña, A"), the two co-official names of "Alacant/Alicante"; 13 reviewed exceptions in `ALIASES`): all 6,934 mayors and all 1,195 town
+halls without data (6,934 + 1,195 + Ceuta, Melilla and Formentera = the 8,132 of gisco_lau). 99.84 % of the mayors join without an alias (11 rows need one); the
+last pair, ISPA "Alfarp" = gisco_lau "Alfarb" (46026), is inferred: it is the only València row left on each side. The total is read by
+column position (the Barakaldo row has an extra empty cell).
+
 ### boja.json
 
 `{"years", "sections": [{id, name}], "by_year_section": {year: {section_id: n}}, "by_organisation": [{name, counts:
@@ -965,6 +1023,47 @@ single_bidder, bidders_known, under_15k, under_40k, band_15k, band_40k}}}, "unas
 "organs": [{name, by_year}]}`. Amounts are award amounts without VAT. The single-bidder share uses `bidders_known` as denominator.
 No winners and no titles are read.
 
+
+## historia.json
+
+"La Península en la historia": the cuts (snapshots) of the history map. Produced by `pipeline/build/historia.py` (REQUIRES the
+interim `ohm_historia`, `simple.json`, `projection.json`); run `uv run python -m pipeline fetch ohm_historia`, `process ohm_historia`,
+`build historia`. Inputs: `data/historia/cortes.yaml` (committed: which OpenHistoricalMap relations make each cut, texts, milestones;
+see its header) and the OHM answer frozen in `data/raw/ohm_historia/<snapshot>/` (one Overpass request; the browser never calls OHM).
+After editing the yaml run `process ohm_historia` and `build historia --force`. Target under 800 kB, `check` fails at 1 MB.
+
+```jsonc
+{
+  "meta": {"attribution": "...", "ohm_credit": "...", "licencia": "CC BY 4.0 y CC0", "licencias_usadas": ["CC-BY-4.0","CC0-1.0"],
+           "ign": true, "fuente": "OpenHistoricalMap", "origen": "ohm_historia", "snapshot": "2026-11-28", "fetched": "2026-11-28",
+           "aviso": "Límites aproximados", "box": {"w": 1000, "h": 0}, "cell": 0.5, "cortes_total": 23,
+           "cortes_descartados": [{"corte": 0, "motivo": ""}], "descartes": [{"corte": 0, "rel": 0, "nombre": "", "motivo": ""}],
+           "linajes_nombres": {"roma": "Roma"}},
+  "linajes": {"roma": "#8e6bb0"},
+  "cortes": [{"id": 1, "year": -218, "label": "218 a. C.", "fecha": "1492-01-02", "titulo": "", "texto": "", "parcial": "reason",
+              "cobertura": 0.49, "cobertura_relleno": 1.0,
+              "antes": {"fecha": "1491-12-31", "cobertura": 0.95, "entidades": []},
+              "entidades": [{"rel": 2740133, "nombre": "Reino de Asturias", "linaje": "asturias-leon-castilla", "desde": "722", "hasta": "749",
+                             "aprox": false, "relleno": false, "licencia": "CC-BY-4.0", "sustituto": 1199, "d": "M10 20 L30 40 Z"}]}],
+  "hitos": [{"year": 74, "label": "73/74", "titulo": "", "texto": "", "corte": 2, "debatida": true}]
+}
+```
+
+- `d` is an SVG path in the SAME box coordinates as `simple.json` `shapes.munis` (`shapes.from_world` applied to the projection.json
+  world coordinates, Canarias out of scope), one decimal; outer rings clockwise and holes counter-clockwise on screen, so nonzero and
+  even-odd both work. Shapes of a cut never overlap: each is carved by those after it in `entidades` (paint order).
+- `linajes`: stable colour per lineage (roma, cartago, suevos, visigodos, bizancio, al-andalus, asturias-leon-castilla, pamplona-navarra,
+  aragon, cataluna, portugal, carolingios, otros). `desde`/`hasta`: OHM start and end date text without year padding ("722", "1139-07-25",
+  "-218-03"), null when OHM has none. `aprox` (with `sustituto` = the year whose shape is drawn) marks a shape borrowed from another year.
+- `relleno: true` (rel null, nombre "Zona andalusí (límite sin fuente)"): peninsula land minus every shape of the cut, to hatch; only in the
+  cuts 13-16. `cobertura` = share of the peninsula land covered by OHM shapes (no fill); `cobertura_relleno` with the fill.
+- `antes` (cuts 8 and 20): the state the day before; `entidades` is the state after. `parcial`: why the cut may cover less than 90 %.
+- `label` is the text to show (debated dates as ranges, "718/722"); `year` is the drawn year. `hitos` are milestones without their own cut,
+  placed at the nearest cut (`corte`).
+- Land: Natural Earth 1:50m (Spain, Portugal, Andorra, France inside the window); the 3-mile maritime buffer of OHM is clipped away.
+  Gibraltar (`sin_recorte`) is not clipped. Licence: the most restrictive of the ways; CC BY-SA, ODbL and unknown values stop the build.
+- Checks (builder `check()`): cuts + dropped = `cortes_total`, path and colour of every entity, licences, size, coverage per cut (FAIL below 90 %
+  unless `parcial`).
 
 ## Census sections (city-scale maps)
 

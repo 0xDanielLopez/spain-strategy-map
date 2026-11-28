@@ -1,0 +1,1831 @@
+# Pay tables of the public sector (see pipeline/build/sueldos.py for the format). The rows were first produced by a throwaway
+# script that copies each amount from the cached primary document and computes the sums; from now on this file is the
+# source of truth: edit it by hand and re-run `build sueldos` (it re-reads every `comprobado` against data/raw).
+# Every row has `comprobado`: the literal text read in the document (segments separated by ' || ', optionally
+# Mossos rows: the dataset columns categoria | grup | nivell | sou | complement_de_destinaci | complement_espec_fic | total_anual.
+# prefixed with 'file: ' when the segment comes from another cached document). tests/test_sueldos.py re-checks them
+# against data/raw when the documents are cached. Amounts: gross euros per year. Values are JSON (a YAML subset).
+
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Subgrupo A1"
+  importe_anual: 18358.98
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "TOTAL ANUAL 18.358,98 706,60"
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Subgrupo A2"
+  importe_anual: 16143.9
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "706,60 16.143,90 585,96"
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Grupo B"
+  importe_anual: 14395.12
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "585,96 14.395,12 524,46"
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Subgrupo C1"
+  importe_anual: 12364.4
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "524,46 12.364,40 452,42"
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Subgrupo C2"
+  importe_anual: 10480.46
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "452,42 10.480,46 313,68"
+- grupo: "Funcionarios"
+  cuerpo: "Sueldo base y 2 pagas extra (AGE)"
+  cargo: "Agrupaciones profesionales (E)"
+  importe_anual: 9604.98
+  ano: 2026
+  nota: "Sueldo base con las 2 pagas extra, sin trienios. Igual en toda España."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "313,68 9.604,98 236,60"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 30"
+  importe_anual: 16964.78
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "30 1.211,77 16.964,78"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 29"
+  importe_anual: 15216.46
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "29 1.086,89 15.216,46"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 28"
+  importe_anual: 14577.08
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "28 1.041,22 14.577,08"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 27"
+  importe_anual: 13936.58
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "27 995,47 13.936,58"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 26"
+  importe_anual: 12227.32
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "26 873,38 12.227,32"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 25"
+  importe_anual: 10848.04
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "25 774,86 10.848,04"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 24"
+  importe_anual: 10207.96
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "24 729,14 10.207,96"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 23"
+  importe_anual: 9568.72
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "23 683,48 9.568,72"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 22"
+  importe_anual: 8928.22
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "22 637,73 8.928,22"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 21"
+  importe_anual: 8289.54
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "21 592,11 8.289,54"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 20"
+  importe_anual: 7700.14
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "20 550,01 7.700,14"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 19"
+  importe_anual: 7307.16
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "19 521,94 7.307,16"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 18"
+  importe_anual: 6914.04
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "18 493,86 6.914,04"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 17"
+  importe_anual: 6520.5
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "17 465,75 6.520,50"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 16"
+  importe_anual: 6128.22
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "16 437,73 6.128,22"
+- grupo: "Funcionarios"
+  cuerpo: "Complemento de destino (AGE)"
+  cargo: "Nivel 15"
+  importe_anual: 5734.26
+  ano: 2026
+  nota: "Anual, 14 pagas. Cada puesto tiene su nivel."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Retribuciones%20del%20personal%20funcionario%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre..pdf"
+  comprobado: "15 409,59 5.734,26"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Major B, nivel 30"
+  importe_anual: 105278.82
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 16964.78, "especifico": 69955.06}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Major B | A1 | 30 | 1387.24 | 1211.77 | 4996.79 | 105278.82"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Major A, nivel 30"
+  importe_anual: 100297.9
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 16964.78, "especifico": 64974.14}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Major A | A1 | 30 | 1387.24 | 1211.77 | 4641.01 | 100297.90"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària, nivel 30"
+  importe_anual: 105278.82
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 16964.78, "especifico": 69955.06}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària | A1 | 30 | 1387.24 | 1211.77 | 4996.79 | 105278.82"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària C, nivel 29"
+  importe_anual: 98549.58
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 64974.14}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària C | A1 | 29 | 1387.24 | 1086.89 | 4641.01 | 98549.58"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària B, nivel 29"
+  importe_anual: 96844.1
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 63268.66}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària B | A1 | 29 | 1387.24 | 1086.89 | 4519.19 | 96844.10"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària A, nivel 29"
+  importe_anual: 93096.3
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 59520.86}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària A | A1 | 29 | 1387.24 | 1086.89 | 4251.49 | 93096.30"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària base (a extingir), nivel 29"
+  importe_anual: 80950.18
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 47374.74}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària base (a extingir) | A1 | 29 | 1387.24 | 1086.89 | 3383.91 | 80950.18"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària B, nivel 28"
+  importe_anual: 87191.8
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 14577.08, "especifico": 54255.74}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària B | A1 | 28 | 1387.24 | 1041.22 | 3875.41 | 87191.80"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Comissari/ària A, nivel 28"
+  importe_anual: 83809.4
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 14577.08, "especifico": 50873.34}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Comissari/ària A | A1 | 28 | 1387.24 | 1041.22 | 3633.81 | 83809.40"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a B, nivel 29"
+  importe_anual: 96844.1
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 63268.66}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a B | A1 | 29 | 1387.24 | 1086.89 | 4519.19 | 96844.10"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a A, nivel 29"
+  importe_anual: 93096.3
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 59520.86}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a A | A1 | 29 | 1387.24 | 1086.89 | 4251.49 | 93096.30"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a B, nivel 28"
+  importe_anual: 87191.8
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 14577.08, "especifico": 54255.74}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a B | A1 | 28 | 1387.24 | 1041.22 | 3875.41 | 87191.80"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a A, nivel 28"
+  importe_anual: 83809.4
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 14577.08, "especifico": 50873.34}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a A | A1 | 28 | 1387.24 | 1041.22 | 3633.81 | 83809.40"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a C, nivel 27 (a extingir)"
+  importe_anual: 86551.3
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 54255.74}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a C (a extingir) | A1 | 27 | 1387.24 | 995.47 | 3875.41 | 86551.30"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a B, nivel 27 (a extingir)"
+  importe_anual: 82765.56
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 50470.0}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a B (a extingir) | A1 | 27 | 1387.24 | 995.47 | 3605.00 | 82765.56"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a, nivel 27"
+  importe_anual: 82765.56
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 50470.0}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a | A1 | 27 | 1387.24 | 995.47 | 3605.00 | 82765.56"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a A, nivel 27 (a extingir)"
+  importe_anual: 79547.66
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 47252.1}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a A (a extingir) | A1 | 27 | 1387.24 | 995.47 | 3375.15 | 79547.66"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a base, nivel 27 (a extingir)"
+  importe_anual: 73031.08
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 40735.52}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a base (a extingir) | A1 | 27 | 1387.24 | 995.47 | 2909.68 | 73031.08"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Intendent/a, nivel 26"
+  importe_anual: 79365.94
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 12227.32, "especifico": 48779.64}
+  nota: "Subgrupo A1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Intendent/a | A1 | 26 | 1387.24 | 873.38 | 3484.26 | 79365.94"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a, nivel 26"
+  importe_anual: 77150.86
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 12227.32, "especifico": 48779.64}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a | A2 | 26 | 1199.52 | 873.38 | 3484.26 | 77150.86"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a B, nivel 25"
+  importe_anual: 74724.24
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10848.04, "especifico": 47732.3}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a B | A2 | 25 | 1199.52 | 774.86 | 3409.45 | 74724.24"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a C, nivel 25 (a extingir)"
+  importe_anual: 72654.34
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10848.04, "especifico": 45662.4}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a C (a extingir) | A2 | 25 | 1199.52 | 774.86 | 3261.60 | 72654.34"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a A, nivel 25"
+  importe_anual: 72012.3
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10848.04, "especifico": 45020.36}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a A | A2 | 25 | 1199.52 | 774.86 | 3215.74 | 72012.30"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a, nivel 24"
+  importe_anual: 70730.88
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10207.96, "especifico": 44379.02}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a | A2 | 24 | 1199.52 | 729.14 | 3169.93 | 70730.88"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a B, nivel 24 (a extingir)"
+  importe_anual: 68055.2
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10207.96, "especifico": 41703.34}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a B (a extingir) | A2 | 24 | 1199.52 | 729.14 | 2978.81 | 68055.20"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a A, nivel 24 (a extingir)"
+  importe_anual: 66441.0
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 10207.96, "especifico": 40089.14}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a A (a extingir) | A2 | 24 | 1199.52 | 729.14 | 2863.51 | 66441.00"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Inspector/a base, nivel 23 (a extingir)"
+  importe_anual: 59671.16
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 9568.72, "especifico": 33958.54}
+  nota: "Subgrupo A2. Bruto anual sin trienios, 14 pagas. Categoría a extingir."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Inspector/a base (a extingir) | A2 | 23 | 1199.52 | 683.48 | 2425.61 | 59671.16"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a C (a extingir), nivel 22"
+  importe_anual: 67182.66
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8928.22, "especifico": 45890.04}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a C (a extingir) | C1 | 22 | 900.63 | 637.73 | 3277.86 | 67182.66"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a B, nivel 22"
+  importe_anual: 65268.02
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8928.22, "especifico": 43975.4}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a B | C1 | 22 | 900.63 | 637.73 | 3141.10 | 65268.02"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a A, nivel 22"
+  importe_anual: 64734.76
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8928.22, "especifico": 43442.14}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a A | C1 | 22 | 900.63 | 637.73 | 3103.01 | 64734.76"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a B, nivel 21"
+  importe_anual: 63829.66
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8289.54, "especifico": 43175.72}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a B | C1 | 21 | 900.63 | 592.11 | 3083.98 | 63829.66"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a B (a extingir), nivel 21"
+  importe_anual: 65268.44
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8289.54, "especifico": 44614.5}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a B (a extingir) | C1 | 21 | 900.63 | 592.11 | 3186.75 | 65268.44"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a A, nivel 21"
+  importe_anual: 63563.52
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 8289.54, "especifico": 42909.58}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a A | C1 | 21 | 900.63 | 592.11 | 3064.97 | 63563.52"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a, nivel 20"
+  importe_anual: 61494.6
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7700.14, "especifico": 41430.06}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a | C1 | 20 | 900.63 | 550.01 | 2959.29 | 61494.60"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a 1 (a extingir), nivel 20"
+  importe_anual: 61494.6
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7700.14, "especifico": 41430.06}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a 1 (a extingir) | C1 | 20 | 900.63 | 550.01 | 2959.29 | 61494.60"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sotsinspector/a base (a extingir), nivel 20"
+  importe_anual: 53432.98
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7700.14, "especifico": 33368.44}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sotsinspector/a base (a extingir) | C1 | 20 | 900.63 | 550.01 | 2383.46 | 53432.98"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a D, nivel 20"
+  importe_anual: 61494.6
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7700.14, "especifico": 41430.06}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a D | C1 | 20 | 900.63 | 550.01 | 2959.29 | 61494.60"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a C, nivel 18"
+  importe_anual: 59278.68
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 40000.24}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a C | C1 | 18 | 900.63 | 493.86 | 2857.16 | 59278.68"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a B, nivel 18"
+  importe_anual: 56584.94
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 37306.5}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a B | C1 | 18 | 900.63 | 493.86 | 2664.75 | 56584.94"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a A, nivel 18"
+  importe_anual: 53425.0
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 34146.56}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a A | C1 | 18 | 900.63 | 493.86 | 2439.04 | 53425.00"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a 4, nivel 18"
+  importe_anual: 60130.02
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 40851.58}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a 4 | C1 | 18 | 900.63 | 493.86 | 2917.97 | 60130.02"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a 3, nivel 18"
+  importe_anual: 58425.1
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 39146.66}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a 3 | C1 | 18 | 900.63 | 493.86 | 2796.19 | 58425.10"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a 2, nivel 18"
+  importe_anual: 55730.66
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 36452.22}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a 2 | C1 | 18 | 900.63 | 493.86 | 2603.73 | 55730.66"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Sergent/a 1, nivel 18"
+  importe_anual: 52571.98
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6914.04, "especifico": 33293.54}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Sergent/a 1 | C1 | 18 | 900.63 | 493.86 | 2378.11 | 52571.98"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Caporal/a 4, nivel 16"
+  importe_anual: 53257.42
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6128.22, "especifico": 34764.8}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Caporal/a 4 | C1 | 16 | 900.63 | 437.73 | 2483.20 | 53257.42"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Caporal/a 3, nivel 16"
+  importe_anual: 51490.76
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6128.22, "especifico": 32998.14}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Caporal/a 3 | C1 | 16 | 900.63 | 437.73 | 2357.01 | 51490.76"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Caporal/a 2, nivel 16"
+  importe_anual: 49651.3
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6128.22, "especifico": 31158.68}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Caporal/a 2 | C1 | 16 | 900.63 | 437.73 | 2225.62 | 49651.30"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Caporal/a 1, nivel 16"
+  importe_anual: 47884.92
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6128.22, "especifico": 29392.3}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Caporal/a 1 | C1 | 16 | 900.63 | 437.73 | 2099.45 | 47884.92"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Mosso/a 4, nivel 14"
+  importe_anual: 47951.42
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 5341.98, "especifico": 30245.04}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Mosso/a 4 | C1 | 14 | 900.63 | 381.57 | 2160.36 | 47951.42"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Mosso/a 3, nivel 14"
+  importe_anual: 46184.9
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 5341.98, "especifico": 28478.52}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Mosso/a 3 | C1 | 14 | 900.63 | 381.57 | 2034.18 | 46184.90"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Mosso/a 2, nivel 14"
+  importe_anual: 44344.6
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 5341.98, "especifico": 26638.22}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Mosso/a 2 | C1 | 14 | 900.63 | 381.57 | 1902.73 | 44344.60"
+- grupo: "Policía"
+  cuerpo: "Mossos d'Esquadra"
+  cargo: "Mosso/a 1, nivel 14"
+  importe_anual: 42580.32
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 5341.98, "especifico": 24873.94}
+  nota: "Subgrupo C1. Bruto anual sin trienios, 14 pagas."
+  fuente: "gencat_mossos"
+  url: "https://analisi.transparenciacatalunya.cat/resource/8avk-cyhk.json?any=2026&$limit=200"
+  comprobado: "Mosso/a 1 | C1 | 14 | 900.63 | 381.57 | 1776.71 | 42580.32"
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Guardia Civil"
+  importe_anual: 25524.68
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6520.5, "especifico": 6639.78}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 17) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Guardia Civil. 17 || Guardia Civil 6.639,78 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 17 465,75 6.520,50 || ley_29_2014.html: Cabo Mayor a Guardia Civil: Grupo C (Subgrupo C1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Cabo"
+  importe_anual: 27254.94
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7307.16, "especifico": 7583.38}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 19) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Cabo. 19 || Cabo 7.583,38 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 19 521,94 7.307,16 || ley_29_2014.html: Cabo Mayor a Guardia Civil: Grupo C (Subgrupo C1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Cabo Primero"
+  importe_anual: 28104.88
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7307.16, "especifico": 8433.32}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 19) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Cabo Primero. 19 || Cabo Primero 8.433,32 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 19 521,94 7.307,16 || ley_29_2014.html: Cabo Mayor a Guardia Civil: Grupo C (Subgrupo C1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Cabo Mayor"
+  importe_anual: 29348.36
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7700.14, "especifico": 9283.82}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 20) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Cabo Mayor. 20 || Cabo Mayor 9.283,82 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 20 550,01 7.700,14 || ley_29_2014.html: Cabo Mayor a Guardia Civil: Grupo C (Subgrupo C1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Sargento"
+  importe_anual: 30015.94
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 7700.14, "especifico": 6171.9}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 20) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Sargento. 20 || Sargento 6.171,90 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 20 550,01 7.700,14 || ley_29_2014.html: Suboficial Mayor a Sargento: Grupo A (Subgrupo A2)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Sargento Primero"
+  importe_anual: 30771.66
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 7700.14, "especifico": 6927.62}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 20) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Sargento Primero. 20 || Sargento Primero 6.927,62 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 20 550,01 7.700,14 || ley_29_2014.html: Suboficial Mayor a Sargento: Grupo A (Subgrupo A2)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Brigada"
+  importe_anual: 32028.16
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 8928.22, "especifico": 6956.04}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 22) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Brigada. 22 || Brigada 6.956,04 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 22 637,73 8.928,22 || ley_29_2014.html: Suboficial Mayor a Sargento: Grupo A (Subgrupo A2)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Subteniente"
+  importe_anual: 34975.16
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 8928.22, "especifico": 9903.04}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 22) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Subteniente. 22 || Subteniente 9.903,04 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 22 637,73 8.928,22 || ley_29_2014.html: Suboficial Mayor a Sargento: Grupo A (Subgrupo A2)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Suboficial Mayor"
+  importe_anual: 36445.16
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 9568.72, "especifico": 10732.54}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 23) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Suboficial Mayor. 23 || Suboficial Mayor 10.732,54 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 23 683,48 9.568,72 || ley_29_2014.html: Suboficial Mayor a Sargento: Grupo A (Subgrupo A2)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Alférez"
+  importe_anual: 33908.92
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 9568.72, "especifico": 8196.3}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 23) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Alférez. 23 || Alférez 8.196,30 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 23 683,48 9.568,72 || ley_29_2014.html: al empleo de Alférez se aplicará la equivalencia al grupo de clasificación A2"
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Teniente"
+  importe_anual: 37630.68
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 10207.96, "especifico": 9063.74}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 24) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Teniente. 24 || Teniente 9.063,74 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 24 729,14 10.207,96 || ley_29_2014.html: Teniente General de la Guardia civil a Teniente: Grupo A (Subgrupo A1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Capitán"
+  importe_anual: 40087.82
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 10848.04, "especifico": 10880.8}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 25) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Capitán. 25 || Capitán 10.880,80 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 25 774,86 10.848,04 || ley_29_2014.html: Teniente General de la Guardia civil a Teniente: Grupo A (Subgrupo A1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Comandante"
+  importe_anual: 44280.4
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 11984.84}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 27) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Comandante. 27 || Comandante 11.984,84 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 27 995,47 13.936,58 || ley_29_2014.html: Teniente General de la Guardia civil a Teniente: Grupo A (Subgrupo A1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Teniente Coronel"
+  importe_anual: 44588.82
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 14577.08, "especifico": 11652.76}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 28) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Teniente Coronel. 28 || Teniente Coronel 11.652,76 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 28 1.041,22 14.577,08 || ley_29_2014.html: Teniente General de la Guardia civil a Teniente: Grupo A (Subgrupo A1)."
+- grupo: "Policía"
+  cuerpo: "Guardia Civil"
+  cargo: "Coronel"
+  importe_anual: 45221.76
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 15216.46, "especifico": 11646.32}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 29) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Coronel. 29 || Coronel 11.646,32 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 29 1.086,89 15.216,46 || ley_29_2014.html: Teniente General de la Guardia civil a Teniente: Grupo A (Subgrupo A1)."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Policía"
+  importe_anual: 25524.68
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 6520.5, "especifico": 6639.78}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 17) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Policía. 17 || Policía 6.639,78 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 17 465,75 6.520,50 || lo_9_2015.html: c) La Escala Básica se clasifica en el Grupo C, subgrupo C1."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Oficial de Policía"
+  importe_anual: 28104.88
+  ano: 2026
+  componentes: {"base": 12364.4, "destino": 7307.16, "especifico": 8433.32}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo C1, nivel 19) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Oficial de Policía. 19 || Oficial de Policía 8.433,32 || retribuciones_funcionario_2026.pdf: 524,46 12.364,40 452,42 || retribuciones_funcionario_2026.pdf: 19 521,94 7.307,16 || lo_9_2015.html: c) La Escala Básica se clasifica en el Grupo C, subgrupo C1."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Subinspector"
+  importe_anual: 31450.24
+  ano: 2026
+  componentes: {"base": 16143.9, "destino": 8289.54, "especifico": 7016.8}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A2, nivel 21) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Subinspector. 21 || Subinspector 7.016,80 || retribuciones_funcionario_2026.pdf: 706,60 16.143,90 585,96 || retribuciones_funcionario_2026.pdf: 21 592,11 8.289,54 || lo_9_2015.html: b) La Escala de Subinspección se clasifica en el Grupo A, subgrupo A2."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Inspector"
+  importe_anual: 37630.68
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 10207.96, "especifico": 9063.74}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 24) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Inspector. 24 || Inspector 9.063,74 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 24 729,14 10.207,96 || lo_9_2015.html: a) Las Escalas Superior y Ejecutiva se clasifican ambas en el Grupo A, subgrupo A1."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Inspector Jefe"
+  importe_anual: 40087.82
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 10848.04, "especifico": 10880.8}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 25) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Inspector Jefe. 25 || Inspector Jefe 10.880,80 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 25 774,86 10.848,04 || lo_9_2015.html: a) Las Escalas Superior y Ejecutiva se clasifican ambas en el Grupo A, subgrupo A1."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Comisario"
+  importe_anual: 45188.3
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 12892.74}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 27) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Comisario. 27 || Comisario 12.892,74 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 27 995,47 13.936,58 || lo_9_2015.html: a) Las Escalas Superior y Ejecutiva se clasifican ambas en el Grupo A, subgrupo A1."
+- grupo: "Policía"
+  cuerpo: "Policía Nacional"
+  cargo: "Comisario Principal"
+  importe_anual: 46823.92
+  ano: 2026
+  componentes: {"base": 18358.98, "destino": 13936.58, "especifico": 14528.36}
+  nota: "Suelo calculado, no el sueldo real: sueldo base y destino de 2026 (subgrupo A1, nivel 27) más el componente general del específico de 2005 sin actualizar; sin complemento singular, productividad ni trienios."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/eli/es/rd/2005/07/29/950/con"
+  comprobado: "Comisario Principal. 27 || Comisario Principal 14.528,36 || retribuciones_funcionario_2026.pdf: TOTAL ANUAL 18.358,98 706,60 || retribuciones_funcionario_2026.pdf: 27 995,47 13.936,58 || lo_9_2015.html: a) Las Escalas Superior y Ejecutiva se clasifican ambas en el Grupo A, subgrupo A1."
+- grupo: "Gobierno"
+  cuerpo: "Gobierno de España"
+  cargo: "Presidente del Gobierno"
+  importe_anual: 96921.84
+  ano: 2026
+  nota: "Doce mensualidades, sin pagas extraordinarias (artículo 21.Uno de la Ley 31/2022, cuyas cuantías actualiza el documento de 2026)."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Presidente del Gobierno. 96.921,84 || ley_31_2022.html: referidas a doce mensualidades, sin derecho a pagas extraordinarias"
+- grupo: "Gobierno"
+  cuerpo: "Gobierno de España"
+  cargo: "Vicepresidente"
+  importe_anual: 91097.04
+  ano: 2026
+  nota: "Doce mensualidades, sin pagas extraordinarias (artículo 21.Uno de la Ley 31/2022, cuyas cuantías actualiza el documento de 2026)."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Vicepresidente del Gobierno. 91.097,04 || ley_31_2022.html: referidas a doce mensualidades, sin derecho a pagas extraordinarias"
+- grupo: "Gobierno"
+  cuerpo: "Gobierno de España"
+  cargo: "Ministro"
+  importe_anual: 85513.32
+  ano: 2026
+  nota: "Doce mensualidades, sin pagas extraordinarias (artículo 21.Uno de la Ley 31/2022, cuyas cuantías actualiza el documento de 2026)."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Ministro del Gobierno. 85.513,32 || ley_31_2022.html: referidas a doce mensualidades, sin derecho a pagas extraordinarias"
+- grupo: "Gobierno"
+  cuerpo: "Gobierno de España"
+  cargo: "Secretario de Estado"
+  importe_anual: 89917.42
+  ano: 2026
+  componentes: {"base": 17890.06, "destino": 30814.42, "especifico": 41212.94}
+  nota: "Sueldo y destino de doce mensualidades más dos pagas extra que llevan el destino mensual y 820,37 de sueldo (artículo 21.Dos de la Ley 31/2022, cuyas cuantías actualiza el documento de 2026), más el específico anual. La suma es nuestra."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Sueldo. 16.249,32 16.329,12 16.407,72 || Complemento de 26.412,36 21.364,56 17.279,76 || Complemento 41.212,94 36.668,94 29.894,94 || Sueldo. 820,37 879,83 939,94 || ley_31_2022.html: cuantías de sueldo y complemento de destino, referidas a doce mensualidades || ley_31_2022.html: incluirán, cada una de ellas, además de la cuantía del complemento de destino mensual"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Andalucía"
+  cargo: "Presidente/a"
+  importe_anual: 89275.32
+  ano: 2024
+  ccaa: "01"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ANDALUCÍA PRESIDENTE/A 1 89275.32"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Andalucía"
+  cargo: "Consejero/a"
+  importe_anual: 90303.15
+  ano: 2024
+  ccaa: "01"
+  nota: "Total percibido en 2024 por persona; 15 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ANDALUCÍA CONSEJERO/A 15 90303.15"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Aragón"
+  cargo: "Presidente/a"
+  importe_anual: 96013.32
+  ano: 2024
+  ccaa: "02"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ARAGÓN PRESIDENTE/A 1 96013.32"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Aragón"
+  cargo: "Vicepresidente/a"
+  importe_anual: 81446.28
+  ano: 2024
+  ccaa: "02"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ARAGÓN VICEPRESIDENTE/A 1 81446.28"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Aragón"
+  cargo: "Consejero/a"
+  importe_anual: 76606.44
+  ano: 2024
+  ccaa: "02"
+  nota: "Total percibido en 2024 por persona; 9 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ARAGÓN CONSEJERO/A 9 76606.44"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Principado de Asturias"
+  cargo: "Presidente/a"
+  importe_anual: 72978.98
+  ano: 2024
+  ccaa: "03"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ASTURIAS, PRINCIPADO DE PRESIDENTE/A 1 72978.98"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Principado de Asturias"
+  cargo: "Vicepresidente/a"
+  importe_anual: 72978.98
+  ano: 2024
+  ccaa: "03"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ASTURIAS, PRINCIPADO DE VICEPRESIDENTE/A 1 72978.98"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Principado de Asturias"
+  cargo: "Consejero/a"
+  importe_anual: 72978.98
+  ano: 2024
+  ccaa: "03"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "ASTURIAS, PRINCIPADO DE CONSEJERO/A 10 72978.98"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Illes Balears"
+  cargo: "Presidente/a"
+  importe_anual: 78803.06
+  ano: 2024
+  ccaa: "04"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "BALEARS, ILLES PRESIDENTE/A 1 78803.06"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Illes Balears"
+  cargo: "Consejero/a"
+  importe_anual: 69548.36
+  ano: 2024
+  ccaa: "04"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "BALEARS, ILLES CONSEJERO/A 10 69548.36"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Canarias"
+  cargo: "Presidente/a"
+  importe_anual: 76823.81
+  ano: 2024
+  ccaa: "05"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CANARIAS PRESIDENTE/A 1 76823.81"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Canarias"
+  cargo: "Vicepresidente/a"
+  importe_anual: 73365.85
+  ano: 2024
+  ccaa: "05"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CANARIAS VICEPRESIDENTE/A 1 73365.850000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Canarias"
+  cargo: "Consejero/a"
+  importe_anual: 70994.8
+  ano: 2024
+  ccaa: "05"
+  nota: "Total percibido en 2024 por persona; 12 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CANARIAS CONSEJERO/A 12 70994.8"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Cantabria"
+  cargo: "Presidente/a"
+  importe_anual: 71484.75
+  ano: 2024
+  ccaa: "06"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CANTABRIA PRESIDENTE/A 1 71484.75"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Cantabria"
+  cargo: "Consejero/a"
+  importe_anual: 68230.96
+  ano: 2024
+  ccaa: "06"
+  nota: "Total percibido en 2024 por persona; 9 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CANTABRIA CONSEJERO/A 9 68230.960000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Castilla y León"
+  cargo: "Presidente/a"
+  importe_anual: 79027.8
+  ano: 2024
+  ccaa: "07"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CASTILLA Y LEÓN PRESIDENTE/A 1 79027.8"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Castilla y León"
+  cargo: "Consejero/a"
+  importe_anual: 82356.1
+  ano: 2024
+  ccaa: "07"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CASTILLA Y LEÓN CONSEJERO/A 10 82356.100000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Castilla-La Mancha"
+  cargo: "Presidente/a"
+  importe_anual: 91270.34
+  ano: 2024
+  ccaa: "08"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CASTILLA-LA MANCHA PRESIDENTE/A 1 91270.34"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Castilla-La Mancha"
+  cargo: "Vicepresidente/a"
+  importe_anual: 86706.62
+  ano: 2024
+  ccaa: "08"
+  nota: "Total percibido en 2024 por persona; 2 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CASTILLA-LA MANCHA VICEPRESIDENTE/A 2 86706.62"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Castilla-La Mancha"
+  cargo: "Consejero/a"
+  importe_anual: 82143.04
+  ano: 2024
+  ccaa: "08"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CASTILLA-LA MANCHA CONSEJERO/A 10 82143.039999999994"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Cataluña"
+  cargo: "Presidente/a"
+  importe_anual: 140256.96
+  ano: 2024
+  ccaa: "09"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CATALUÑA PRESIDENTE/A 1 140256.95999999999"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Cataluña"
+  cargo: "Consejero/a"
+  importe_anual: 124391.88
+  ano: 2024
+  ccaa: "09"
+  nota: "Total percibido en 2024 por persona; 16 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CATALUÑA CONSEJERO/A 16 124391.88"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Ceuta"
+  cargo: "Presidente/a"
+  importe_anual: 89294.1
+  ano: 2024
+  ccaa: "18"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CIUDAD DE CEUTA PRESIDENTE/A 1 89294.1"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Ceuta"
+  cargo: "Consejero/a"
+  importe_anual: 81893.28
+  ano: 2024
+  ccaa: "18"
+  nota: "Total percibido en 2024 por persona; 6 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CIUDAD DE CEUTA CONSEJERO/A 6 81893.279999999999"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Melilla"
+  cargo: "Vicepresidente/a"
+  importe_anual: 70128.1
+  ano: 2024
+  ccaa: "19"
+  nota: "Total percibido en 2024 por persona; 2 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CIUDAD DE MELILLA VICEPRESIDENTE/A 2 70128.100000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Melilla"
+  cargo: "Consejero/a"
+  importe_anual: 70128.1
+  ano: 2024
+  ccaa: "19"
+  nota: "Total percibido en 2024 por persona; 9 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "CIUDAD DE MELILLA CONSEJERO/A 9 70128.100000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Extremadura"
+  cargo: "Presidente/a"
+  importe_anual: 89621.56
+  ano: 2024
+  ccaa: "11"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "EXTREMADURA PRESIDENTE/A 1 89621.56"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Extremadura"
+  cargo: "Consejero/a"
+  importe_anual: 78108.38
+  ano: 2024
+  ccaa: "11"
+  nota: "Total percibido en 2024 por persona; 12 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "EXTREMADURA CONSEJERO/A 12 78108.38"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Galicia"
+  cargo: "Presidente/a"
+  importe_anual: 85324.8
+  ano: 2024
+  ccaa: "12"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "GALICIA PRESIDENTE/A 1 85324.800000000003"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Galicia"
+  cargo: "Consejero/a"
+  importe_anual: 74468.64
+  ano: 2024
+  ccaa: "12"
+  nota: "Total percibido en 2024 por persona; 12 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "GALICIA CONSEJERO/A 12 74468.639999999999"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunidad de Madrid"
+  cargo: "Presidente/a"
+  importe_anual: 103090.32
+  ano: 2024
+  ccaa: "13"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "MADRID, COMUNIDAD DE PRESIDENTE/A 1 103090.32"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunidad de Madrid"
+  cargo: "Consejero/a"
+  importe_anual: 103080.48
+  ano: 2024
+  ccaa: "13"
+  nota: "Total percibido en 2024 por persona; 9 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "MADRID, COMUNIDAD DE CONSEJERO/A 9 103080.48"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Región de Murcia"
+  cargo: "Presidente/a"
+  importe_anual: 79499.44
+  ano: 2024
+  ccaa: "14"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "MURCIA, REGIÓN DE PRESIDENTE/A 1 79499.44"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Región de Murcia"
+  cargo: "Consejero/a"
+  importe_anual: 79499.44
+  ano: 2024
+  ccaa: "14"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "MURCIA, REGIÓN DE CONSEJERO/A 10 79499.44"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunidad Foral de Navarra"
+  cargo: "Presidente/a"
+  importe_anual: 82975.06
+  ano: 2024
+  ccaa: "15"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "NAVARRA, COMUNIDAD FORAL DE PRESIDENTE/A 1 82975.06"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunidad Foral de Navarra"
+  cargo: "Vicepresidente/a"
+  importe_anual: 77218.96
+  ano: 2024
+  ccaa: "15"
+  nota: "Total percibido en 2024 por persona; 3 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "NAVARRA, COMUNIDAD FORAL DE VICEPRESIDENTE/A 3 77218.960000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunidad Foral de Navarra"
+  cargo: "Consejero/a"
+  importe_anual: 77218.96
+  ano: 2024
+  ccaa: "15"
+  nota: "Total percibido en 2024 por persona; 10 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "NAVARRA, COMUNIDAD FORAL DE CONSEJERO/A 10 77218.960000000006"
+- grupo: "Cargos autonómicos"
+  cuerpo: "La Rioja"
+  cargo: "Presidente/a"
+  importe_anual: 85235.22
+  ano: 2024
+  ccaa: "17"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "RIOJA, LA PRESIDENTE/A 1 85235.22"
+- grupo: "Cargos autonómicos"
+  cuerpo: "La Rioja"
+  cargo: "Consejero/a"
+  importe_anual: 78416.38
+  ano: 2024
+  ccaa: "17"
+  nota: "Total percibido en 2024 por persona; 7 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "RIOJA, LA CONSEJERO/A 7 78416.38"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunitat Valenciana"
+  cargo: "Presidente/a"
+  importe_anual: 80173.92
+  ano: 2024
+  ccaa: "10"
+  nota: "Total percibido en 2024 por persona."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "VALENCIANA, COMUNITAT PRESIDENTE/A 1 80173.919999999998"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunitat Valenciana"
+  cargo: "Vicepresidente/a"
+  importe_anual: 68297.4
+  ano: 2024
+  ccaa: "10"
+  nota: "Total percibido en 2024 por persona; 2 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "VALENCIANA, COMUNITAT VICEPRESIDENTE/A 2 68297.399999999994"
+- grupo: "Cargos autonómicos"
+  cuerpo: "Comunitat Valenciana"
+  cargo: "Consejero/a"
+  importe_anual: 68297.4
+  ano: 2024
+  ccaa: "10"
+  nota: "Total percibido en 2024 por persona; 8 personas."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/presidentes_consejeros_ccaa.xlsx"
+  comprobado: "VALENCIANA, COMUNITAT CONSEJERO /A 8 68297.399999999994"
+- grupo: "Justicia"
+  cuerpo: "Carreras judicial y fiscal"
+  cargo: "Presidente de la Audiencia Nacional"
+  importe_anual: 29940.96
+  ano: 2026
+  nota: "Solo sueldo base (artículo 28.Uno.1): falta el complemento de destino y el específico, que dependen del puesto."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Presidente de la Audiencia Nacional (no magistrado del Tribunal Supremo). 29.940,96"
+- grupo: "Justicia"
+  cuerpo: "Carreras judicial y fiscal"
+  cargo: "Presidente de Sala de la Audiencia Nacional"
+  importe_anual: 28364.64
+  ano: 2026
+  nota: "Solo sueldo base (artículo 28.Uno.1): falta el complemento de destino y el específico, que dependen del puesto."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Presidente de la Sala de la Audiencia Nacional (no magistrado del Tribunal 28.364,64"
+- grupo: "Justicia"
+  cuerpo: "Carreras judicial y fiscal"
+  cargo: "Presidente de Tribunal Superior de Justicia / Fiscal Superior de la comunidad"
+  importe_anual: 28904.76
+  ano: 2026
+  nota: "Solo sueldo base (artículo 28.Uno.1): falta el complemento de destino y el específico, que dependen del puesto."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Presidente del Tribunal Superior de Justicia. 28.904,76 || Fiscal Superior de la Comunidad Autónoma. 28.904,76"
+- grupo: "Justicia"
+  cuerpo: "Carreras judicial y fiscal"
+  cargo: "Magistrado / Fiscal"
+  importe_anual: 25694.04
+  ano: 2026
+  nota: "Solo sueldo base (artículo 28.Uno.1): falta el complemento de destino y el específico, que dependen del puesto."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Magistrado. 25.694,04 || Fiscal. 25.694,04"
+- grupo: "Justicia"
+  cuerpo: "Carreras judicial y fiscal"
+  cargo: "Juez / Abogado Fiscal"
+  importe_anual: 22481.64
+  ano: 2026
+  nota: "Solo sueldo base (artículo 28.Uno.1): falta el complemento de destino y el específico, que dependen del puesto."
+  fuente: "hacienda_sepg"
+  url: "https://www.sepg.pap.hacienda.gob.es/sitios/sepg/es-ES/CostesPersonal/EstadisticasInformes/Documents/A%c3%91O%202026/Cuant%c3%adas%20retributivas%20a%c3%b1o%202026.%20Real%20Decreto-ley%2014%202025%2c%20de%202%20de%20diciembre.pdf"
+  comprobado: "Juez. 22.481,64 || Abogado Fiscal. 22.481,64"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, total"
+  importe_anual: 49557.0
+  ano: 2024
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales. Sin País Vasco ni Navarra."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "TOTAL 49.557 43.327 36.369 21.449 30.805 36.867 23.349 24.917 36.699 126.560"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A2, total"
+  importe_anual: 36369.0
+  ano: 2024
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales. Sin País Vasco ni Navarra."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "TOTAL 49.557 43.327 36.369 21.449 30.805 36.867 23.349 24.917 36.699 126.560"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo C1, total"
+  importe_anual: 30805.0
+  ano: 2024
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales. Sin País Vasco ni Navarra."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "TOTAL 49.557 43.327 36.369 21.449 30.805 36.867 23.349 24.917 36.699 126.560"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo C2, total"
+  importe_anual: 23349.0
+  ano: 2024
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales. Sin País Vasco ni Navarra."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "TOTAL 49.557 43.327 36.369 21.449 30.805 36.867 23.349 24.917 36.699 126.560"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Andalucía"
+  importe_anual: 47741.0
+  ano: 2024
+  ccaa: "01"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Andalucía 47.741 7.387"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Aragón"
+  importe_anual: 47180.0
+  ano: 2024
+  ccaa: "02"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Aragón 47.180 2.080"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Principado de Asturias"
+  importe_anual: 48354.0
+  ano: 2024
+  ccaa: "03"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Asturias, Principado de 48.354 1.177"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Illes Balears"
+  importe_anual: 50260.0
+  ano: 2024
+  ccaa: "04"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Balears, Illes 50.260 1.332"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Canarias"
+  importe_anual: 55835.0
+  ano: 2024
+  ccaa: "05"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Canarias 55.835 819"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Cantabria"
+  importe_anual: 53263.0
+  ano: 2024
+  ccaa: "06"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Cantabria 53.263 606"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Castilla y León"
+  importe_anual: 45876.0
+  ano: 2024
+  ccaa: "07"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Castilla y León 45.876 4.111"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Castilla-La Mancha"
+  importe_anual: 48729.0
+  ano: 2024
+  ccaa: "08"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Castilla-La Mancha 48.729 3.086"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Cataluña"
+  importe_anual: 48403.0
+  ano: 2024
+  ccaa: "09"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Cataluña 48.403 7.754"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Comunitat Valenciana"
+  importe_anual: 47290.0
+  ano: 2024
+  ccaa: "10"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Comunitat Valenciana 47.290 3.502"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Extremadura"
+  importe_anual: 40670.0
+  ano: 2024
+  ccaa: "11"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Extremadura 40.670 1.696"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Galicia"
+  importe_anual: 45133.0
+  ano: 2024
+  ccaa: "12"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Galicia 45.133 3.121"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Comunidad de Madrid"
+  importe_anual: 64030.0
+  ano: 2024
+  ccaa: "13"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Madrid, Comunidad de 64.030 4.825"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Región de Murcia"
+  importe_anual: 53672.0
+  ano: 2024
+  ccaa: "14"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Murcia, Región de 53.672 1.054"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, La Rioja"
+  importe_anual: 47531.0
+  ano: 2024
+  ccaa: "17"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Rioja, La 47.531 647"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Ceuta"
+  importe_anual: 60431.0
+  ano: 2024
+  ccaa: "18"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Ceuta 60.431 53"
+- grupo: "Funcionarios"
+  cuerpo: "Funcionariado de las comunidades autónomas (media)"
+  cargo: "Subgrupo A1, Melilla"
+  importe_anual: 68472.0
+  ano: 2024
+  ccaa: "19"
+  nota: "Media de los puestos de administración general; sin productividad, carrera, antigüedad ni complementos personales."
+  fuente: "ispa"
+  url: "https://digital.gob.es/content/dam/portal-mtdfp/funcion-publica/dgfp/ispa/ispa2025/retrib_2024/funcionarios_ccaa.pdf"
+  comprobado: "Melilla 68.472 77"
+- grupo: "Salario medio por sector"
+  cuerpo: "Todos los asalariados (INE)"
+  cargo: "Todos los sectores"
+  importe_anual: 29540.26
+  ano: 2024
+  nota: "Media de todas las secciones de actividad. Salario medio bruto anual."
+  fuente: "ine_salarios"
+  url: "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/28185?nult=1"
+  comprobado: "EAES291 Ambos sexos. Todas las secciones. Dato base. Total Nacional. Salario medio bruto.  2024 29540.26"
+- grupo: "Salario medio por sector"
+  cuerpo: "Todos los asalariados (INE)"
+  cargo: "Administración pública y defensa; seguridad social"
+  importe_anual: 37517.88
+  ano: 2024
+  nota: "Sección O: casi toda pública. Salario medio bruto anual."
+  fuente: "ine_salarios"
+  url: "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/28185?nult=1"
+  comprobado: "EAES277 Ambos sexos. Administración pública y defensa; seguridad social obligatoria. Dato base. Total Nacional. Salario medio bruto.  2024 37517.88"
+- grupo: "Salario medio por sector"
+  cuerpo: "Todos los asalariados (INE)"
+  cargo: "Educación"
+  importe_anual: 32210.11
+  ano: 2024
+  nota: "Sección P: mezcla empleo público y privado. Salario medio bruto anual."
+  fuente: "ine_salarios"
+  url: "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/28185?nult=1"
+  comprobado: "EAES276 Ambos sexos. Educación. Dato base. Total Nacional. Salario medio bruto.  2024 32210.11"
+- grupo: "Salario medio por sector"
+  cuerpo: "Todos los asalariados (INE)"
+  cargo: "Actividades sanitarias y servicios sociales"
+  importe_anual: 32224.93
+  ano: 2024
+  nota: "Sección Q: mezcla empleo público y privado. Salario medio bruto anual."
+  fuente: "ine_salarios"
+  url: "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/28185?nult=1"
+  comprobado: "EAES275 Ambos sexos. Actividades sanitarias y de servicios sociales. Dato base. Total Nacional. Salario medio bruto.  2024 32224.93"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "Más de 500.000 habitantes"
+  importe_anual: 116160.05
+  ano: 2023
+  poblacion_min: 500001
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "Más de 500.000. 116.160,05"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 300.001 a 500.000 habitantes"
+  importe_anual: 104544.03
+  ano: 2023
+  poblacion_min: 300001
+  poblacion_max: 500000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "300.001 a 500.000. 104.544,03"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 150.001 a 300.000 habitantes"
+  importe_anual: 92928.03
+  ano: 2023
+  poblacion_min: 150001
+  poblacion_max: 300000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "150.001 a 300.000. 92.928,03"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 75.001 a 150.000 habitantes"
+  importe_anual: 87120.59
+  ano: 2023
+  poblacion_min: 75001
+  poblacion_max: 150000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "75.001 a 150.000. 87.120,59"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 50.001 a 75.000 habitantes"
+  importe_anual: 75504.62
+  ano: 2023
+  poblacion_min: 50001
+  poblacion_max: 75000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "50.001 a 75.000. 75.504,62"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 20.001 a 50.000 habitantes"
+  importe_anual: 63888.61
+  ano: 2023
+  poblacion_min: 20001
+  poblacion_max: 50000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "20.001 a 50.000. 63.888,61"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 10.001 a 20.000 habitantes"
+  importe_anual: 58080.05
+  ano: 2023
+  poblacion_min: 10001
+  poblacion_max: 20000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "10.001 a 20.000. 58.080,05"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 5.001 a 10.000 habitantes"
+  importe_anual: 52272.61
+  ano: 2023
+  poblacion_min: 5001
+  poblacion_max: 10000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "5.001 a 10.000. 52.272,61"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "De 1.000 a 5.000 habitantes"
+  importe_anual: 46464.02
+  ano: 2023
+  poblacion_min: 1000
+  poblacion_max: 5000
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "1.000 a 5.000. 46.464,02"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "Menos de 1.000 habitantes, dedicación parcial al 75 %"
+  importe_anual: 34848.05
+  ano: 2023
+  poblacion_max: 999
+  dedicacion: "parcial 75 %"
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "Dedicación parcial al 75 %. 34.848,05"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "Menos de 1.000 habitantes, dedicación parcial al 50 %"
+  importe_anual: 25555.04
+  ano: 2023
+  poblacion_max: 999
+  dedicacion: "parcial 50 %"
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "Dedicación parcial al 50 %. 25.555,04"
+- grupo: "Tope local"
+  cuerpo: "Cargos de las corporaciones locales (Ley 31/2022, DA 27)"
+  cargo: "Menos de 1.000 habitantes, dedicación parcial al 25 %"
+  importe_anual: 17424.64
+  ano: 2023
+  poblacion_max: 999
+  dedicacion: "parcial 25 %"
+  nota: "Tope legal de 2023 (Presupuestos de 2023 prorrogados): máximo total por todos los conceptos y asistencias, sin trienios. El de 2026 puede ser un 1,5 % mayor, sin verificar. Texto consolidado, meramente informativo."
+  fuente: "boe_sueldos"
+  url: "https://www.boe.es/buscar/act.php?id=BOE-A-2022-22128"
+  comprobado: "Dedicación parcial al 25 %. 17.424,64"
+- omitida: "País Vasco: presidente y consejeros autonómicos"
+  motivo: "ISPA 2025: «País Vasco no ha remitido datos»."
+- omitida: "Funcionariado de País Vasco y Navarra (media por subgrupo)"
+  motivo: "ISPA: el País Vasco no remitió datos y Navarra no se incluye por sus grupos distintos."
+- omitida: "Presidente de la Ciudad de Melilla"
+  motivo: "El fichero ISPA solo trae vicepresidentes y consejeros de Melilla."
+- omitida: "Guardia Civil y Policía Nacional reales (con específico actualizado y singular)"
+  motivo: "No hay tabla publicada; solo se calcula el suelo."
+- omitida: "Mossos d'Esquadra: acuerdo de febrero de 2026 (unos 4.000 euros)"
+  motivo: "No consta que las filas del dataset (actualizado el 17-02-2026) lo recojan."

@@ -433,7 +433,7 @@ def check_world(r: Report, w) -> dict | None:
     }
 
 
-def check_sources(r: Report, doc) -> set | None:
+def check_sources(r: Report, doc, registry: bool = False) -> set | None:
     if not isinstance(doc, list):
         r.fail("sources.json: expected a list")
         return None
@@ -452,6 +452,11 @@ def check_sources(r: Report, doc) -> set | None:
             r.fail(f"{what}: {len(bad)} file entries lack file/url/retrieved/sha256/bytes")
         if not s["files"]:
             r.warn(f"{what}: no files cited (not fetched yet?)")
+    from .sources import BY_ID  # (only with registry=True, i.e. the real web/data) a registered source missing from the catalog means it was overwritten or not rebuilt
+
+    missing = sorted(set(BY_ID) - ids) if registry else []
+    if missing:
+        r.fail(f"sources.json: registered sources missing from the catalog {missing} (run: uv run python -m pipeline build catalog)")
     if r.count("FAIL") == fails_before:
         r.ok(f"sources.json: {len(doc)} sources, {sum(len(s['files']) for s in doc if isinstance(s, dict))} files")
     return ids
@@ -1123,7 +1128,10 @@ def check_simple(r: Report, web_dir: Path) -> None:
     cols = (doc.get("munis") or {}).get("cols") or []
     rows = (doc.get("munis") or {}).get("rows") or []
     keys = [i.get("key") for i in doc.get("indicators", [])]
-    (r.ok if cols[5:] == keys and len(keys) == 14 else r.fail)("simple.json: indicator order matches the municipal columns")
+    (r.ok if cols[5:] == keys and len(keys) == 15 else r.fail)("simple.json: indicator order matches the municipal columns")
+    ded = (doc.get("munis") or {}).get("mayor_ded")
+    ok = isinstance(ded, str) and len(ded) == len(rows) and set(ded) <= set("eps-")
+    (r.ok if ok else r.fail)("simple.json: munis.mayor_ded has one of e/p/s/- per municipal row")
     miss = [k for k in keys if k not in ((doc.get("nation") or {}))
             or any(k not in (p.get("values") or {}) for p in doc.get("provinces", []))]
     (r.ok if not miss else r.fail)("simple.json: every indicator is in provinces and nation" + (f" (missing {miss})" if miss else ""))
@@ -1150,6 +1158,55 @@ def check_simple(r: Report, web_dir: Path) -> None:
     (r.ok if not names else r.fail)("simple.json: no name ends with an article" + (f" (e.g. {names[:3]})" if names else ""))
 
     _check_simple_points(r, web_dir, doc)
+
+
+def check_sueldos(r: Report, web_dir: Path, source_ids: set | None = None) -> None:
+    """sueldos.json (public-sector pay), only when the file exists: size, every row has a source and the literal text it was
+    read from, amounts in a sane range, the legal cap table, and the mayors' indicator of simple.json (coverage and maximum)."""
+    path = web_dir / "sueldos.json"
+    if not path.exists():
+        return
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        r.fail(f"sueldos.json: invalid JSON ({exc})")
+        return
+    size = path.stat().st_size
+    (r.ok if size < 60_000 else r.fail)(f"sueldos.json: {size / 1e3:.0f} kB (limit 60 kB)")
+    if not need_keys(r, "sueldos.json", doc, ["meta", "grupos", "notas", "documentos", "alcaldes", "omitidas"]):
+        return
+    rows = [f for g in doc["grupos"] for f in g.get("filas", [])]
+    known = {s.get("id") for s in doc["meta"].get("sources", [])}
+    bad = [f.get("cargo") for f in rows if not f.get("fuente") or not str(f.get("comprobado") or "").strip()]
+    (r.ok if rows and not bad else r.fail)(f"sueldos.json: {len(rows)} rows, every one with fuente and comprobado" + (f" (missing: {bad[:3]})" if bad else ""))
+    unknown = sorted({f["fuente"] for f in rows if f.get("fuente") and f["fuente"] not in (known if source_ids is None else source_ids)})
+    (r.ok if not unknown else r.fail)("sueldos.json: every fuente is a source of sources.json" + (f" (unknown {unknown})" if unknown else ""))
+    out = [f.get("cargo") for f in rows if not is_num(f.get("importe")) or not 5_000 <= f["importe"] <= 200_000]
+    (r.ok if not out else r.fail)("sueldos.json: every amount is between 5,000 and 200,000 EUR a year" + (f" (outside: {out[:3]})" if out else ""))
+    links = [f.get("cargo") for f in rows if not (is_int(f.get("doc")) and 0 <= f["doc"] < len(doc["documentos"]))
+             or not (f.get("nota") is None or (is_int(f["nota"]) and 0 <= f["nota"] < len(doc["notas"])))]
+    (r.ok if not links else r.fail)("sueldos.json: every row points to a document and a note that exist" + (f" (bad: {links[:3]})" if links else ""))
+    alc = doc["alcaldes"]
+    topes = alc.get("tope_por_tramo") or []
+    ranked = [t["tope"] for t in topes if t.get("desde")]
+    ok = len(topes) == 12 and ranked == sorted(ranked, reverse=True) and all(t.get("ano") == 2023 for t in topes)
+    (r.ok if ok else r.fail)("sueldos.json: alcaldes.tope_por_tramo has the 12 bands of the 2023 cap, decreasing with population")
+    ok = is_int(alc.get("n_con_dato")) and alc["n_con_dato"] >= 6_700 and is_int(alc.get("n_sin_remitir")) and is_num(alc.get("mediana"))
+    (r.ok if ok else r.fail)(f"sueldos.json: alcaldes {alc.get('n_con_dato')} with data, {alc.get('n_sin_remitir')} without, median {alc.get('mediana')}")
+    simple_path = web_dir / "simple.json"
+    if not simple_path.exists():
+        return
+    simple = json.loads(simple_path.read_text(encoding="utf-8"))
+    cols = (simple.get("munis") or {}).get("cols") or []
+    if "mayor_pay" not in cols:
+        r.fail("simple.json: indicator mayor_pay is missing")
+        return
+    i = cols.index("mayor_pay")
+    vals = {row[0]: row[i] for row in simple["munis"]["rows"] if row[i] is not None}
+    (r.ok if len(vals) >= 6_700 else r.fail)(f"simple.json: mayor_pay has a value for {len(vals)} municipalities (at least 6,700)")
+    top = max(vals, key=vals.get) if vals else None
+    ok = top == "28079" and 110_000 <= vals[top] <= 111_500
+    (r.ok if ok else r.fail)(f"simple.json: the highest mayor_pay is Madrid, {vals.get(top)} EUR (about 110,688)")
 
 
 def _check_simple_points(r: Report, web_dir: Path, doc: dict) -> None:
@@ -1258,7 +1315,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     ctx = check_world(r, docs["world.json"]) if docs["world.json"] is not None else None
     source_ids = None
     if docs["sources.json"] is not None:
-        source_ids = check_sources(r, docs["sources.json"])
+        source_ids = check_sources(r, docs["sources.json"], registry=Path(web_dir).resolve() == Path(WEB_DATA).resolve())
     if docs["nation.json"] is not None:
         check_nation(r, docs["nation.json"])
     if docs["cities.json"] is not None:
@@ -1297,6 +1354,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     check_city_scopes(r, web_dir)
     check_lens_series(r, web_dir)
     check_simple(r, web_dir)
+    check_sueldos(r, web_dir, source_ids)
     return r
 
 
