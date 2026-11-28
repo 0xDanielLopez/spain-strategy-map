@@ -37,10 +37,27 @@ function fmtS(v, key) { // compact, for the legend
   if (f === 'pct') return (key === 'growth' && v > 0 ? '+' : '') + NF1.format(v) + ' %'; return NF1.format(v);
 }
 const cache = {};
-// Income can be shown for any year 2015-2024 (series); every other indicator is a single snapshot.
-const yearOn = (key) => key === 'income' && st.yi < LAST;
+// Income, age, over-65, household size and density can be shown for any year 2015-2024 (series); density adds a last stop,
+// the 2026 census (its snapshot). Income comes with simple.json; the other four from simple_series.json, loaded the first time one is active.
+const S2 = { data: null, p: null, keys: ['age_mean', 'elderly', 'household', 'density'] };
+const hasSeries = (key) => key === 'income' || S2.keys.includes(key);
+const seriesReady = (key) => key === 'income' || !!S2.data;
+const snapIdx = (key) => (key === 'density' ? LAST + 1 : LAST); // slider stop that shows the snapshot
+const yearOn = (key) => key === st.key && hasSeries(key) && seriesReady(key) && st.yi < snapIdx(key);
+const CENSUS = 2026;
+const yearLabel = (yi) => (yi > LAST ? CENSUS + ' (Censo)' : String(YEARS[yi]));
+function seriesOf(code, key) { // array per year, or null
+  if (key === 'income') return D.series.munis[code] || null;
+  const m = S2.data && S2.data.munis[code]; return m ? m[S2.data.keys.indexOf(key)] || null : null;
+}
+const seriesNation = (key) => (key === 'income' ? D.series.nation : S2.data ? S2.data.indicators[key].nation : null);
+function loadSeries2() {
+  if (S2.data) return Promise.resolve(S2.data);
+  if (!S2.p) S2.p = fetch(new URL('../data/simple_series.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (S2.data = d)).catch((e) => { S2.p = null; throw e; });
+  return S2.p;
+}
 function val(i, key) {
-  if (yearOn(key)) { const s = D.series.munis[CODES[i]]; const v = s ? s[st.yi] : null; return isNum(v) ? v : null; }
+  if (yearOn(key)) { const s = seriesOf(CODES[i], key); const v = s ? s[st.yi] : null; return isNum(v) ? v : null; }
   return ROWS[i][COL[key]];
 }
 function values(key) {
@@ -65,7 +82,7 @@ function breaks(key) {
   return (cache['b' + key] = [0.2, 0.4, 0.6, 0.8].map((p) => s[Math.floor(p * n)]));
 }
 function nationOf(key) {
-  if (yearOn(key)) { const v = D.series.nation[st.yi]; return { value: isNum(v) ? v : null, q: null }; }
+  if (yearOn(key)) { const v = seriesNation(key)[st.yi]; return { value: isNum(v) ? v : null, q: null }; }
   return D.nation[key] || { value: null, q: null };
 }
 function quantiles(key) {
@@ -102,7 +119,7 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false } };
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false } };
 const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains'];
 const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
@@ -147,10 +164,11 @@ function drawBase() {
   gB.fillText('Canarias', CANARY[0] + 5 / s, CANARY[1] + 4 / s);
 }
 let hover = null;
-function outline(i, w, color) {
-  const s = scale(); gT.lineJoin = 'round';
+function outline(i, w, color, dash) {
+  const s = scale(); gT.lineJoin = 'round'; gT.setLineDash([]);
   gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = '#fff'; gT.stroke(PATHS[i]);
-  gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(PATHS[i]);
+  if (dash) gT.setLineDash([6 / s, 4 / s]);
+  gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(PATHS[i]); gT.setLineDash([]);
   const o = i * 4, sw = (BBOX[o + 2] - BBOX[o]) * s, sh = (BBOX[o + 3] - BBOX[o + 1]) * s;
   if (Math.max(sw, sh) < 14) {
     const c = CENT[CODES[i]]; if (!c) return;
@@ -160,7 +178,8 @@ function outline(i, w, color) {
 }
 function drawTop() {
   gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.clearRect(0, 0, W, H); setT(gT);
-  if (hover != null && hover !== st.sel && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
+  if (st.cmp != null && PATHS[st.cmp] && !HS.on) outline(st.cmp, 2.4, css('--ink', '#16211f'), true);
+  if (hover != null && hover !== st.sel && hover !== st.cmp && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
   drawTrains();
 }
@@ -303,7 +322,7 @@ function trainChip() {
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  T.panel = true; V.on = false; st.sel = null; hover = null; updateLabels(); renderPanel();
+  T.panel = true; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -480,9 +499,11 @@ document.querySelector('.zoom').addEventListener('click', (e) => {
 new ResizeObserver(resize).observe(map);
 
 /* indicator */
-function setIndicator(key) {
-  st.key = key; if (key !== 'income') { st.yi = LAST; stopPlay(); }
-  T.panel = false; V.on = false;
+function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted = the snapshot
+  if (yi == null) { yi = snapIdx(key); stopPlay(); }
+  st.key = key; st.yi = hasSeries(key) ? Math.min(yi, snapIdx(key)) : LAST;
+  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel); }).catch(() => {});
+  if (!keepView) { T.panel = false; V.on = false; } // the late data load must not close Sueldos / trains
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
@@ -491,7 +512,7 @@ function setIndicator(key) {
   if (W) redraw();
   if (!playT) writeHash();
 }
-function mapLabel() { cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + YEARS[st.yi] : ''}. Pulsa un municipio para abrir su ficha.`); }
+function mapLabel() { cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`); }
 function renderBar() {
   const mainBtns = MAIN.map((k) => `<button class="chip${st.key === k ? ' on' : ''}" data-k="${k}">${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
   const other = !MAIN.includes(st.key);
@@ -506,32 +527,97 @@ function renderLegend() {
 function renderNat() {
   const key = st.key, nv = nationOf(key).value;
   const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
-  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + YEARS[st.yi] : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
+  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
 }
-/* year control (income only) */
+/* year control (every indicator with a series) */
 let playT = 0;
-function stopPlay() { clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); } }
+function stopPlay() { const was = playT; clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); }
+  if (was) writeHash(); } // setIndicator skips the hash while playing: write the stop it ended on
 function renderYear() {
-  const on = st.key === 'income'; $('yr').hidden = !on; if (!on) return;
-  $('yrbig').textContent = YEARS[st.yi]; $('yrr').value = String(st.yi);
+  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on; if (!on) return;
+  const top = snapIdx(st.key); $('yrr').max = String(top);
+  $('yrbig').innerHTML = st.yi > LAST ? `${CENSUS}<small>Censo</small>` : esc(YEARS[st.yi]); $('yrr').value = String(st.yi);
 }
-function setYear(yi) { st.yi = yi; setIndicator('income'); }
+function setYear(yi) { setIndicator(st.key, yi); }
 function togglePlay() {
   if (playT) { stopPlay(); return; }
-  if (st.yi >= LAST) st.yi = -1;
+  const top = snapIdx(st.key);
+  if (st.yi >= top) st.yi = -1;
   $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Parar');
-  const step = () => { if (st.yi >= LAST) { stopPlay(); return; } st.yi++; const keep = playT; setIndicator('income'); playT = keep; if (st.yi >= LAST) stopPlay(); };
+  const step = () => { if (st.yi >= top) { stopPlay(); return; } const keep = playT; setIndicator(st.key, st.yi + 1); playT = keep; if (st.yi >= top) stopPlay(); };
   step(); playT = setInterval(step, 1000);
 }
 /* panel */
-function trendHTML(code) {
-  const s = D.series.munis[code], n = D.series.nation; if (!s || s.filter(isNum).length < 2) return '';
-  const w = 300, h = 90, x0 = 8, x1 = w - 8, y0 = 26, y1 = h - 22;
-  const all = s.concat(n).filter(isNum), lo = Math.min(...all), hi = Math.max(...all);
+const CA = 'var(--b)', CB = 'var(--ink)'; // colours of municipality A and B in a comparison
+const CHART_NAME = { income: 'Renta por persona', age_mean: 'Edad media', elderly: 'Mayores de 65', household: 'Personas por hogar', density: 'Densidad' };
+// Yearly chart of the active indicator (income when it has no series): one municipality against Spain, or two municipalities and Spain.
+function trendHTML(codes) {
+  const key = hasSeries(st.key) && seriesReady(st.key) ? st.key : 'income', n = seriesNation(key);
+  const L = codes.map((c) => seriesOf(c, key)).map((a) => (a && a.filter(isNum).length >= 2 ? a : null));
+  if (!n || L.some((a) => !a)) return '';
+  const two = L.length === 2, col = two ? [CA, CB] : ['var(--accent)'];
+  const w = 300, h = 90, x0 = 8, y0 = 26, y1 = h - 22, lab = (v) => fmt(v, key), lastV = (a) => a[a.length - 1 - [...a].reverse().findIndex(isNum)];
+  const x1 = w - (L.length === 2 ? Math.ceil(Math.max(...L.map((a) => lab(lastV(a)).length)) * 6.2) + 16 : 8); // two lines: the end labels sit to the right of the lines
+  const all = L.flat().concat(n).filter(isNum), lo = Math.min(...all), hi = Math.max(...all);
   const X = (i) => x0 + (i * (x1 - x0)) / (YEARS.length - 1), Y = (v) => y1 - ((v - lo) / (hi - lo || 1)) * (y1 - y0);
   const line = (a) => { let d = '', pen = false; a.forEach((v, i) => { if (!isNum(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); return d; };
-  const li = s.length - 1 - [...s].reverse().findIndex(isNum), fi = s.findIndex(isNum);
-  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Renta por persona de ${YEARS[0]} a ${YEARS[LAST]}"><path d="${line(n)}" fill="none" stroke="#a9bdb8" stroke-width="2" stroke-dasharray="4 3"/><path d="${line(s)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(li)}" cy="${Y(s[li])}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text x="${x0}" y="${h - 6}">${YEARS[fi]}</text><text x="${x1}" y="${h - 6}" text-anchor="end">${YEARS[li]}</text><text x="${X(li) - 8}" y="${Y(s[li]) - 8}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(NF0.format(s[li]))} €</text></svg><div class="cap">Renta por persona ${YEARS[fi]}-${YEARS[li]}. Línea discontinua: media de España.</div>`;
+  const last = (a) => a.length - 1 - [...a].reverse().findIndex(isNum), first = (a) => a.findIndex(isNum);
+  const fi = Math.min(...L.map(first)), li = Math.max(...L.map(last));
+  const ends = L.map((a, k) => ({ k, i: last(a), v: a[last(a)] })), ty = ends.map((e) => Y(e.v) + 4);
+  if (two) { const [u, d] = ty[0] <= ty[1] ? [0, 1] : [1, 0]; if (ty[d] - ty[u] < 13) ty[d] = ty[u] + 13; } // keep the two labels apart
+  const paths = L.map((a, k) => `<path d="${line(a)}" fill="none" stroke="${col[k]}" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
+  const dots = ends.map((e) => `<circle cx="${X(e.i)}" cy="${Y(e.v)}" r="4" fill="${col[e.k]}" stroke="#fff" stroke-width="2"/>`).join('');
+  const sel = yearOn(key) && st.yi <= LAST ? L.map((a, k) => (isNum(a[st.yi]) ? `<circle cx="${X(st.yi)}" cy="${Y(a[st.yi])}" r="3" fill="#fff" stroke="${col[k]}" stroke-width="2"/>` : '')).join('') : '';
+  const above = (e) => !two || e.v > ends[1 - e.k].v || (e.v === ends[1 - e.k].v && e.k === 0);
+  const txt = ends.map((e) => two ? `<text x="${X(e.i) + 8}" y="${ty[e.k]}" style="fill:var(--ink);font-weight:600">${esc(lab(e.v))}</text>` : `<text x="${X(e.i) - 8}" y="${above(e) ? Y(e.v) - 8 : Y(e.v) + 15}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(lab(e.v))}</text>`).join('');
+  const name = CHART_NAME[key] || IND_BY[key].label;
+  const cap = two ? `${esc(name)} ${YEARS[fi]}-${YEARS[li]}: <span class="lg lg-a"></span>${esc(ROWS[st.sel][1])} <span class="lg lg-b"></span>${esc(ROWS[st.cmp][1])}. Línea discontinua: media de España.` : `${esc(name)} ${YEARS[fi]}-${YEARS[li]}. Línea discontinua: media de España.`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(name)} de ${YEARS[0]} a ${YEARS[LAST]}"><path d="${line(n)}" fill="none" stroke="#a9bdb8" stroke-width="2" stroke-dasharray="4 3"/>${paths}${dots}${sel}<text x="${x0}" y="${h - 6}">${YEARS[fi]}</text><text x="${x1}" y="${h - 6}" text-anchor="end">${YEARS[li]}</text>${txt}</svg><div class="cap">${cap}</div>`;
+}
+/* comparison of two municipalities (st.sel = A, st.cmp = B) */
+let pickQ = '';
+const suggestHTML = (res) => (res.length ? res.map((i) => `<li data-i="${i}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></li>`).join('') : '<li class="muted">No encontramos ese municipio</li>');
+function stripHTML2(key, a, b) { // one strip with two dots: where each municipality sits among all of them
+  if (!isNum(a) || !isNum(b)) return '';
+  const html = stripHTML(key, a); if (html.includes('strip-na')) return '';
+  const q = quantiles(key), s = sortedVals(key), T = key === 'density' ? (x) => Math.log10(Math.max(x, 0) + 1) : (x) => x;
+  const lo = Math.min(T(s[Math.floor(s.length * 0.01)]), T(q[0])), hi = Math.max(T(s[Math.floor(s.length * 0.99)]), T(q[4]));
+  const pos = (x) => Math.max(0, Math.min(100, ((T(x) - lo) / (hi - lo)) * 100));
+  return `<div class="strip" role="img" aria-label="${esc(`${ROWS[st.sel][1]}: ${sentenceFor(key, a)} ${ROWS[st.cmp][1]}: ${sentenceFor(key, b)}`)}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot dot-b" style="left:${pos(b)}%"></span><span class="dot dot-a" style="left:${pos(a)}%"></span></div>`;
+}
+function cmpRow(key) {
+  const ind = IND_BY[key], a = val(st.sel, key), b = val(st.cmp, key);
+  const v = (x, c) => `<b class="${c}${isNum(x) ? '' : ' miss'}">${esc(isNum(x) ? fmt(x, key) + unitTail(key) : NA)}</b>`;
+  const mx = Math.max(Math.abs(a), Math.abs(b)), bars = isNum(a) && isNum(b) && a >= 0 && b >= 0 && mx > 0
+    ? `<div class="cmp-bars"><div class="track"><i class="ba" style="width:${Math.max(2, (a / mx) * 100)}%"></i></div><div class="track"><i class="bb" style="width:${Math.max(2, (b / mx) * 100)}%"></i></div></div>` : '';
+  return `<div class="cmp-r${key === st.key ? ' act' : ''}"><h3 class="cmp-l">${ind.icon} ${esc(SHORT[key])}${key === st.key && yearOn(key) ? ' · ' + esc(yearLabel(st.yi)) : ''}</h3><div class="cmp-v">${v(a, 'va')}${v(b, 'vb')}</div>${bars}${stripHTML2(key, a, b)}</div>`;
+}
+function compareHTML() {
+  const A = ROWS[st.sel], B = ROWS[st.cmp], pa = PROV[A[2]], pb = PROV[B[2]];
+  const keys = MAIN.includes(st.key) ? MAIN : MAIN.concat(st.key);
+  const head = (r, p, c, x) => `<div class="cmp-n ${c}"><h2 class="cmp-name"><i class="sw-${c}"></i><span>${esc(r[1])}</span></h2><p class="cmp-meta">${esc(p ? p.name : '')} · ${esc(NF0.format(r[4] || 0))} hab.</p>${x}</div>`;
+  const xb = `<button class="cmp-x" id="cmpx" aria-label="Quitar ${esc(B[1])} y volver a ${esc(A[1])}">×</button>`;
+  return `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
+  <div class="cmp-head">${head(A, pa, 'a', '')}${head(B, pb, 'b', xb)}</div>
+  ${keys.map(cmpRow).join('')}<p class="cap">Los puntos son los dos municipios. La barra es donde están casi todos; la raya, la mediana.</p>
+  ${trendHTML([A[0], B[0]])}<div class="cmp-links"><a class="full" href="municipio.html#m=${esc(A[0])}&i=${esc(st.key)}">Ficha de ${esc(A[1])}</a><a class="full" href="municipio.html#m=${esc(B[0])}&i=${esc(st.key)}">Ficha de ${esc(B[1])}</a></div>`;
+}
+function pickHTML() {
+  return st.pick ? `<div class="cmp-pick"><input id="cq" type="search" placeholder="Busca el otro municipio" autocomplete="off" aria-label="Busca el otro municipio" value="${esc(pickQ)}"><ul class="suggest" id="cq-list"${pickQ.trim() ? '' : ' hidden'}>${pickQ.trim() ? suggestHTML(search(pickQ).filter((i) => i !== st.sel)) : ''}</ul></div>`
+    : '<button class="btn cmp-btn" id="cmpb" type="button">Comparar con otro municipio</button>';
+}
+function setCompare(code) { // code of B, or null to go back to the single view
+  st.pick = false; pickQ = '';
+  st.cmp = code == null || IDX[code] == null || IDX[code] === st.sel ? null : IDX[code];
+  hover = null; updateLabels(); renderPanel(); if (st.cmp != null) fitBoth(); resize(); writeHash();
+}
+// Zoom so both municipalities show in the free part of the map.
+function fitBoth() {
+  if (st.sel == null || st.cmp == null || HS.on) return;
+  const a = st.sel * 4, b = st.cmp * 4, x0 = Math.min(BBOX[a], BBOX[b]), y0 = Math.min(BBOX[a + 1], BBOX[b + 1]), x1 = Math.max(BBOX[a + 2], BBOX[b + 2]), y1 = Math.max(BBOX[a + 3], BBOX[b + 3]);
+  if (!(x1 > x0) || !(y1 > y0) || x1 > 1e8) return;
+  const f = frame(), fw = Math.max(1, W - pads().l - pads().r), fh = Math.max(1, H - pads().t - pads().b);
+  view.k = Math.max(1, Math.min(12, Math.min(fw / ((x1 - x0) * 1.5), fh / ((y1 - y0) * 1.5)) / f.s0)); view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2; clamp();
 }
 function renderPanel() {
   if (HS.on) { histPanel(); return; }
@@ -543,7 +629,7 @@ function renderPanel() {
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
     const nv = nationOf(key).value;
-    const head = key === 'income' && !yearOn(key) && D.findings && D.findings.income ? D.findings.income[0] : `${ind.label}: ${natWord(key)}, ${fmt(nv, key)}${unitTail(key)}${yearOn(key) ? ' en ' + YEARS[st.yi] : ''}`.replace(/\.?$/, '.');
+    const head = key === 'income' && !yearOn(key) && D.findings && D.findings.income ? D.findings.income[0] : `${ind.label}: ${natWord(key)}, ${fmt(nv, key)}${unitTail(key)}${yearOn(key) ? ' en ' + yearLabel(st.yi) : ''}`.replace(/\.?$/, '.');
     const list = D.provinces.map((p) => ({ n: p.name, v: p.values[key] })).filter((x) => isNum(x.v)).sort((a, b) => b.v - a.v);
     const hi = list.slice(0, 5), lo = list.slice(-5).reverse(), mx = Math.max(...list.map((x) => Math.abs(x.v))) || 1;
     const rows = (a, cls) => a.map((x) => `<li class="row"><span>${esc(x.n)}</span><div class="track ${cls}"><i style="width:${Math.max(3, Math.abs(x.v) / mx * 100)}%"></i></div><span class="row-v">${esc(fmt(x.v, key))}</span></li>`).join('');
@@ -552,15 +638,18 @@ function renderPanel() {
     syncCaret(); renderAttr(); return;
   }
   const r = ROWS[st.sel], code = r[0], p = PROV[r[2]], v = val(st.sel, key), nat = nationOf(key).value;
+  if (st.cmp != null) { tt.textContent = r[1] + ' y ' + ROWS[st.cmp][1]; body.innerHTML = compareHTML(); $('xbtn').onclick = () => select(null); $('cmpx').onclick = () => setCompare(null); syncCaret(); renderAttr(); return; }
   tt.textContent = r[1];
   const others = ['income', 'age_mean', 'growth', 'density'].filter((k) => k !== key).slice(0, 2);
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
+  ${pickHTML()}
   <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
   <ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
-  ${trendHTML(code)}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
+  ${trendHTML([code])}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
   $('xbtn').onclick = () => select(null); renderAttr();
+  if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
@@ -569,9 +658,12 @@ function renderAttr() {
 }
 function select(code) {
   st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; V.on = false; }
+  if (st.sel == null || st.cmp === st.sel) st.cmp = null;
+  if (st.sel == null || !HS.on) { st.pick = false; pickQ = ''; }
   if (st.sel != null) {
     const c = CENT[CODES[st.sel]]; if (c && !HS.on) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
     if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+    if (st.cmp != null) { resize(); fitBoth(); }
   }
   updateLabels(); renderPanel(); resize(); writeHash();
 }
@@ -582,7 +674,9 @@ function writeHash() {
   const p = new URLSearchParams();
   if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
+  if (st.sel != null && st.cmp != null) p.set('c', CODES[st.cmp]);
   if (st.key !== 'income' || st.sel != null) p.set('i', st.key);
+  if (hasSeries(st.key) && st.yi !== snapIdx(st.key)) p.set('y', st.yi > LAST ? CENSUS : YEARS[st.yi]);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
   if (V.on) p.set('v', 'sueldos');
   const h = p.toString();
@@ -593,8 +687,8 @@ function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
   if (HS.on) { histOff(false); redraw(); }
-  const key = i && IND_BY[i] ? i : 'income';
-  if (key !== st.key) setIndicator(key);
+  const key = i && IND_BY[i] ? i : 'income', yn = YEARS.indexOf(+p.get('y')), yi = hasSeries(key) && yn >= 0 ? yn : snapIdx(key);
+  if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
     if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else st.layers[k] = on;
@@ -602,7 +696,9 @@ function applyHash() {
   const wantV = p.get('v') === 'sueldos' && !m;
   if (wantV && !V.on) openSueldos(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   renderAttr(); placeMarks(); placeLabels();
-  if (m && IDX[m] != null) { if (st.sel !== IDX[m]) select(m); } else if (!m && st.sel != null) { st.sel = null; updateLabels(); renderPanel(); redraw(); }
+  const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
+  if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
+  else if (!m && st.sel != null) { st.sel = null; st.cmp = null; st.pick = false; updateLabels(); renderPanel(); redraw(); }
 }
 window.addEventListener('hashchange', applyHash);
 
@@ -616,7 +712,7 @@ function loadSueldos() {
   return V.p;
 }
 function openSueldos() {
-  V.on = true; V.err = false; st.sel = null; hover = null; T.panel = false;
+  V.on = true; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0;
   if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
@@ -669,17 +765,14 @@ function sueldosAttr() {
   const cr = V.data.meta.creditos || [];
   return [...ids].map((id) => cr.find((c) => CREDIT_RE[id] && CREDIT_RE[id].test(c))).filter(Boolean).join(' ');
 }
-// Municipality panel, mayor_pay active: dedication and, when the municipality has a single cap band, the 2023 legal cap.
+// Municipality panel, mayor_pay active: the dedication of the mayor.
 function mayorLine(i, v) {
   if (st.key !== 'mayor_pay' || !isNum(v)) return '';
   capShown = false;
-  const ded = { e: 'Dedicación exclusiva', p: 'Dedicación parcial', s: 'Sin dedicación' }[(D.munis.mayor_ded || '')[i]], pop = ROWS[i][4] || 0, out = [];
+  const ded = { e: 'Dedicación exclusiva', p: 'Dedicación parcial', s: 'Sin dedicación' }[(D.munis.mayor_ded || '')[i]], out = [];
   if (ded) out.push(`${ded} · ${IND_BY.mayor_pay.year}`);
-  if (!V.data) loadSueldos().then(() => { if (st.key === 'mayor_pay' && st.sel === i) renderPanel(); }).catch(() => {});
-  else if (pop >= 1000) {
-    const t = (V.data.alcaldes.tope_por_tramo || []).find((x) => !x.dedicacion && pop >= (x.desde || 0) && (x.hasta == null || pop <= x.hasta));
-    if (t) { capShown = true; out.push(`Tope legal para su tamaño (${t.ano}): ${fmtEur(t.tope)}, orientativo. No es lo que se paga.`); }
-  }
+  // The 2023 legal cap is not shown here: the 2024 pay includes items outside the cap (asistencias) and the 2024 cap
+  // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
 $('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); openSueldos(); });
@@ -699,11 +792,24 @@ const input = $('q'), qlist = $('q-list'); let results = [];
 input.addEventListener('input', () => {
   results = search(input.value);
   if (!input.value.trim()) { qlist.hidden = true; return; }
-  qlist.innerHTML = results.length ? results.map((i) => `<li data-i="${i}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></li>`).join('') : '<li class="muted">No encontramos ese municipio</li>';
+  qlist.innerHTML = suggestHTML(results);
   qlist.hidden = false;
 });
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && results.length) { qlist.hidden = true; input.value = ''; select(CODES[results[0]]); input.blur(); } if (e.key === 'Escape') qlist.hidden = true; });
 qlist.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); qlist.hidden = true; input.value = ''; select(CODES[+li.dataset.i]); } });
+// Inline search of the comparison: button -> input with suggestions -> pick B.
+$('pbody').addEventListener('click', (e) => { if (e.target.closest('#cmpb')) { st.pick = true; pickQ = ''; renderPanel(); } });
+$('pbody').addEventListener('input', (e) => {
+  if (e.target.id !== 'cq') return;
+  pickQ = e.target.value; const l = $('cq-list'), res = search(pickQ).filter((i) => i !== st.sel);
+  l.hidden = !pickQ.trim(); l.innerHTML = pickQ.trim() ? suggestHTML(res) : '';
+});
+$('pbody').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'cq') return;
+  if (e.key === 'Enter') { const res = search(pickQ).filter((i) => i !== st.sel); if (res.length) setCompare(CODES[res[0]]); }
+  if (e.key === 'Escape') { e.stopPropagation(); st.pick = false; pickQ = ''; renderPanel(); }
+});
+$('pbody').addEventListener('pointerdown', (e) => { const li = e.target.closest('#cq-list li[data-i]'); if (li) { e.preventDefault(); setCompare(CODES[+li.dataset.i]); } });
 /* bar, menus, layers */
 $('bar').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -726,7 +832,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (V.on) closeSueldos(); else if (st.sel != null) select(null);
+  if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -894,7 +1000,7 @@ function histPanel() {
 }
 function histUi(on) {
   document.body.classList.toggle('hist', on);
-  $('bar').hidden = on; $('yr').hidden = on || st.key !== 'income'; $('hy').hidden = !on;
+  $('bar').hidden = on; $('yr').hidden = on || !hasSeries(st.key); $('hy').hidden = !on;
   const b = $('hbtn'); b.textContent = on ? 'Hoy' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
   b.setAttribute('aria-label', on ? 'Volver al mapa de hoy' : 'Ver la historia de la península');
   posHistBtn();
