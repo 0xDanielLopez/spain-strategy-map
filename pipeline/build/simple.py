@@ -22,7 +22,7 @@ from ..core.geo import MapProjection
 from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json"]
 
@@ -37,7 +37,8 @@ SOUTH_PROVINCES = {"35", "38", "51", "52"}
 
 SOURCES = ("INE (Atlas de distribución de renta de los hogares 2015-2024, Censo anual de población 2021 y 2026, "
            "Censo de Población y Viviendas 2021, estadística experimental de viviendas turísticas 2026, Estadística de "
-           "Migraciones y Cambios de Residencia 2022-2024); Ministerio del Interior (Balance de Criminalidad 2025). ")
+           "Migraciones y Cambios de Residencia 2022-2024); Ministerio del Interior (Balance de Criminalidad 2025). "
+           "Paro registrado: Origen de los datos: Servicio Público de Empleo Estatal (SEPE). ")
 LIMITS_CREDIT = "Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial)."
 
 PROVINCES = """01 Araba/Álava|02 Albacete|03 Alicante/Alacant|04 Almería|05 Ávila|06 Badajoz|07 Illes Balears|08 Barcelona|09 Burgos|10 Cáceres|11 Cádiz|12 Castellón/Castelló|13 Ciudad Real|14 Córdoba|15 A Coruña|16 Cuenca|17 Girona|18 Granada|19 Guadalajara|20 Gipuzkoa|21 Huelva|22 Huesca|23 Jaén|24 León|25 Lleida|26 La Rioja|27 Lugo|28 Madrid|29 Málaga|30 Murcia|31 Navarra|32 Ourense|33 Asturias|34 Palencia|35 Las Palmas|36 Pontevedra|37 Salamanca|38 Santa Cruz de Tenerife|39 Cantabria|40 Segovia|41 Sevilla|42 Soria|43 Tarragona|44 Teruel|45 Toledo|46 Valencia/València|47 Valladolid|48 Bizkaia|49 Zamora|50 Zaragoza|51 Ceuta|52 Melilla""".split("|")
@@ -62,13 +63,17 @@ INDICATORS = [
     ("born_abroad", "Nacidos en el extranjero", "% de la población", "pct", 2026, "INE, Censo anual de población 2026 (tabla 65031)", "neutral", "🌍"),
     ("immigration", "Llegadas desde el extranjero", "por 1.000 hab. al año", "dec1", 2024, "INE, Estadística de Migraciones y Cambios de Residencia (media anual 2022-2024)", "neutral", "✈️"),
     ("crime_rate", "Infracciones penales", "por 1.000 hab.", "dec1", 2025, "Ministerio del Interior, Balance de Criminalidad 2025", "neutral", "🚨"),
+    # The year, the label and the source name the month of the SEPE file: build() rewrites them from the interim.
+    ("unemployment", "Paro registrado", "% de la población de 15 a 64 años", "pct", 2026, "SEPE, paro registrado", "bad", "💼"),
     ("mayor_pay", "Sueldo del alcalde", "€", "eur", 2024, SRC_ISPA, "neutral", "🏛️"),
 ]
 EXTERNAL = {"mayor_pay"}  # not in counties.json: read from the ispa interim, by INE code
 MEDIAN_KEYS = {"mayor_pay"}  # province and national values are medians, not population-weighted means
 DED_CODE = {"exclusiva": "e", "parcial": "p", "sin dedicación": "s"}  # munis.mayor_ded: one character per municipal row
 KEYS = [i[0] for i in INDICATORS]
-FRACTIONS = {"growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad"}  # 0..1 in counties.json, 0-100 here
+FRACTIONS = {"growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad",
+             "unemployment"}  # 0..1 in counties.json, 0-100 here
+ONE_DECIMAL = {"unemployment"}  # 1 decimal everywhere (municipal values, provinces, nation)
 COLS = ["code", "name", "province", "ccaa", "population"] + KEYS
 K = {k: 5 + i for i, k in enumerate(KEYS)}
 POP = 4
@@ -126,6 +131,8 @@ def aggregate(rows: list[list], key: str, area: dict[str, float]) -> float | Non
 def round_value(key: str, x: float | None):
     if x is None:
         return None
+    if key in ONE_DECIMAL:
+        return round(x, 1)
     return round(x) if key in ("income", "density", "mayor_pay") else round(x, 2)
 
 
@@ -144,6 +151,8 @@ def to_value(key: str, x):
         return None
     if key == "income":
         return int(x)
+    if key in ONE_DECIMAL:
+        return round(x * 100, 1)
     return round(x * 100, 2) if key in FRACTIONS else x
 
 
@@ -223,6 +232,20 @@ def path_data(rings: list[list[tuple]]) -> str:
     return "".join(paths)
 
 
+def month_label(paro: dict) -> str:
+    """"octubre de 2026" from the SEPE interim."""
+    return paro["latest_label"].lower()
+
+
+def paro_indicator(ind: tuple, paro: dict) -> tuple:
+    """The unemployment indicator with the month of the SEPE file in its year, label and source."""
+    key, _, unit, fmt, _, _, higher, icon = ind
+    month = month_label(paro)
+    return (key, f"Paro registrado ({month})", unit, fmt, int(paro["latest"][:4]),
+            f"SEPE, paro registrado de {month} (Origen de los datos: Servicio Público de Empleo Estatal), y población de 15 a 64 años del Censo anual de población, INE",
+            higher, icon)
+
+
 def spanish_int(x: float) -> str:
     return f"{x:,.0f}".replace(",", ".")
 
@@ -294,6 +317,8 @@ def ispa_credit(ispa: dict) -> str:
 
 def build() -> None:
     ispa = load_interim("ispa")
+    paro = load_interim("sepe_paro")
+    indicators = [paro_indicator(i, paro) if i[0] == "unemployment" else i for i in INDICATORS]
     mayor_pay, mayor_ded = mayor_pay_by_code(ispa)
     counties = json.loads((WEB_DATA / "counties.json").read_text(encoding="utf-8"))
     ci = {k: i for i, k in enumerate(counties["columns"])}
@@ -415,12 +440,14 @@ def build() -> None:
         "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
-                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"]},
+                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"],
+                           "unemployment": int(paro["latest"][:4])},
+                 "unemployment_month": f"{paro['latest'][:4]}-{paro['latest'][4:]}",
                  "shapes_note": "Mapa de España con Canarias en un recuadro.",
-                 "built": "Renta de 2024, población de 2026. " + vintage + "."},
+                 "built": f"Renta de 2024, población de 2026, paro registrado de {month_label(paro)}. " + vintage + "."},
         "indicators": [dict(key=a, label=b, unit=u, format=f, year=y, source=s, higher_is=h, icon=e,
                             **({"aggregate": "median"} if a in MEDIAN_KEYS else {}))
-                       for a, b, u, f, y, s, h, e in INDICATORS],
+                       for a, b, u, f, y, s, h, e in indicators],
         "munis": {"cols": COLS, "rows": rows, "mayor_ded": "".join(mayor_ded.get(r[0], "-") for r in rows)}, "provinces": provinces, "nation": nation, "series": ser,
         "shapes": {"w": MAP_W, "h": height, "munis": shapes, "from_world": from_world}, "points": points, "provinces_bbox": bbox, "munis_centroid": centroid,
         "findings": findings,

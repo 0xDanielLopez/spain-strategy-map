@@ -17,10 +17,11 @@ import math
 
 from ..core.store import load_interim, load_interim_payload, save_interim, write_web
 
-REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime"]
+REQUIRES = ["_world", "ine", "gisco_lau", "ine_housing", "ine_migration", "interior_crime", "placsp", "sepe_paro", "ine_age"]
 PRODUCES = ["lenses.json", "_lens_stats"]  # counties.json is not built, see docs/DATA_CONTRACTS.md
 
 COVERAGE_MIN = 0.9
+MIN_LOTS = 10  # a procurement share needs at least this many lots (weighted by the hex shares) in the hex, else null
 
 GROUPS = [
     {"id": "people", "name": "Población"},
@@ -41,6 +42,12 @@ ATTRIBUTION = [
     {"data": "infracciones penales y robos con fuerza en domicilios",
      "source": "Ministerio del Interior, Portal Estadístico de Criminalidad, Balance de Criminalidad 2025",
      "license": "Origen de los datos: Portal Estadístico de Criminalidad (Ministerio del Interior). Reutilización con cita de la fuente: https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/avisoLegal.html"},
+    {"data": "importe adjudicado, lotes con una sola oferta y negociado sin publicidad (contratación de ayuntamientos y sus organismos en 2025, sin contratos menores)",
+     "source": "Plataforma de Contratación del Sector Público (PLACSP, perfiles del contratante); asignación al municipio con el directorio DIR3 (Agencia Estatal de Administración Digital)",
+     "license": "Reutilización con cita de la fuente (Ley 37/2007). Origen de los datos: Plataforma de Contratación del Sector Público (Ministerio de Hacienda) y Agencia Estatal de Administración Digital del Ministerio para la Transformación Digital y de la Función Pública. Solo agregados por municipio: no se publica quién ganó cada contrato."},
+    {"data": "paro registrado",
+     "source": "Servicio Público de Empleo Estatal (SEPE), paro registrado por municipios",
+     "license": "Origen de los datos: Servicio Público de Empleo Estatal. Reutilización con cita de la fuente y de la fecha de actualización: https://sede.sepe.gob.es/portalSede/datos-abiertos/aviso-legal.html. El SEPE no participa, patrocina ni apoya esta reutilización."},
     {"data": "reparto por municipio",
      "source": "Eurostat GISCO, Unidades Administrativas Locales (LAU) 2024",
      "license": "© EuroGeographics para los límites administrativos. Solo uso no comercial."},
@@ -82,6 +89,25 @@ _terms_tourist_beds = _ratio("tourist_beds", "pop", 100.0)
 _terms_immigration = _ratio("imm_sum", "imm_pop_sum", 1000.0)  # sum / sum = mean / mean over the same 3 years
 _terms_crime = _ratio("crime_total", "pop", 1000.0)
 _terms_burglary = _ratio("burglary_dwellings", "pop", 1000.0)
+_terms_unemployment = _ratio("paro", "pop_15_64")  # registered unemployed / residents aged 15-64: 0 is a real 0, "<5" is None
+
+
+def _terms_contracts_pc(r):
+    """Awarded amount (EUR, without VAT) per inhabitant; None when the municipality has no PLACSP record."""
+    a = r.get("pc_amount")
+    return None if r.get("pop") is None or a is None else (a, r["pop"])
+
+
+def _terms_single_bid(r):
+    """Lots with one offer over competitive lots. (0, 0) is real data: a record without competitive lots."""
+    c, n = r.get("pc_single"), r.get("pc_competitive")
+    return None if r.get("pop") is None or c is None or n is None else (c, n)
+
+
+def _terms_negotiated(r):
+    """Lots by negotiated procedure without publicity over all awarded lots."""
+    c, n = r.get("pc_negotiated"), r.get("pc_lots")
+    return None if r.get("pop") is None or c is None or n is None else (c, n)
 
 
 def _terms_household(r):
@@ -204,8 +230,49 @@ NEW_LENSES = {
         "note": "Solo municipios de más de 20.000 habitantes; en zonas turísticas la población flotante sube la tasa. Son hechos conocidos, no condenas.",
         "description": "Robos con fuerza en domicilios (tipología 7.1 del Balance de Criminalidad 2025, Ministerio del Interior) por cada 1.000 habitantes de los municipios con dato (Censo anual de población, 1 de enero de 2026).",
     }),
+    "unemployment": (_terms_unemployment, {
+        "group": "prosperity", "name": "Paro registrado", "icon": "l-income", "emoji": "💼",
+        "unit": "% de la población de 15 a 64 años", "format": "pct", "scale": "linear", "higher_is": "bad", "source": "sepe_paro",
+        "ramp": ["#0d1b2a", "#2b3a67", "#6b4c9a", "#c1517a", "#f08a5d", "#ffd98e"], "digits": 4,
+        "note": "Paro registrado en las oficinas de empleo, no la tasa de paro de la EPA: solo cuenta a quien está apuntado como demandante. "
+        "Sin dato donde el SEPE oculta la cifra (1 a 4 personas): ahí no hay un 0.",
+        "description": "Personas en paro registrado en {month} (SEPE) sobre los residentes de 15 a 64 años a 1 de enero de {pop_year} (Censo anual de población, tabla 68535, INE). "
+        "El INE no publica edades año a año por municipio desde 2022, así que el denominador empieza a los 15. Origen de los datos: Servicio Público de Empleo Estatal.",
+    }),
 }
-INE_SOURCES = {"ine", "ine_housing", "ine_migration"}  # municipal INE data spread over the hexes by area
+# Town-hall procurement 2025 (PLACSP), group "prosperity". Shares are null in a hex with fewer than MIN_LOTS lots in their
+# denominator (lots weighted by the share of the municipality in the hex). Awarded amount is NOT spending.
+_PROC_RAMP_AMOUNT = ["#0a1f2b", "#12475a", "#1f7a86", "#4fb09f", "#a6dba0", "#f3f9cf"]
+_PROC_RAMP_SHARE = ["#1b0b26", "#4a1b5e", "#8a2f7e", "#c9506f", "#f08f5b", "#fde08a"]
+_PROC_SCOPE = "ayuntamientos y sus organismos autónomos (distritos y organismos autónomos; sin empresas municipales, fundaciones ni consorcios: se descartan los órganos con NIF de sociedad, fundación o asociación)"
+_PROC_SOURCE = "Plataforma de Contratación del Sector Público (perfiles del contratante), sin contratos menores; cada contrato se asigna a su municipio por el código DIR3 o por el NIF del directorio oficial DIR3, nunca por el nombre"
+_PROC_GAPS = "Sin dato en Cataluña y País Vasco (sus plataformas publican los órganos sin NIF ni código DIR3 y no hay una tabla oficial que los una a su municipio) ni en Navarra ni en parte de Galicia (publican las adjudicaciones sin fecha de adjudicación, y la fecha de adjudicación es la que da el año; las plataformas autonómicas agregadas no aportan ningún lote en 2025), y en los municipios que contratan fuera de esta plataforma."
+PROCUREMENT_LENSES = {
+    "contracts_awarded_pc": (_terms_contracts_pc, {
+        "group": "prosperity", "name": "Importe adjudicado por habitante (2025)", "icon": "l-income", "emoji": "🧾",
+        "unit": "€ por habitante", "format": "eur", "scale": "linear", "higher_is": "neutral", "source": "placsp",
+        "ramp": _PROC_RAMP_AMOUNT, "digits": 0,
+        "note": "Importe adjudicado, no gasto: un contrato de varios años cuenta entero en el año en que se adjudica, y los contratos menores no están en la fuente. Un acuerdo marco y los contratos basados en él se suman los dos (el importe del acuerdo suele ser un techo que luego se gasta en esos contratos), así que puede contar dos veces el mismo dinero. Un solo contrato grande mueve mucho un municipio pequeño.",
+        "description": f"Importe adjudicado en 2025, sin IVA, por {_PROC_SCOPE}, dividido entre los habitantes de los municipios con dato (Censo anual de población, 1 de enero de 2026). {_PROC_SOURCE}. Cada lote cuenta una vez; los acuerdos marco y los contratos basados en ellos se suman los dos, por lo que el mismo dinero puede contarse dos veces (los acuerdos marco son cerca del 4 % del importe y los contratos basados en ellos cerca del 3,5 %). {_PROC_GAPS}",
+    }),
+    "contracts_single_bid": (_terms_single_bid, {
+        "group": "prosperity", "name": "Lotes con una sola oferta", "icon": "l-income", "emoji": "1️⃣",
+        "unit": "% de los lotes con competencia", "format": "pct", "scale": "linear", "higher_is": "neutral", "source": "placsp",
+        "ramp": _PROC_RAMP_SHARE, "digits": 4,
+        "note": "Una sola oferta no prueba una irregularidad. Solo cuentan los lotes con competencia real: no los contratos derivados de un acuerdo marco o de un sistema dinámico de adquisición, ni el negociado sin publicidad.",
+        "description": f"Porcentaje de los lotes adjudicados en 2025 que recibieron una sola oferta, entre los lotes adjudicados por procedimiento con competencia (abierto, abierto simplificado, restringido, negociado con publicidad, diálogo competitivo, concurso de proyectos, asociación para la innovación y licitación con negociación), de {_PROC_SCOPE}. {_PROC_SOURCE}. Un hexágono solo muestra valor con al menos {MIN_LOTS} lotes con competencia. {_PROC_GAPS}",
+    }),
+    "contracts_negotiated": (_terms_negotiated, {
+        "group": "prosperity", "name": "Negociado sin publicidad", "icon": "l-income", "emoji": "🤝",
+        "unit": "% de los lotes adjudicados", "format": "pct", "scale": "linear", "higher_is": "neutral", "source": "placsp",
+        "ramp": _PROC_RAMP_SHARE, "digits": 4,
+        "note": "Porcentaje de lotes (no de importe). Es un procedimiento previsto por la ley para casos tasados; este mapa no dice si en cada caso estaba justificado.",
+        "description": f"Porcentaje de los lotes adjudicados en 2025 por procedimiento negociado sin publicidad sobre el total de lotes adjudicados (número de lotes, no importe; entran todos los procedimientos), de {_PROC_SCOPE}. {_PROC_SOURCE}. Un hexágono solo muestra valor con al menos {MIN_LOTS} lotes adjudicados. {_PROC_GAPS}",
+    }),
+}
+MIN_DEN = {"contracts_single_bid": MIN_LOTS, "contracts_negotiated": MIN_LOTS}
+PROCUREMENT_IDS = tuple(PROCUREMENT_LENSES)
+INE_SOURCES = {"ine", "ine_housing", "ine_migration", "placsp", "sepe_paro"}  # municipal data spread over the hexes by area
 
 LAND_LENSES = {
     "forest": ("forest", {
@@ -262,9 +329,13 @@ def hex_density(parts: list, recs: list, land_km2: float, field: str = "pop") ->
     return sum(f * recs[k][field] for k, f in parts if recs[k].get(field) is not None) / land_km2
 
 
-def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crime: dict) -> list[dict]:
+def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crime: dict, procurement: dict | None = None,
+                  paro: dict | None = None, age: dict | None = None) -> list[dict]:
     """One flat record per municipality code: the ine record plus the fields of the housing, migration and crime
-    interims. A missing value stays None (never 0). Shared by the lenses and counties.json."""
+    interims, and (when given) the town-hall procurement interim, SEPE unemployment (`paro`: latest month,
+    `paro_year_ago`) and age (`pop_15_64`). A missing value stays None (never 0): a municipality with no procurement
+    record has no data, it is not a municipality that awarded nothing. Shared by the lenses and counties.json."""
+    pm = (procurement or {}).get("municipalities") or {}
     hm, mm, cm = housing["municipalities"], migration["municipalities"], crime["municipalities"]
     out = []
     for code in codes:
@@ -284,12 +355,21 @@ def merge_records(codes: list, ine_m: dict, housing: dict, migration: dict, crim
         c = (cm.get(code) or {}).get("2025") or {}
         c24 = (cm.get(code) or {}).get("2024") or {}
         r.update(crime_total=c.get("total"), crime_total_2024=c24.get("total"), burglary_dwellings=c.get("burglary_dwellings"))
+        p = pm.get(code)
+        r.update(pc_amount=p["amount_eur"] if p else None, pc_lots=p["lots"] if p else None,
+                 pc_competitive=p["lots_competitive"] if p else None, pc_single=p["lots_single_bid"] if p else None,
+                 pc_negotiated=p["lots_negotiated"] if p else None)
+        pmo = ((paro or {}).get("municipalities") or {}).get(code) or {}
+        months = pmo.get("months") or {}
+        r.update(paro=months.get((paro or {}).get("latest")), paro_year_ago=months.get((paro or {}).get("year_ago")),
+                 pop_15_64=(((age or {}).get("municipalities") or {}).get(code) or {}).get("pop_15_64"))
         out.append(r)
     return out
 
 
-def hex_ratio(parts: list, recs: list, terms) -> float | None:
-    """sum(f*num) / sum(f*den) over the municipalities with a value, or None when they hold < COVERAGE_MIN of hex_pop."""
+def hex_ratio(parts: list, recs: list, terms, min_den: float = 0.0) -> float | None:
+    """sum(f*num) / sum(f*den) over the municipalities with a value, or None when they hold < COVERAGE_MIN of hex_pop,
+    or when the weighted denominator is below `min_den` (a share of a handful of lots is noise)."""
     total = hex_pop(parts, recs)
     if total <= 0:
         return None
@@ -301,7 +381,7 @@ def hex_ratio(parts: list, recs: list, terms) -> float | None:
         num += f * t[0]
         den += f * t[1]
         covered += f * recs[k]["pop"]
-    if den <= 0 or covered < COVERAGE_MIN * total:
+    if den <= 0 or den < min_den or covered < COVERAGE_MIN * total:
         return None
     return num / den
 
@@ -318,18 +398,23 @@ def build() -> None:
     housing = load_interim("ine_housing")
     migration = load_interim("ine_migration")
     crime = load_interim("interior_crime")
+    procurement = load_interim("placsp")
+    if procurement["stats"].get("members_sampled") != "all":
+        raise RuntimeError("placsp interim comes from a PLACSP_SAMPLE test run: re-run `process placsp` without it")
+    paro = load_interim("sepe_paro")
+    age = load_interim("ine_age")
     lau = load_interim("gisco_lau")
     weights = world["muni_weights"]
     land_km2 = world["land_km2"]
     owner = world["owner"]
     n = len(owner)
     by_code = ine["municipalities"]
-    recs = merge_records(world["counties"], by_code, housing, migration, crime)
+    recs = merge_records(world["counties"], by_code, housing, migration, crime, procurement, paro=paro, age=age)
     lau_by_code = {m["code"]: m for m in lau["municipalities"]}
     ccaa_codes = world["states"]
     ccaa_of = [ccaa_codes.index(lau_by_code[c]["ccaa"]) for c in world["counties"]]
 
-    ALL_LENSES = {**INE_LENSES, **NEW_LENSES}
+    ALL_LENSES = {**INE_LENSES, **NEW_LENSES, **PROCUREMENT_LENSES}
     values: dict[str, list] = {"density": [None] * n, "housing_density": [None] * n}
     for lid in ALL_LENSES:
         values[lid] = [None] * n
@@ -341,7 +426,7 @@ def build() -> None:
         values["density"][i] = hex_density(parts, recs, land_km2[i])
         values["housing_density"][i] = hex_density(parts, recs, land_km2[i], "dw_total")
         for lid, (terms, meta) in ALL_LENSES.items():
-            v = hex_ratio(parts, recs, terms)
+            v = hex_ratio(parts, recs, terms, MIN_DEN.get(lid, 0.0))
             if v is not None and lid in ("growth", "foreign_change"):
                 v -= 1
             values[lid][i] = round_to(v, meta["digits"])
@@ -371,6 +456,8 @@ def build() -> None:
     }]
     for lid, (_, meta) in ALL_LENSES.items():
         meta = {k: v for k, v in meta.items() if k != "digits"}
+        if lid == "unemployment":  # the month and the population year change with every refresh
+            meta["description"] = meta["description"].format(month=paro["latest_label"].lower(), pop_year=age["period"])
         lenses.append({"id": lid, **meta, "values": values[lid]})
     lenses.append({
         "id": "housing_density", "group": "housing", "name": "Viviendas por km²", "icon": "l-home", "emoji": "🏘️",
@@ -406,7 +493,7 @@ def build() -> None:
     for lens in lenses:
         if lens["id"] in ALL_LENSES or lens["id"] == "housing_density":
             vs = sorted(v for v in lens["values"] if v is not None)
-            if lens["id"] in NEW_LENSES or lens["id"] == "housing_density":
+            if lens["id"] in NEW_LENSES or lens["id"] in PROCUREMENT_LENSES or lens["id"] == "housing_density":
                 print(f"    NEW {lens['id']:17} {len(vs)} of {spanish} hexes with value; min {vs[0]} median {vs[len(vs) // 2]} max {vs[-1]}" if vs else f"    NEW {lens['id']}: no values")
     with_value = [{k for k, _ in parts} for i, parts in enumerate(weights) if owner[i] >= 0 and parts and values["crime"][i] is not None]
     in_hex = set().union(*with_value) if with_value else set()

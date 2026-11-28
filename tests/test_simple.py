@@ -57,7 +57,7 @@ class GrowthAndNewIndicators(unittest.TestCase):
         self.assertIsNone(simple.growth_pct([(5, None)]))
 
     def test_new_indicators_keep_nulls_and_scale(self):
-        self.assertEqual(simple.KEYS[9:], ["non_primary", "tourist", "born_abroad", "immigration", "crime_rate", "mayor_pay"])
+        self.assertEqual(simple.KEYS[9:], ["non_primary", "tourist", "born_abroad", "immigration", "crime_rate", "unemployment", "mayor_pay"])
         self.assertEqual(simple.to_value("tourist", 0.0123), 1.23)
         self.assertEqual(simple.to_value("crime_rate", 45.6), 45.6)
         self.assertIsNone(simple.to_value("crime_rate", None))

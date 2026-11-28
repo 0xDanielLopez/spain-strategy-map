@@ -4,38 +4,87 @@ Source: PLACSP open data (Atom feeds with CODICE/UBL entries), the yearly ZIPs o
 (without minor contracts) and of the aggregated regional platforms (without minor contracts). Reuse with attribution.
 The ZIPs hold ~24 GB of XML: they are NEVER extracted; every member is streamed with zipfile + iterparse.
 
-Scope: town halls = DIR3 code "L01" + 5-digit INE municipality + 1 check character. Bodies without DIR3 whose NIF
-starts with "P" are only counted ("unmatched_p"); their municipality is not guessed.
-Only the LATEST version of each entry (key = entry <id>, by <updated>) counts. A tender seen in both ZIPs under the
-same (DIR3, ContractFolderID) is kept once (the newest version).
+AGGREGATES ONLY. Nothing about who won a contract is read, kept or written: no winner, no NIF of a winner, no tender title,
+no body name, no link. Per lot only: result code, award year, offers received, awarded amount (without VAT), procedure
+and contracting-system codes. Output = numbers per municipality (see `aggregate`).
 
-Code lists (read from the official CODICE lists, checked against the data):
+Which town hall a lot belongs to (fix 2 and 3). A body belongs to the municipality with INE code X when, in this order:
+  own     its own DIR3 code is a town hall: "L01" + 5-digit INE + 1 check character;
+  chain   ANY body in its ParentLocatedParty chain carries such a DIR3 (districts, organismos autonomos: Madrid has
+          1,424 lots under the town hall itself and about 3,600 with its organisations);
+  dir3    its own DIR3 code is a unit of a town hall in the official DIR3 list (source `dir3_eell`);
+  nif     its NIF is the NIF of a town hall or of one of its units in that same official list (source `dir3_eell`): this is
+          the only way to place the platforms that publish WITHOUT DIR3 (Cataluna, Pais Vasco, Navarra).
+No name matching, ever. Municipal companies, foundations and consortia are NOT part of "ayuntamiento y sus organismos".
+The official DIR3 list files many of them under type AY/OA, so the NIF legal-form letter (the official classification of
+the NIF) decides: a body whose NIF starts with a company, foundation or association letter (PRIVATE_FORM_LETTERS in
+`dir3_eell`) is not placed by ANY route, and `dir3_eell` does not keep such units. Only NIF letters P, Q, S and bodies
+with no valid NIF can be placed. Measured on the 2025 data, before this rule 2,095 lots (about 2.6 % of the amount) of
+companies with an A or B NIF were counted as town hall.
+Bodies that publish without DIR3 whose NIF starts with "P" and that no official list places are only counted in
+"unmatched_p". Only the LATEST version of each entry (key = entry <id>, by <updated>) counts. A tender seen in both ZIPs
+under the same (body, ContractFolderID) is kept once (the newest version).
+
+One lot, one amount (`lot_results`). A lot is counted once even when several TenderResult rows name it. The row that
+wins is the LAST one in the file, with one exception that does not depend on the order of the file: when that last row is
+an awarded one (code 2, 8, 9) with no amount or an amount of 0 and an EARLIER row of the same lot is an awarded one of the
+same year with an amount above 0, the lot takes the amount (and the offers count, if the last row has none) of the last
+such earlier row. Without it, a lot formalised (code 9) and then re-published as awarded (code 8) with 0 would be lost
+(measured: 4 lots in Madrid, 142.5 M EUR). Two rows with different non-zero amounts: the last row wins (documented, not
+verified: it may be a correction or a second award). Rows of a lot with an empty id are one lot.
+
+Award date. Only AwardDate gives the award year. The aggregated regional platforms ZIP carries no AwardDate on any of its
+awarded rows (Navarra, Galicia and the Catalan and Basque feeds), so in 2025 it adds 0 lots; every lot counted comes from
+the "perfiles del contratante" ZIP. Using the formalisation date (Contract/IssueDate) as a fallback would add 1,185 lots in
+228 municipalities, but it is a different date and it is NOT used. Both ZIPs are still read and cited.
+
+Code lists (official CODICE lists, listURI of the entries themselves, https://contrataciondelestado.es/codice/cl/...):
   TenderResultCode 2.09  AWARDED_RESULT_CODES = 2 (finally awarded), 8 (awarded), 9 (formalised) count as awarded.
                          1 provisional, 3 void, 4 abandoned, 5 revoked, 6/7 void, 10 best rated and 11 "encargo"
                          (in-house assignment, no competition) do NOT count; they are only tallied in stats.
-  ProcedureCode 2.07     OPEN_PROCEDURE_CODES = 1 (open) and 9 (simplified open).
+  SyndicationTenderingProcessCode 2.07 (ProcedureCode):
+                         1 open, 2 restricted, 3 negotiated WITHOUT publicity, 4 negotiated with publicity,
+                         5 competitive dialogue, 6 minor contract, 7 derived from a framework agreement,
+                         8 design contest, 9 simplified open, 10 innovation partnership, 11 derived from an innovation
+                         partnership, 12 based on a dynamic purchasing system, 13 tender with negotiation,
+                         100 "normas internas" (own internal rules), 999 other.
+  ContractingSystemTypeCode 2.08 (TenderingProcess/ContractingSystemCode):
+                         0 not applicable, 1 establishes a framework agreement, 2 establishes a dynamic purchasing
+                         system, 3 contract based on a framework agreement, 4 contract based on a dynamic purchasing system.
   ContractCode 2.08      TypeCode 3 works, 2 services, 1 supplies, 21/22/31/32 concessions, rest other.
 
-PRIVACY (one function, publishable_winner): a winner is published only with a valid legal-entity NIF. Everything
-else is quarantined: it still counts in totals, but its name and id are discarded at read time and never stored,
-logged or written. No contact data, no descriptions, no attachments; only the tender title (and only when it is
-safe) of the top rows.
+Single bid (fix 1). "One offer" is an artefact unless the lot had a real competition. COMPETITIVE lots are those whose
+procedure is in COMPETITIVE_PROCEDURES (1, 2, 4, 5, 8, 9, 10, 13) AND whose ContractingSystemCode is not 3 or 4. Left out
+of the single-bid denominator and numerator:
+  procedure 7   derived from a framework agreement: the price and the firms were fixed when the agreement was awarded;
+  procedure 11  derived from an innovation partnership: same reason;
+  procedure 12  based on a dynamic purchasing system: only the firms already admitted can offer;
+  system 3, 4   the same two cases seen from the system code (a lot can carry one without the other);
+  procedure 3   negotiated without publicity: no call for bids; it is its own lens (negotiated share) instead;
+  procedure 100 own internal rules (not a Ley de Contratos procedure);
+  procedure 999 other / unknown, and any code missing from the list; 6 minor contract (not in this source anyway).
+Lots whose number of offers is missing are not in the denominator either.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
-import unicodedata
 import sys
 import time
 import zipfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..core import fetch
 from ..core.paths import INTERIM, RAW
 from ..core.source import Source, SourceInfo
+from ..core.store import atomic_write_text, load_interim
+from .dir3_eell import is_private_form
 
 BULK_DIR = "placsp_bulk"
 ZIPS = {
@@ -48,115 +97,13 @@ URLS = {
 }
 YEAR = 2025
 AWARDED_RESULT_CODES = {"2", "8", "9"}
-OPEN_PROCEDURE_CODES = {"1", "9"}
-TYPE_LABELS = {"3": "works", "2": "services", "1": "supplies", "21": "concessions", "22": "concessions",
-               "31": "concessions", "32": "concessions"}
-TOP_N = 10
-TITLE_MAX = 160
-NAME_MAX = 120
+COMPETITIVE_PROCEDURES = {"1", "2", "4", "5", "8", "9", "10", "13"}
+NEGOTIATED_PROCEDURE = "3"
+FRAMEWORK_OR_DPS_SYSTEMS = {"3", "4"}
+VIAS = ("own", "chain", "dir3", "nif")
 
-NIF_RE = re.compile(r"^[ABCDFGNPQRSW][0-9]{7}[0-9A-J]$")
-# Personal markers. All of them run on text that went through clean_text() (NFKC, no zero-width characters, single
-# spaces). False positives only remove a row from "top" (its amounts stay in the totals), so the patterns are greedy.
-PERSON_TITLE_RE = re.compile(
-    r"(?<![A-Za-zÁÉÍÓÚÑáéíóúñ])(?:"
-    # abbreviations: the name may follow with no space ("D.Juan", "Dª Ana", "D.ª Ana")
-    r"(?:D\.\s*[ªº]?|D[ªº]\.?|Dña\.|Dna\.|Sr\.|Sra\.|Srta\.|Hnos\.|Vda\.)\s*"
-    # whole words: a space must follow, so "Dones" or "Donosti" do not match
-    r"|(?:Dña|Don|Doña|Sr|Sra|Srta|Señor|Señora|Señorita|Hnos|Hermanos|Herederos\s+de|Hijos\s+de|Viuda\s+de|Vda\s+de)\s+"
-    r")(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])",
-    re.IGNORECASE,
-)
-# DNI 12345678Z, 12.345.678-Z, 12 345 678 Z; NIE X1234567L; K/L/M NIFs; any of them with separators or in lower case.
-DNI_NIE_RE = re.compile(
-    r"(?<![0-9])[0-9]{1,2}[. ]?[0-9]{3}[. ]?[0-9]{3}[ .\-]?[A-Za-z](?![A-Za-z0-9])"
-    r"|(?<![A-Za-z0-9])[XYZKLMxyzklm][ .\-]?[0-9]{7}[ .\-]?[A-Za-z](?![A-Za-z0-9])"
-    r"|\*{2,}[0-9]{2,6}\*+"
-)
-CONTACT_RE = re.compile(
-    r"@|https?://|www\."
-    r"|(?<![0-9])(?:\+34[ .\-]?)?[6789][0-9]{2}[ .\-]?[0-9]{2,3}[ .\-]?[0-9]{2,3}(?:[ .\-]?[0-9]{2})?(?![0-9])",
-    re.IGNORECASE,
-)
-ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\u00ad]")
-# The 16 municipalities whose own name carries "Don"/"Doña": removed from TITLES (never from winner names) before the
-# personal-title test. The three bare forms do not count when a capitalised word follows ("Don Benito Falso").
-PLACE_WITH_TITLE_RE = re.compile(
-    r"(?:Casas\s+de\s+Don\s+(?:Pedro|Antonio|G[óo]mez)|Torre\s+de\s+Don\s+Miguel|Puebla\s+de\s+Don\s+(?:Rodrigo|Fadrique)"
-    r"|Valencia\s+de\s+Don\s+Juan|Villamart[íi]n\s+de\s+Don\s+Sancho|Castrillo\s+de\s+Don\s+Juan"
-    r"|Calzada\s+de\s+Don\s+Diego|Cubo\s+de\s+Don\s+Sancho|Villa\s+de\s+Don\s+Fadrique|Almunia\s+de\s+Do[ñn]a\s+Godina)"
-    r"|(?:Don\s+Benito|Don\s+[ÁA]lvaro|Do[ñn]a\s+Menc[íi]a)(?!\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ])",
-)
-# CIF control: these entity letters carry a letter, these a digit (the rest may carry either).
-CONTROL_LETTER, CONTROL_DIGIT = set("NPQRSW"), set("AB")
 DIR3_RE = re.compile(r"^L01([0-9]{5})[0-9A-Z]$")
-
-
-# ------------------------------------------------------------------ privacy
-
-def cif_control_ok(nif: str) -> bool:
-    """Official CIF check on an already normalised NIF matching NIF_RE."""
-    digits = [int(c) for c in nif[1:8]]
-    total = 0
-    for pos, d in enumerate(digits, start=1):
-        if pos % 2 == 0:
-            total += d
-        else:
-            total += sum(int(c) for c in str(2 * d))
-    control = (10 - total % 10) % 10
-    digit, letter = str(control), "JABCDEFGHI"[control]
-    if nif[0] in CONTROL_LETTER:
-        return nif[8] == letter
-    if nif[0] in CONTROL_DIGIT:
-        return nif[8] == digit
-    return nif[8] in (digit, letter)
-
-
-def normalize_nif(raw: str | None) -> str:
-    return re.sub(r"[\s.\-]", "", raw or "").upper()
-
-
-def clean_text(s: str | None) -> str:
-    """NFKC, no zero-width or bidi characters, single spaces."""
-    s = (s or "").replace("ª", "\ue000").replace("º", "\ue001")  # NFKC would fold them into "a"/"o" ("Dª" -> "Da")
-    s = ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", s)).replace("\ue000", "ª").replace("\ue001", "º")
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def has_personal_marker(s: str, titles: bool = True, places: bool = False) -> bool:
-    """True if the text carries an identity document, contact data or (titles=True) a personal form of address.
-    places=True first removes the municipality names that contain "Don"/"Doña"."""
-    if DNI_NIE_RE.search(s) or CONTACT_RE.search(s):
-        return True
-    if not titles:
-        return False
-    return bool(PERSON_TITLE_RE.search(PLACE_WITH_TITLE_RE.sub(" ", s) if places else s))
-
-
-def safe_body(name: str | None) -> str | None:
-    """Name of the public body, or None if it carries an identity document or contact data. Titles are not tested:
-    town names such as Don Benito are legitimate here."""
-    b = clean_text(name)
-    return None if not b or has_personal_marker(b, titles=False) else b[:NAME_MAX]
-
-
-def publishable_winner(raw_id: str | None, name: str | None):
-    """The ONLY place that decides publishable vs quarantine. Returns (name, nif) or None (quarantine)."""
-    nif = normalize_nif(raw_id)
-    if not NIF_RE.match(nif) or not cif_control_ok(nif):
-        return None
-    clean = clean_text(name)
-    if not clean or has_personal_marker(clean):
-        return None
-    return clean[:NAME_MAX], nif
-
-
-def safe_title(title: str | None) -> str | None:
-    """Tender title usable in a public row, or None (personal-title or DNI/NIE pattern)."""
-    t = clean_text(title)
-    if not t or has_personal_marker(t, places=True):
-        return None
-    return t[:TITLE_MAX]
+NIF_RE = re.compile(r"^[A-Z][0-9]{7}[0-9A-Z]$")
 
 
 # ------------------------------------------------------------------ XML helpers
@@ -202,81 +149,134 @@ def to_int(s: str):
         return None
 
 
+def normalize_nif(raw: str | None) -> str:
+    return re.sub(r"[\s.\-]", "", raw or "").upper()
+
+
 def stamp(updated: str) -> int:
     """ISO timestamp -> sortable int (local time, enough to order versions)."""
     digits = re.sub(r"\D", "", (updated or "")[:19])
     return int(digits) if digits else 0
 
 
+# ------------------------------------------------------------------ body -> municipality
+
+class Resolver:
+    """Official links body -> INE code (see the module docstring). Built from the `dir3_eell` interim."""
+
+    def __init__(self, by_code: dict | None = None, by_nif: dict | None = None):
+        self.by_code = by_code or {}
+        self.by_nif = by_nif or {}
+
+    @classmethod
+    def load(cls) -> "Resolver":
+        d = load_interim("dir3_eell")
+        return cls(d["by_code"], d["by_nif"])
+
+    def resolve(self, dir3: str, chain_dir3: list[str], nif: str):
+        """(ine, via) or None. via is one of VIAS. A body with a company/foundation NIF is never placed (module docstring)."""
+        if is_private_form(nif):
+            return None
+        m = DIR3_RE.match(dir3)
+        if m:
+            return m.group(1), "own"
+        for c in chain_dir3:
+            m = DIR3_RE.match(c)
+            if m:
+                return m.group(1), "chain"
+        if dir3 in self.by_code:
+            return self.by_code[dir3], "dir3"
+        if nif in self.by_nif:
+            return self.by_nif[nif], "nif"
+        return None
+
+
+def party_ids(party) -> tuple[str, str]:
+    """(DIR3, NIF) of a Party element, upper-cased; "" when absent."""
+    dir3 = nif = plat = ""
+    for pid in kids(party, "PartyIdentification"):
+        idel = kid(pid, "ID")
+        scheme = idel.get("schemeName", "") if idel is not None else ""
+        if scheme == "DIR3" and not dir3:
+            dir3 = text(idel).upper()
+        elif scheme == "NIF" and not nif:
+            nif = normalize_nif(text(idel))
+        elif scheme == "ID_OC_PLAT" and not plat:
+            plat = normalize_nif(text(idel))
+    # The Navarra platform has no NIF/DIR3 but its body id (ID_OC_PLAT) IS the body's NIF (e.g. a town hall's "P31..."
+    # NIF). It is only used for an exact lookup in the official DIR3 NIF table, so a platform-internal id (Basque and
+    # Catalan ones look like "24446_25084_25090") never matches anything.
+    if not nif and NIF_RE.match(plat):
+        nif = plat
+    return dir3, nif
+
+
+def chain_dir3(el, depth: int = 0) -> list[str]:
+    """DIR3 codes of every body in the ParentLocatedParty chain under `el` (nearest first)."""
+    out: list[str] = []
+    if depth > 12:
+        return out
+    for p in kids(el, "ParentLocatedParty"):
+        for pid in kids(p, "PartyIdentification"):
+            idel = kid(pid, "ID")
+            if idel is not None and idel.get("schemeName", "") == "DIR3":
+                out.append(text(idel).upper())
+        out += chain_dir3(p, depth + 1)
+    return out
+
+
 # ------------------------------------------------------------------ entry parsing
 
-def parse_entry(entry):
-    """One <entry> -> dict (or None without ContractFolderStatus). Winner names/ids are decided here and dropped."""
+def parse_entry(entry, resolver: Resolver):
+    """One <entry> -> dict (or None without ContractFolderStatus). Winners are never read.
+
+    Returns {"id", "updated", "folder", "key", "ine", "via", ...} for a body that resolves to a town hall, and
+    {"id", "updated", "ine": None, "p": bool} for any other body (cheap: nothing else is parsed)."""
     cfs = kid(entry, "ContractFolderStatus")
     if cfs is None:
         return None
     eid = text(kid(entry, "id"))
     updated = stamp(text(kid(entry, "updated")))
-    link_el = kid(entry, "link")
-    link = link_el.get("href", "") if link_el is not None else ""
-
-    dir3 = nif = ""
-    body = ""
     lcp = kid(cfs, "LocatedContractingParty")
     party = kid(lcp, "Party") if lcp is not None else None
-    if party is not None:
-        for pid in kids(party, "PartyIdentification"):
-            idel = kid(pid, "ID")
-            scheme = idel.get("schemeName", "") if idel is not None else ""
-            if scheme == "DIR3" and not dir3:
-                dir3 = text(idel).upper()
-            elif scheme == "NIF" and not nif:
-                nif = normalize_nif(text(idel))
-        body = safe_body(text(path(party, "PartyName", "Name"))) or ""
-    out = {"id": eid, "updated": updated, "dir3": dir3, "nif": nif, "body": body, "link": link,
-           "folder": text(kid(cfs, "ContractFolderID")), "results": []}
-    m = DIR3_RE.match(dir3)
-    if not m:
-        return out  # not a town hall: nothing else is needed
-
-    proj = kid(cfs, "ProcurementProject")
-    out["type"] = TYPE_LABELS.get(text(kid(proj, "TypeCode")) if proj is not None else "", "other")
-    out["procedure"] = text(path(cfs, "TenderingProcess", "ProcedureCode"))
-    tender_cpv = text(path(proj, "RequiredCommodityClassification", "ItemClassificationCode")) if proj is not None else ""
-    title = text(kid(proj, "Name")) if proj is not None else ""
-    lot_cpv = {}
-    for lot in kids(cfs, "ProcurementProjectLot"):
-        lid = text(kid(lot, "ID"))
-        cpv = text(path(lot, "ProcurementProject", "RequiredCommodityClassification", "ItemClassificationCode"))
-        if lid and cpv:
-            lot_cpv[lid] = cpv
-    results = {}
-    for i, tr in enumerate(kids(cfs, "TenderResult")):
+    dir3, nif = party_ids(party) if party is not None else ("", "")
+    hit = resolver.resolve(dir3, chain_dir3(lcp) if lcp is not None else [], nif)
+    out = {"id": eid, "updated": updated, "ine": None, "p": nif[1:3] if not dir3 and nif.startswith("P") else None}
+    if hit is None:
+        return out
+    out.update(ine=hit[0], via=hit[1], key=dir3 or nif, folder=text(kid(cfs, "ContractFolderID")))
+    tp = kid(cfs, "TenderingProcess")
+    out["procedure"] = text(kid(tp, "ProcedureCode")) if tp is not None else ""
+    out["system"] = text(kid(tp, "ContractingSystemCode")) if tp is not None else ""
+    rows = []
+    for tr in kids(cfs, "TenderResult"):
         code = text(kid(tr, "ResultCode"))
         date = text(kid(tr, "AwardDate"))[:10]
         year = to_int(date[:4]) if date else None
         offers = to_int(text(kid(tr, "ReceivedTenderQuantity")))
         lid = text(path(tr, "AwardedTenderedProject", "ProcurementProjectLotID"))
         amount = to_float(text(path(tr, "AwardedTenderedProject", "LegalMonetaryTotal", "TaxExclusiveAmount")))
-        winner = None
-        if code in AWARDED_RESULT_CODES and year == YEAR:
-            wp = kid(tr, "WinningParty")
-            raw_id = raw_name = ""
-            if wp is not None:
-                ids = kids(wp, "PartyIdentification")
-                pick = next((x for x in ids if kid(x, "ID") is not None and kid(x, "ID").get("schemeName") == "NIF"), None)
-                if pick is None and ids:
-                    pick = ids[0]
-                raw_id = text(kid(pick, "ID")) if pick is not None else ""
-                raw_name = text(path(wp, "PartyName", "Name"))
-            winner = publishable_winner(raw_id, raw_name)  # raw_id / raw_name go out of scope here
-            raw_id = raw_name = ""
-        res = {"code": code, "year": year, "date": date, "offers": offers, "amount": amount, "winner": winner,
-               "cpv": lot_cpv.get(lid) or tender_cpv}
-        results[lid if lid else f"#{i}"] = res  # same lot twice in one entry: keep the last
-    out["results"] = list(results.values())
-    out["title"] = safe_title(title) if any(r["winner"] for r in out["results"]) else None
-    out["ine"] = m.group(1)
+        rows.append((lid, {"code": code, "year": year, "offers": offers, "amount": amount}))
+    out["results"] = lot_results(rows)
+    return out
+
+
+def lot_results(rows) -> list[dict]:
+    """[(lot id, row)] in file order -> one row per lot (rule in the module docstring, "One lot, one amount")."""
+    by_lot: dict[str, list[dict]] = {}
+    for lid, row in rows:
+        by_lot.setdefault(lid, []).append(row)
+    out = []
+    for lot_rows in by_lot.values():
+        last = dict(lot_rows[-1])
+        if last["code"] in AWARDED_RESULT_CODES and not last["amount"]:
+            for earlier in reversed(lot_rows[:-1]):
+                if earlier["code"] in AWARDED_RESULT_CODES and earlier["year"] == last["year"] and (earlier["amount"] or 0) > 0:
+                    last["amount"] = earlier["amount"]
+                    if last["offers"] is None:
+                        last["offers"] = earlier["offers"]
+                    break
+        out.append(last)
     return out
 
 
@@ -290,13 +290,13 @@ def pick_members(names: list[str], sample: int | None) -> list[str]:
 
 
 class Collector:
-    """Keeps the latest version of every entry; heavy records only for town halls."""
+    """Keeps the latest version of every entry; heavy records only for bodies that resolve to a town hall."""
 
     def __init__(self):
         self.seen = {}          # hash(entry id) -> updated stamp (all entries, deleted included)
         self.records = {}       # hash(entry id) -> parsed town-hall entry
         self.tomb = set()       # hash(entry id) whose latest event is a deletion
-        self.p_ids = set()      # hash(entry id) of latest versions whose body has no DIR3 and a "P" NIF
+        self.p_ids = {}         # hash(entry id) -> province digits, latest versions of unplaced bodies with no DIR3 and a "P" NIF
         self.entries_read = 0
         self.deleted = 0
 
@@ -310,11 +310,11 @@ class Collector:
         self.seen[key] = parsed["updated"]
         self.tomb.discard(key)
         self.records.pop(key, None)
-        self.p_ids.discard(key)
-        if DIR3_RE.match(parsed["dir3"]):
+        self.p_ids.pop(key, None)
+        if parsed["ine"] is not None:
             self.records[key] = parsed
-        elif not parsed["dir3"] and parsed["nif"].startswith("P"):
-            self.p_ids.add(key)
+        elif parsed["p"] is not None:
+            self.p_ids[key] = parsed["p"]
 
     def add_deleted(self, ref: str, when: str):
         self.deleted += 1
@@ -324,17 +324,17 @@ class Collector:
             self.seen[key] = w
             self.tomb.add(key)
             self.records.pop(key, None)
-            self.p_ids.discard(key)
+            self.p_ids.pop(key, None)
 
 
-def stream_zip(zpath: Path, members: list[str], coll: Collector, label: str, t0: float):
+def stream_zip(zpath: Path, members: list[str], coll: Collector, resolver: Resolver, label: str, t0: float):
     with zipfile.ZipFile(zpath) as z:
         for n, name in enumerate(members, start=1):
             with z.open(name) as f:
                 for _, el in ET.iterparse(f, events=("end",)):
                     tag = ln(el.tag)
                     if tag == "entry":
-                        coll.add_entry(parse_entry(el))
+                        coll.add_entry(parse_entry(el, resolver))
                         el.clear()
                     elif tag == "deleted-entry":
                         coll.add_deleted(el.get("ref", ""), el.get("when", ""))
@@ -345,18 +345,26 @@ def stream_zip(zpath: Path, members: list[str], coll: Collector, label: str, t0:
 
 # ------------------------------------------------------------------ aggregation
 
+def is_competitive(procedure: str, system: str) -> bool:
+    """True when a lot belongs to the single-bid denominator (see the module docstring)."""
+    return procedure in COMPETITIVE_PROCEDURES and system not in FRAMEWORK_OR_DPS_SYSTEMS
+
+
 def new_muni() -> dict:
-    return {"tenders": 0, "lots": 0, "amount_eur": 0.0, "lots_with_offers": 0, "lots_single_bid": 0, "lots_open": 0,
-            "by_type": {}, "top": []}
+    return {"tenders": 0, "lots": 0, "amount_eur": 0.0,
+            "lots_with_offers": 0, "lots_single_bid_all": 0,  # unfiltered, kept only to show the artefact
+            "lots_competitive": 0, "lots_single_bid": 0,
+            "lots_negotiated": 0, "amount_negotiated_eur": 0.0,
+            "by_via": {}}
 
 
-def aggregate(records, p_count: int, known_ine: set[str], coll_stats: dict) -> tuple[dict, dict]:
-    """Latest town-hall records -> (municipalities, stats). Pure function (unit tested)."""
-    # one tender seen on both platforms: keep the newest version of (DIR3, ContractFolderID)
+def aggregate(records, p_by_province: dict, known_ine: set[str], coll_stats: dict) -> tuple[dict, dict]:
+    """Latest town-hall records -> (municipalities, stats). Pure function (unit tested). Numbers only."""
+    # one tender seen on both platforms: keep the newest version of (body, ContractFolderID)
     best = {}
     dup = 0
     for r in records:
-        k = (r["dir3"], r["folder"]) if r["folder"] else (r["id"],)
+        k = (r["key"], r["folder"]) if r["folder"] else (r["id"],)
         if k in best:
             dup += 1
             if best[k]["updated"] > r["updated"]:
@@ -365,21 +373,20 @@ def aggregate(records, p_count: int, known_ine: set[str], coll_stats: dict) -> t
     munis: dict[str, dict] = {}
     result_codes: dict[str, int] = {}
     procedure_codes: dict[str, int] = {}
+    system_codes: dict[str, int] = {}
     years: dict[str, int] = {}
     ine_unknown: dict[str, int] = {}
-    dir3_bodies = set()
-    ine_ok = set()
+    bodies = set()
+    via_lots = {v: 0 for v in VIAS}
     town_tenders = 0
-    lots_awarded = quarantined = no_amount = 0
-    ignored_other_year = 0
+    lots_awarded = no_amount = ignored_other_year = 0
+    excluded = {"procedure": 0, "system": 0, "no_offers": 0}
     for r in best.values():
         town_tenders += 1
-        dir3_bodies.add(r["dir3"])
-        ine = r["ine"]
-        known = ine in known_ine
-        if known:
-            ine_ok.add(r["dir3"])
+        bodies.add(r["key"])
+        known = r["ine"] in known_ine
         procedure_codes[r["procedure"]] = procedure_codes.get(r["procedure"], 0) + 1
+        system_codes[r["system"]] = system_codes.get(r["system"], 0) + 1
         awarded_here = []
         for res in r["results"]:
             result_codes[res["code"]] = result_codes.get(res["code"], 0) + 1
@@ -393,83 +400,118 @@ def aggregate(records, p_count: int, known_ine: set[str], coll_stats: dict) -> t
         if not awarded_here:
             continue
         lots_awarded += len(awarded_here)
-        quarantined += sum(1 for x in awarded_here if not x["winner"])
         no_amount += sum(1 for x in awarded_here if x["amount"] is None)
         if not known:
-            ine_unknown[ine] = ine_unknown.get(ine, 0) + 1
+            ine_unknown[r["ine"]] = ine_unknown.get(r["ine"], 0) + 1
             continue
-        m = munis.setdefault(ine, new_muni())
+        m = munis.setdefault(r["ine"], new_muni())
         m["tenders"] += 1
-        bt = m["by_type"].setdefault(r["type"], {"lots": 0, "amount_eur": 0.0})
+        bv = m["by_via"].setdefault(r["via"], {"lots": 0, "amount_eur": 0.0, "lots_competitive": 0, "lots_single_bid": 0})
+        comp = is_competitive(r["procedure"], r["system"])
         for x in awarded_here:
             amt = x["amount"] or 0.0
             m["lots"] += 1
             m["amount_eur"] += amt
-            bt["lots"] += 1
-            bt["amount_eur"] += amt
+            bv["lots"] += 1
+            bv["amount_eur"] += amt
+            via_lots[r["via"]] += 1
             if x["offers"] is not None:
                 m["lots_with_offers"] += 1
                 if x["offers"] == 1:
+                    m["lots_single_bid_all"] += 1
+            if comp and x["offers"] is not None:
+                m["lots_competitive"] += 1
+                bv["lots_competitive"] += 1
+                if x["offers"] == 1:
                     m["lots_single_bid"] += 1
-            if r["procedure"] in OPEN_PROCEDURE_CODES:
-                m["lots_open"] += 1
-            if x["winner"] and r.get("title") and x["amount"] is not None:
-                m["top"].append({"title": r["title"], "cpv": x["cpv"], "amount_eur": round(x["amount"], 2), "date": x["date"],
-                                 "procedure": r["procedure"], "offers": x["offers"], "winner": x["winner"][0],
-                                 "winner_nif": x["winner"][1], "link": r["link"], "body": r["body"]})
-        bt["amount_eur"] = round(bt["amount_eur"], 2)
+                    bv["lots_single_bid"] += 1
+            elif not comp:
+                excluded["procedure" if r["system"] not in FRAMEWORK_OR_DPS_SYSTEMS else "system"] += 1
+            else:
+                excluded["no_offers"] += 1
+            if r["procedure"] == NEGOTIATED_PROCEDURE:
+                m["lots_negotiated"] += 1
+                m["amount_negotiated_eur"] += amt
     for m in munis.values():
         m["amount_eur"] = round(m["amount_eur"], 2)
-        m["top"] = sorted(m["top"], key=lambda t: -t["amount_eur"])[:TOP_N]
-        for v in m["by_type"].values():
+        m["amount_negotiated_eur"] = round(m["amount_negotiated_eur"], 2)
+        for v in m["by_via"].values():
             v["amount_eur"] = round(v["amount_eur"], 2)
     stats = {
         **coll_stats,
         "tenders_town_halls": town_tenders,
         "cross_platform_duplicates": dup,
-        "dir3_l01_bodies": len(dir3_bodies),
-        "ine_matched": len(ine_ok),
+        "bodies_placed": len(bodies),
         "ine_unknown": sorted(ine_unknown),
-        "unmatched_p": p_count,
+        "unmatched_p": sum(p_by_province.values()),
+        "unmatched_p_by_province": dict(sorted(p_by_province.items())),
         "lots_awarded_2025": lots_awarded,
         "lots_awarded_other_year_ignored": ignored_other_year,
         "lots_without_amount": no_amount,
-        "quarantined_lots": quarantined,
-        "quarantine_share": round(quarantined / lots_awarded, 4) if lots_awarded else None,
+        "lots_by_via": via_lots,
+        "single_bid_excluded_lots": excluded,
         "result_codes": dict(sorted(result_codes.items())),
         "procedure_codes": dict(sorted(procedure_codes.items())),
+        "system_codes": dict(sorted(system_codes.items())),
         "years": dict(sorted(years.items())),
     }
     return dict(sorted(munis.items())), stats
 
 
 NOTE = (
-    "Contratos adjudicados en 2025 (año de la fecha de adjudicación) por ayuntamientos que publican en la Plataforma de "
-    "Contratación del Sector Público o en las plataformas autonómicas agregadas. No incluye contratos menores. "
-    "Cuentan los lotes adjudicados, adjudicados definitivamente y formalizados; no cuentan las adjudicaciones provisionales, "
-    "los desiertos, los desistimientos ni los encargos a medios propios. Se toma la última versión publicada de cada "
-    "licitación. Los ayuntamientos que contratan fuera de estas plataformas o sin código DIR3 no aparecen. Los contratos "
-    "con adjudicatarios que no son personas jurídicas con NIF válido cuentan en los totales, pero no se publica "
-    "su nombre ni su identificador."
+    "Importe adjudicado en 2025 (año de la fecha de adjudicación) por ayuntamientos y sus organismos autónomos, según la "
+    "Plataforma de Contratación del Sector Público (perfiles del contratante; las plataformas autonómicas agregadas se leen, "
+    "pero en 2025 no aportan lotes porque publican las adjudicaciones sin fecha de adjudicación). Es el importe adjudicado, sin IVA, "
+    "no el gasto del año: un contrato de varios años cuenta entero en el año en que se adjudica. Un acuerdo marco y los contratos "
+    "basados en él se suman los dos, así que el importe puede contar dos veces el mismo dinero. No incluye contratos "
+    "menores. Cuentan los lotes adjudicados, adjudicados definitivamente y formalizados; no cuentan las adjudicaciones "
+    "provisionales, los desiertos, los desistimientos ni los encargos a medios propios. Se toma la última versión publicada de "
+    "cada licitación y cada lote cuenta una vez. Cada órgano se asigna a su municipio por su código DIR3, por el DIR3 de "
+    "sus órganos superiores o por su NIF en el directorio oficial DIR3; no se asigna por el nombre. No cuentan las empresas "
+    "municipales, fundaciones ni consorcios: se descartan los órganos cuyo NIF es de sociedad, fundación o asociación. Los ayuntamientos que contratan fuera de estas plataformas no aparecen. "
+    "No se guarda ni se publica quién ganó cada contrato."
 )
 
 
 def known_municipalities() -> set[str]:
-    import json
     d = json.loads((INTERIM / "gisco_lau.json").read_text())["data"]
     return {m["code"] for m in d["municipalities"]}
+
+
+def cite_zips() -> list[str]:
+    """Write the manifest (url, sha256, bytes, retrieved) of the local ZIPs so the catalog can cite them.
+
+    The ZIPs live in data/raw/placsp_bulk and are fetched by hand (2.2 GB), so they never went through fetch.download:
+    their hash is computed here, once per file (the entry is reused while size and modification time do not change)."""
+    mpath = fetch.manifest_path("placsp")
+    manifest = fetch.read_manifest("placsp")
+    for key, name in ZIPS.items():
+        p = RAW / BULK_DIR / name
+        st = p.stat()
+        mtime = datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(timespec="seconds")
+        old = manifest.get(name)
+        if old and old.get("bytes") == st.st_size and old.get("retrieved") == mtime:
+            continue
+        h = hashlib.sha256()
+        with open(p, "rb") as f:
+            while chunk := f.read(1 << 22):
+                h.update(chunk)
+        manifest[name] = {"url": URLS[key], "sha256": h.hexdigest(), "bytes": st.st_size, "retrieved": mtime}
+    atomic_write_text(mpath, json.dumps(manifest, indent=2, sort_keys=True))
+    return sorted(ZIPS.values())
 
 
 class Placsp(Source):
     info = SourceInfo(
         id="placsp",
-        title="Plataforma de Contratación del Sector Público: licitaciones de ayuntamientos 2025",
+        title="Plataforma de Contratación del Sector Público: adjudicaciones de ayuntamientos 2025",
         publisher="Ministerio de Hacienda, Plataforma de Contratación del Sector Público (PLACSP)",
         homepage="https://contrataciondelestado.es/wps/portal/DatosAbiertos",
         license="Datos abiertos del sector público; reutilización con cita de la fuente (Ley 37/2007).",
-        description="Contratos adjudicados por ayuntamientos en 2025, sin contratos menores: recuentos, importes y "
-        "licitaciones con una sola oferta por municipio.",
-        used_for=["Solo interim: contratación pública municipal (aún sin constructor)"],
+        description="Contratos adjudicados por ayuntamientos y sus organismos autónomos en 2025, sin contratos menores: importe adjudicado, "
+        "lotes con una sola oferta (solo en procedimientos con competencia) y lotes por procedimiento negociado sin publicidad, por municipio. "
+        "Solo agregados: no se guarda ni se publica quién ganó.",
+        used_for=["Lentes de contratación pública municipal: importe adjudicado por habitante, lotes con una sola oferta y negociado sin publicidad"],
     )
 
     @property
@@ -491,10 +533,12 @@ class Placsp(Source):
                 while chunk := r.read(1 << 20):
                     out.write(chunk)
             os.replace(tmp, dest)
+        cite_zips()
 
     def process(self) -> dict:
         sample = int(os.environ.get("PLACSP_SAMPLE", "0") or 0) or None
         t0 = time.time()
+        resolver = Resolver.load()
         coll = Collector()
         downloaded = ""
         for key, name in ZIPS.items():
@@ -505,12 +549,13 @@ class Placsp(Source):
             with zipfile.ZipFile(zpath) as z:
                 members = pick_members(z.namelist(), sample)
             print(f"    {key}: {len(members)} members{' (SAMPLE)' if sample else ''}", flush=True)
-            stream_zip(zpath, members, coll, key, t0)
+            stream_zip(zpath, members, coll, resolver, key, t0)
         munis, stats = aggregate(
-            coll.records.values(), len(coll.p_ids), known_municipalities(),
+            coll.records.values(), dict(Counter(coll.p_ids.values())), known_municipalities(),
             {"entries_read": coll.entries_read, "deleted_entries": coll.deleted,
              "tenders_latest": len(coll.seen) - len(coll.tomb),
              "members_sampled": sample or "all"},
         )
         print(f"    parse+aggregate {time.time() - t0:.0f}s, {len(munis)} municipalities", file=sys.stderr)
-        return {"vintage": str(YEAR), "downloaded": downloaded, "municipalities": munis, "stats": stats, "note": NOTE}
+        return {"vintage": str(YEAR), "downloaded": downloaded, "municipalities": munis, "stats": stats, "note": NOTE,
+                "_files": cite_zips()}

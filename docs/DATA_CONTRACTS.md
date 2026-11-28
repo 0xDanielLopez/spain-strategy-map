@@ -316,15 +316,16 @@ euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE st
 - `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
   Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
   Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 15 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `indicators[]`: 16 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
-  are `null`), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  are `null`), unemployment ("Paro registrado (<month>)", `pct`, 1 decimal, `bad`: SEPE registered unemployed over residents
+  15-64, see "Registered unemployment"; `null` where the SEPE hides the figure), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
   hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
-  and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five before it are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
-  `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better` or `neutral`.
-- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 15 indicator keys (cols 5..19).
+  and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five from non_primary to crime_rate are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
+  `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better`, `neutral` or `bad`.
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 16 indicator keys (cols 5..20).
   `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
   `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
   per-code object in sueldos.json would go over its 60 kB limit.
@@ -970,6 +971,47 @@ hexes where those towns hold at least 90 % of the population have a value (137 o
 `counties.json` adds the columns `dwellings_total`, `non_primary`, `tourist`, `born_abroad`, `immigration`, `crime_rate`
 (null = no data).
 
+### Registered unemployment (SEPE): lens `unemployment`, counties column, front-page indicator
+
+Sources `sepe_paro` (`pipeline/sources/sepe_paro.py`) and `ine_age` (`pipeline/sources/ine_age.py`); the lens is built by
+`lenses.py`, the column by `explorer.py`, the indicator by `simple.py`.
+
+- `sepe_paro`: the SEPE open-data CSV "Paro registrado por municipios", one file per year
+  (`https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos/Paro_por_municipios_<year>_csv.csv`,
+  ISO-8859-1, `;`, a title line above the header, one row per municipality and month, INE 5-digit code). The latest published
+  year and the one before it are fetched (a 12-month comparison). Months of the current year grow: `fetch --force` refreshes.
+  Licence: the SEPE open-data legal notice (reuse allowed, commercial or not, RD 1495/2011) with these conditions: do not
+  distort the meaning; cite "Origen de los datos: Servicio Público de Empleo Estatal"; give the date of the last update; do
+  not suggest that the SEPE takes part, sponsors or supports the reuse. The wording is in the source's `SourceInfo.license`.
+  Interim `sepe_paro`: `{"latest": "202610", "latest_label", "year_ago": "202510" | null, "months": [...], "labels",
+  "municipalities": {ine: {"months": {YYYYMM: total | null}, "latest": {"men", "women", "sectors": {agriculture, industry,
+  construction, services, no_previous_job}} | null}}, "national": {YYYYMM: {"sum", "municipalities", "secret"}}}`. Only counts,
+  no personal data. **Secrecy**: the SEPE writes `<5` for 1 to 4 people. That is `null`, never 0 (a `0` in the file is a real
+  0). The sex and sector splits are `null` as soon as one of their cells is `<5`. `national[*].sum` adds only the municipalities
+  with a figure, so it is a little below the true total.
+  **Merged municipalities**: the SEPE still publishes Cesuras (15026) + Oza dos Ríos (15063) and Cerdedo (36011) + Cotobade
+  (36012) under their old codes, and gives the merged code Oza-Cesuras (15902) a false row of zeros and omits Cerdedo-Cotobade
+  (36902). `sepe_paro.MERGED` adds the old codes into the merged INE code (a secret part makes the sum `null`) and drops the old
+  codes.
+- `ine_age`: INE table 68535 (Censo anual de población, municipality x sex x five-year age group x nationality, about 1 GB),
+  streamed; only sex Total and nationality Total are kept. Interim `ine_age`: `{"period": "2026", "municipalities": {ine:
+  {"pop", "pop_15_64"}}}` for the latest period. The current table has five-year groups (INE publishes single-year ages by municipality only up to 2022, table
+  33859), so **16-64 cannot be built for the current year: the denominator is residents aged 15 to 64** (a third option
+  beside the spec's 16-64 or total population; understates rates by about 1.7 % relative) (ten groups, 15-19 to 60-64; `null` if any group is missing). Population is on
+  1 January of the period, unemployment is of the SEPE month: two dates, as in the tourist lenses.
+- Lens `unemployment` ("Paro registrado", group `prosperity`, icon `l-income`, `pct`, `higher_is: bad`, source `sepe_paro`): hex value =
+  sum(f x unemployed) / sum(f x residents 15-64) over the municipalities of the hex with both numbers, null below
+  COVERAGE_MIN = 0.9 of the hex population (so hexes made of small towns under secrecy have no value). Fraction 0..1.
+  The description carries the SEPE month and the population year; `lenses.json` attribution adds the SEPE credit.
+- `counties.json`: last column `unemployment` (fraction 0..1, 4 decimals; `null` = secret `<5` or no 15-64 population).
+- `simple.json`: indicator 15 (`mayor_pay` stays last), `unemployment` (`pct`, 1 decimal everywhere, `higher_is: "bad"`, icon 💼): `year` is
+  the year of the SEPE month, `label` and `source` name the month ("Paro registrado (octubre de 2026)"); `meta.years.unemployment`
+  is the year and `meta.unemployment_month` is `"2026-10"`. Province and nation values are population-weighted means of the
+  municipal rates (as for `crime_rate`); `null` municipalities are left out.
+- `check`: the national registered rate (sum of unemployed over residents 15-64, municipalities with both) must be 5 to 15 %
+  (FAIL), no municipality above 60 % (FAIL), municipalities with a value at least 60 % (WARN), and the lens must cite the SEPE
+  and table 68535.
+
 Every transparency file is built by `pipeline/build/transparency.py` and has `vintage`, `updated`, `note` and
 `attribution` [{data, source, license}]. Only codes, public-body names and numbers (`check.privacy_violations` runs on
 each file before it is written).
@@ -1105,18 +1147,64 @@ Library `pipeline/sources/ine_sections.py` (not part of the national build; help
 - Only aggregates per section / district / municipality; nothing about persons.
 - The `IneSections` source class is not auto-registered (the national `sources.json` would gain an entry); register by setting `info = INFO` on the class.
 
-### PLACSP (interim only)
+### PLACSP and DIR3 (town-hall procurement lenses)
 
-`data/interim/placsp.json` (source `placsp`, no builder yet): public procurement of town halls awarded in 2025, from the
-PLACSP yearly ZIPs (perfiles del contratante and aggregated regional platforms, both without minor contracts), streamed
-without extracting. `{"vintage": "2025", "downloaded", "municipalities": {ine: {tenders, lots, amount_eur,
-lots_with_offers, lots_single_bid, lots_open, by_type: {works|services|supplies|concessions|other: {lots, amount_eur}},
-top: [<=10 {title, cpv, amount_eur, date, procedure, offers, winner, winner_nif, link, body}]}}, "stats": {...}, "note"}`.
-Town hall = DIR3 `L01` + INE code (5 digits) + 1 character. Awarded = TenderResultCode 2, 8 or 9 with AwardDate in 2025;
-open = ProcedureCode 1 or 9. Amounts are without VAT. Only a winner with a valid legal-entity NIF (format and control
-character) and no personal title in its name is published in `top`; every other winner is quarantined: it counts in the
-totals and its name and id are never stored. Any builder must show only municipality totals plus `top`, and must pass
-`check.privacy_violations`. `PLACSP_SAMPLE=N` processes every k-th member of each ZIP (a test run, not for publishing).
+Two sources feed three lenses of group `prosperity` (`contracts_awarded_pc`, `contracts_single_bid`,
+`contracts_negotiated`; built by `lenses.py`, REQUIRES `placsp`). AGGREGATES ONLY: nothing about who won a contract is read,
+kept or written (no winner, no NIF of a winner, no tender title, no body name, no link).
+
+`data/interim/dir3_eell.json` (source `dir3_eell`, DIR3 "Listado Unidades EELL", Agencia Estatal de Administracion Digital,
+Ley 37/2007 with attribution): `{"by_code": {DIR3 unit code: INE}, "by_nif": {NIF: INE}, "stats"}`. Only units whose root
+unit is a town hall (`L01` + 5-digit INE + 1 check character) and whose entity type is AY (ayuntamiento and its internal
+units) or OA (organismo autonomo) and whose NIF is not a company, foundation or association one (first letter in
+`PRIVATE_FORM_LETTERS` = A B C D E F G H J N R U V W; the official table files many companies and foundations as AY/OA);
+municipal companies, foundations, consortia and entidades locales menores are left out (other legal persons). `placsp.Resolver`
+applies the same NIF-letter rule to the body of a lot on every route, so `own` and `chain` do not count companies either. A NIF that points to two municipalities is dropped. Names and contacts are discarded at read time.
+
+`data/interim/placsp.json` (source `placsp`; process after `dir3_eell`): `{"vintage": "2025", "downloaded",
+"municipalities": {ine: {tenders, lots, amount_eur, lots_with_offers, lots_single_bid_all, lots_competitive, lots_single_bid,
+lots_negotiated, amount_negotiated_eur, by_via: {own|chain|dir3|nif: {lots, amount_eur}}}}, "stats": {...}, "note"}`. Numbers
+only. The PLACSP yearly ZIPs (perfiles del contratante and aggregated regional platforms, both without minor contracts) are
+streamed without extracting. `PLACSP_SAMPLE=N` processes every k-th member (a test run; the lens builder refuses it:
+`stats.members_sampled` must be `"all"`). `files` cites both ZIPs (hashes written to `data/raw/placsp/manifest.json`).
+
+*Scope.* A body belongs to municipality X when (in this order) its own DIR3 is the town hall `L01`+X (`own`), ANY body of its
+`ParentLocatedParty` chain carries such a DIR3 (`chain`: districts and organismos autonomos), its own DIR3 is a unit of X in
+`dir3_eell` (`dir3`), or its NIF is a NIF of X or of one of its units in `dir3_eell` (`nif`: the only route for platforms that
+publish without DIR3). Never by name. Municipal companies, foundations and consortia do not count (lens wording:
+"ayuntamientos y sus organismos autonomos"). Awarded = TenderResultCode 2, 8 or 9 with AwardDate in 2025; only the latest
+version of each entry; a tender on both platforms under the same (body, ContractFolderID) once; a lot once (several
+TenderResult rows of a lot: the last row wins, except that an awarded last row with amount 0 or none takes the amount of the
+last earlier awarded row of the same year with amount > 0; rule `lot_results` in `placsp.py`). Amounts are
+`TaxExclusiveAmount`, so they are awarded amounts without VAT (a multi-year contract counts fully in the year it is awarded;
+minor contracts are not in the source): the lens says "importe adjudicado", never "gasto".
+
+*Single bid.* Denominator = lots with offers known, procedure in {1 open, 2 restricted, 4 negotiated with publicity, 5
+competitive dialogue, 8 design contest, 9 simplified open, 10 innovation partnership, 13 tender with negotiation} AND
+ContractingSystemCode not 3 or 4 (based on a framework agreement or on a dynamic purchasing system). Left out: procedures 7
+(derived from a framework agreement), 11 (derived from an innovation partnership), 12 (based on a dynamic purchasing
+system), 3 (negotiated without publicity, its own lens), 100 (own internal rules), 999 (other) and any other code; list names
+`SyndicationTenderingProcessCode-2.07` and `ContractingSystemTypeCode-2.08`, meanings in the `placsp.py` docstring.
+`lots_single_bid_all` / `lots_with_offers` keep the unfiltered figure only to show the artefact.
+
+*Aggregated platforms.* Only `AwardDate` gives the award year, and no awarded row of the aggregated regional platforms ZIP
+has one, so in 2025 it adds 0 lots (all come from the perfiles ZIP). Besides Navarra, this leaves out the Galician
+municipalities (about 60 with lots under a formalisation-date fallback) and the Catalan and Basque feeds. The formalisation
+date (`Contract/IssueDate`) is not used as a fallback: it is another date. Lens descriptions say so.
+
+*Framework agreements.* `amount_eur` sums the awarded amount of lots that establish a framework agreement or a dynamic purchasing
+system (`ContractingSystemCode` 1, 2; code 1 is about 4 % of the amount) and also of the contracts based on them (code 3, about 3.5 %).
+The framework amount is usually a ceiling the call-offs spend, so the sum can count the same money twice. Not excluded; the
+`contracts_awarded_pc` description and note say it.
+
+*Coverage of fix 3 (NIF -> municipality).* Navarra: the platform's body id (`ID_OC_PLAT`) is the body's NIF and is looked up in the DIR3 table (exact match only), but its awards carry no AwardDate, so none counts as awarded in 2025: no data. Cataluna and Pais Vasco: their platforms publish bodies with only an internal id (`ID_OC_PLAT` like `24446_25084_25090`), no NIF and no DIR3, and no official table was found that maps those ids to a municipality (DIR3 EELL, datos.gob.es and the regional catalogues were tried); they stay "sin dato" and the lens descriptions say so. Names are never matched.
+
+*Lenses.* Each municipality is spread over the hexes by area (as the INE lenses); a hex shows a value only if municipalities
+with a procurement record hold at least 90 % of its population. `contracts_awarded_pc` = sum of `amount_eur` / population
+(eur per inhabitant, format `eur`). `contracts_single_bid` = `lots_single_bid` / `lots_competitive`; `contracts_negotiated` =
+`lots_negotiated` / `lots` (share of lots, not of amount). The two shares are null in a hex whose weighted denominator is
+below `MIN_LOTS` = 10 lots. A municipality without a record is "no data", never 0. `check.procurement_lens_violations` (run by
+`check_lenses` and by the tests) allows only fixed texts, a colour ramp, a numeric domain and numeric-or-null values.
 
 ## City scopes (the same map at city scale)
 
