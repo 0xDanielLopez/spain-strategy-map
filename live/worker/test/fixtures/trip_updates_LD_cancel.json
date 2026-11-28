@@ -1,0 +1,501 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1795869115"
+ },
+ "entity": [
+  {
+   "id": "TUADDED_SPECIAL_9787820261128",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "SPECIAL_9787820261128",
+     "scheduleRelationship": "ADDED"
+    },
+    "stopTimeUpdate": [
+     {
+      "stopSequence": 1,
+      "arrival": {
+       "time": "1795863000"
+      },
+      "departure": {
+       "time": "1795863000"
+      },
+      "stopId": "71801"
+     },
+     {
+      "stopSequence": 78,
+      "arrival": {
+       "time": "1795875360"
+      },
+      "departure": {
+       "time": "1795875360"
+      },
+      "stopId": "60000"
+     }
+    ]
+   }
+  },
+  {
+   "id": "TUCANCEL_0062112026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0062112026-11-28",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_0062122026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0062122026-11-28",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_0062132026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0062132026-11-28",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_0062142026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0062142026-11-28",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_0062152026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0062152026-11-28",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_3762112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3762112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_3762122026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3762122026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1260012026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1260012026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1261412026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1261412026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1260112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1260112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1712412026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1712412026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1712512026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1712512026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1806112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1806112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_3806112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3806112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1810012026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1810012026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_3850012026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3850012026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1750112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1750112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1505212026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1505212026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1505312026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1505312026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1504512026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1504512026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1504612026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1504612026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_7187012026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "7187012026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_7183112026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "7183112026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_7185012026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "7185012026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1500712026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1500712026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1500712026-11-27",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1500712026-11-27",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUUPDATE_0029912026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0029912026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 1200,
+       "time": "1795865700"
+      },
+      "stopId": "18000"
+     }
+    ],
+    "delay": 1200
+   }
+  },
+  {
+   "id": "TUUPDATE_0029922026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0029922026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 1200,
+       "time": "1795865700"
+      },
+      "stopId": "18000"
+     }
+    ],
+    "delay": 1200
+   }
+  },
+  {
+   "id": "TUUPDATE_0028312026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0028312026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": -360,
+       "time": "1795861680"
+      },
+      "stopId": "11200"
+     }
+    ],
+    "delay": -360
+   }
+  },
+  {
+   "id": "TUUPDATE_0146012026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0146012026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 360,
+       "time": "1795864730"
+      },
+      "stopId": "62002"
+     }
+    ],
+    "delay": 360
+   }
+  },
+  {
+   "id": "TUUPDATE_0146022026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0146022026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 360,
+       "time": "1795864730"
+      },
+      "stopId": "62002"
+     }
+    ],
+    "delay": 360
+   }
+  },
+  {
+   "id": "TUUPDATE_0146032026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0146032026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 360,
+       "time": "1795864730"
+      },
+      "stopId": "62002"
+     }
+    ],
+    "delay": 360
+   }
+  },
+  {
+   "id": "TUUPDATE_0046312026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0046312026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 60,
+       "time": "1795866060"
+      },
+      "stopId": "65300"
+     }
+    ],
+    "delay": 60
+   }
+  },
+  {
+   "id": "TUUPDATE_0053312026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0053312026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 2040,
+       "time": "1795864030"
+      },
+      "stopId": "71801"
+     }
+    ],
+    "delay": 2040
+   }
+  },
+  {
+   "id": "TUUPDATE_0053322026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0053322026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 2040,
+       "time": "1795864030"
+      },
+      "stopId": "71801"
+     }
+    ],
+    "delay": 2040
+   }
+  },
+  {
+   "id": "TUUPDATE_0043812026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0043812026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 300,
+       "time": "1795863330"
+      },
+      "stopId": "81002"
+     }
+    ],
+    "delay": 300
+   }
+  },
+  {
+   "id": "TUUPDATE_0043822026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0043822026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 300,
+       "time": "1795863330"
+      },
+      "stopId": "81002"
+     }
+    ],
+    "delay": 300
+   }
+  },
+  {
+   "id": "TUUPDATE_0043832026-11-28",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "0043832026-11-28",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 300,
+       "time": "1795863330"
+      },
+      "stopId": "81002"
+     }
+    ],
+    "delay": 300
+   }
+  }
+ ]
+}

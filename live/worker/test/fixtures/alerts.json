@@ -1,0 +1,663 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1795869110"
+ },
+ "entity": [
+  {
+   "id": "AVISO_529183",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795868700"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0054C3"
+     },
+     {
+      "routeId": "40T0026C3"
+     },
+     {
+      "routeId": "40T0044C3"
+     },
+     {
+      "routeId": "40T0043C3"
+     },
+     {
+      "routeId": "40T0055C3"
+     },
+     {
+      "routeId": "40T0017C3"
+     },
+     {
+      "routeId": "40T0046C3"
+     },
+     {
+      "routeId": "40T0008C3"
+     },
+     {
+      "routeId": "40T0045C3"
+     },
+     {
+      "routeId": "40T0007C3"
+     },
+     {
+      "routeId": "40T0025C3"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Línea C3. Tren con salida prevista a las 13:03h de la estación de Buñol con destino València Sant Isidre, efectúa su salida con 18 minutos de retraso. \t\t\t\t",
+       "language": "es"
+      },
+      {
+       "text": "Línia C3. Tren amb eixida prevista a les 13:03h de l'estació de Buñol amb destinació València Sant Isidre, efectua la seua eixida amb 18 minuts de retard. \t\t",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_529023",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795823220"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0054C3"
+     },
+     {
+      "routeId": "40T0026C3"
+     },
+     {
+      "routeId": "40T0044C3"
+     },
+     {
+      "routeId": "40T0043C3"
+     },
+     {
+      "routeId": "40T0055C3"
+     },
+     {
+      "routeId": "40T0017C3"
+     },
+     {
+      "routeId": "40T0046C3"
+     },
+     {
+      "routeId": "40T0008C3"
+     },
+     {
+      "routeId": "40T0045C3"
+     },
+     {
+      "routeId": "40T0007C3"
+     },
+     {
+      "routeId": "40T0025C3"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "El Gran Premi Motul de la Comunitat Valenciana 2026. Línia C3, horaris especials els dies 28 i 29 de novembre. Recordem que la capçalera d'origen i destinació és l'estació de València Sant Isidre. Poden consultar els horaris a continuació en la nostra web: https://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar\r\n",
+       "language": "es"
+      },
+      {
+       "text": "El Gran Premio Motul de la Comunitat Valenciana 2026. Línea C3, horarios especiales los días 28 y 29 de noviembre. Recordamos que la cabecera de origen y destino es la estación de Valencia Sant Isidre. Pueden consultar los horarios a continuación en nuestra página web: https://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528843",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795773240"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "65202"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de Almenara, sentido Castelló de vía 2, se encuentra fuera de servicio. Disculpen las molestias.",
+       "language": "es"
+      },
+      {
+       "text": "Ascensor de l'estació de Almenara, sentit Castelló de via 2, es troba fora de servei. Disculpen les molèsties.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528724",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795696020"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "40T0002C1"
+     },
+     {
+      "routeId": "40T0001C1"
+     },
+     {
+      "routeId": "40T0049C2"
+     },
+     {
+      "routeId": "40T0030C2"
+     },
+     {
+      "routeId": "40T0006C2"
+     },
+     {
+      "routeId": "40T0029C2"
+     },
+     {
+      "routeId": "40T0005C2"
+     },
+     {
+      "routeId": "40T0050C2"
+     },
+     {
+      "routeId": "40T0052C2"
+     },
+     {
+      "routeId": "40T0051C2"
+     },
+     {
+      "routeId": "40T0054C3"
+     },
+     {
+      "routeId": "40T0026C3"
+     },
+     {
+      "routeId": "40T0044C3"
+     },
+     {
+      "routeId": "40T0043C3"
+     },
+     {
+      "routeId": "40T0055C3"
+     },
+     {
+      "routeId": "40T0017C3"
+     },
+     {
+      "routeId": "40T0046C3"
+     },
+     {
+      "routeId": "40T0008C3"
+     },
+     {
+      "routeId": "40T0045C3"
+     },
+     {
+      "routeId": "40T0007C3"
+     },
+     {
+      "routeId": "40T0025C3"
+     },
+     {
+      "routeId": "40T0031C5"
+     },
+     {
+      "routeId": "40T0053C5"
+     },
+     {
+      "routeId": "40T0056C5"
+     },
+     {
+      "routeId": "40T0020C5"
+     },
+     {
+      "routeId": "40T0012C5"
+     },
+     {
+      "routeId": "40T0011C5"
+     },
+     {
+      "routeId": "40T0019C5"
+     },
+     {
+      "routeId": "40T0016C6"
+     },
+     {
+      "routeId": "40T0015C6"
+     },
+     {
+      "routeId": "40T0021C6"
+     },
+     {
+      "routeId": "40T0022C6"
+     },
+     {
+      "routeId": "40T0014C6"
+     },
+     {
+      "routeId": "40T0013C6"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "#Línea C3. Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino a la estación de València Font de Sant Lluis, debido a la finalización de las obras de mejora de la infraestructura en la misma. Los viajeros con título de transporte SUMA y origen/destino València Nord, pueden realizar transbordo en València Sant Isidre con Metro. Los viajeros con origen/destino València Nord y con título de transporte válido para viajar en Cercanías, pueden realizar transbordo en València Font de Sant Lluis utilizando los servicios de la línea C6. Pueden consultar los horarios a través de nuestra página web:\r\nhttps://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+       "language": "es"
+      },
+      {
+       "text": "#Línia C3. Entren en vigor nous horaris a partir del 30 de novembre. Els Cercanías de la línia C3 modifiquen la seua capçalera d'origen i destinació a l'estació de València Font de Sant Lluis, a causa de la finalització de les obres de millora de la infraestructura en esta. Els viatgers amb títol de transport SUMA i origen/destine València Nord, poden realitzar transbord a València Sant Isidre amb Metro. Els viatgers amb origen/destine València Nord i amb títol de transport vàlid per a viatjar en Cercanías, poden realitzar transbord a València Font de Sant Lluis utilitzant els serveis de la línia C6. Poden consultar els horaris a través de la nostra pàgina web:\r\nhttps://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528708",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795692120"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "64103"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "En estos momentos Renfe no garantiza accesibilidad a la estación de Carcaixent para usuarios con movilidad reducida. Disculpen las molestias.",
+       "language": "es"
+      },
+      {
+       "text": "En estos moments Renfe no garantix accessibilitat a l'estació de Carcaixent per a usuaris amb mobilitat reduïda. Disculpen les molèsties.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528707",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795692000"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "64105"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "En estos momentos Renfe no garantiza accesibilidad a la estación de Algemesí para usuarios con movilidad reducida. Disculpen las molestias.",
+       "language": "es"
+      },
+      {
+       "text": "En estos moments Renfe no garantix accessibilitat a l'estació d' Algemesí  per a usuaris amb mobilitat reduïda. Disculpen les molèsties.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_528703",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795688100"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "10002"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de Pozuelo que da acceso a la vía 1 sentido Atocha, se encuentra fuera de servicio. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_528686",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795688040"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "70005"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de Vallecas que da acceso del vestíbulo al metro, se encuentra fuera de servicio. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_526343",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794721560"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "18101"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de Sol, con acceso desde la plaza Puerta del Sol, se encuentra fuera de servicio. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_528227",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1795529820"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "10T0005C2"
+     },
+     {
+      "routeId": "10T0006C2"
+     },
+     {
+      "routeId": "10T0050C2"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "#MadC2c Por causas operativas. Queda suspendido temporalmente la circulación de trenes civis, hasta nuevo aviso. Trenes con origen Chamartín y destino Guadalajara, y trenes con origen Guadalajara y destino Chamartín. Sentimos las molestias ocasionadas y agradecemos su comprensión.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_483553",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1774611420"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "10T0110C9"
+     },
+     {
+      "routeId": "10T0111C9"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "#MadC9 Por obras de reforma integral en la línea C-9, se encuentra suspendido el servicio de trenes entre las estaciones de Cercedilla-Puerto de Navacerrada-Los Cotos. Se ha establecido un servicio especial de autobuses con reserva de plaza.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "AVISO_467462",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1765528080"
+     }
+    ],
+    "informedEntity": [
+     {
+      "routeId": "10T0110C9"
+     },
+     {
+      "routeId": "10T0111C9"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "#MadC9 Debido a las obras que se están realizando en la línea C-9, los aseos públicos de la estación de Cercedilla permanecen temporalmente inoperativos. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_526077",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794602220"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "10007"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensores de la estación Majadahonda, con acceso a las vías 1 y 2 sentido Príncipe Pío-Chamartín y sentido Villalba-Alcalá de Henares, se encuentran fuera de servicio.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_525804",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794501600"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "60101"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de San Cristóbal Industrial, con acceso a vía 2, sentido Aranjuez, se encuentra fuera de servicio.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_525797",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794500400"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "35009"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Plataforma de la estación de Zarzaquemada, con acceso a la estación desde la calle María Moliner, se encuentra fuera de servicio. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_525779",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794500220"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "35009"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensores de la estación de Zarzaquemada con acceso a las vías 1 y 2, en ambos sentidos, fuera de servicio. Como alternativa, se encuentran disponibles otros dos ascensores con acceso a ambas vías, situados frente a los afectados.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_524807",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1794119640"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "10200"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de Villalba, con acceso a vías 2 y 3 sentido Cercedilla y El Escorial, se encuentran fuera de servicio. La estación queda inaccesible. ",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_523736",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1793705520"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "70002"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Por trabajos de mantenimiento, ascensor de Asamblea de Madrid-Entrevías que da acceso a vía 2, sentido Alcalá de Henares y Guadalajara, se encuentra fuera de servicio.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_520876",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1792575240"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "18002"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de Nuevos Ministerios, con acceso a vía 6, sentido Alcobendas-San Sebastián de los Reyes y Colmenar Viejo, se encuentra fuera de servicio por mantenimiento.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "INFO_519283",
+   "alert": {
+    "activePeriod": [
+     {
+      "start": "1791788580"
+     }
+    ],
+    "informedEntity": [
+     {
+      "stopId": "18002"
+     }
+    ],
+    "descriptionText": {
+     "translation": [
+      {
+       "text": "Ascensor de la estación de Nuevos Ministerios, con acceso desde Calle de Raimundo Fernández Villaverde a vestíbulo de Cercanías y Metro, se encuentra fuera de servicio.",
+       "language": "es"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

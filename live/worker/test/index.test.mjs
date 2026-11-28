@@ -11,12 +11,15 @@ globalThis.caches = {
   },
 };
 let fail = false;
+let noAlerts = false;
 const calls = [];
 globalThis.fetch = async (url, init) => {
   calls.push({ url: String(url), ua: init.headers["User-Agent"], key: init.headers["x-api-key"] });
   if (fail) throw new Error("down");
   const u = String(url);
-  const body = u.includes("vehicle_positions_LD") ? fx("vehicle_positions_LD")
+  if (u.includes("alerts.json") && noAlerts) throw new Error("alerts down");
+  const body = u.includes("alerts.json") ? fx("alerts")
+    : u.includes("vehicle_positions_LD") ? fx("vehicle_positions_LD")
     : u.includes("vehicle_positions") ? fx("vehicle_positions")
     : u.includes("trip_updates_LD") ? fx("trip_updates_LD")
     : u.includes("trip_updates") ? fx("trip_updates")
@@ -74,4 +77,22 @@ test("flights: 4 circles, the key goes only to adsb.lol and only when the secret
     await worker.fetch(req("/trains"), { ...env, ADSB_LOL_KEY: "test-key" }, ctx);
     assert.ok(calls.length > 0 && calls.every((c) => c.key === undefined));
   } finally { Date.now = real; }
+});
+
+test("trains: adds cancelled and alerts; a failing alerts feed leaves trains working", async () => {
+  const before = calls.length;
+  const t = await (await worker.fetch(req("/trains"), env, ctx)).json();
+  assert.ok(Array.isArray(t.alerts) && t.alerts.length > 0);
+  assert.ok(t.cancelled && Number.isInteger(t.cancelled.cercanias));
+  assert.ok(t.alerts_error === undefined);
+  const real = Date.now;
+  Date.now = () => real() + 5_000_000; // past any fake clock set by earlier tests; fresh lasts 25 s
+  noAlerts = true;
+  try {
+    const t2 = await (await worker.fetch(req("/trains"), env, ctx)).json();
+    assert.equal(t2.alerts, null);
+    assert.equal(t2.alerts_error, true);
+    assert.ok(t2.trains.length > 0 && t2.cancelled);
+    assert.ok(calls.slice(before).some((c) => c.url.endsWith("alerts.json")));
+  } finally { Date.now = real; noAlerts = false; }
 });

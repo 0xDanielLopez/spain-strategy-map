@@ -262,18 +262,84 @@ function placeMarks() {
 }
 /* live trains (Renfe, through the public relay); positions are projected with the shared lon/lat module, then mapped into the box */
 const TRAIN_EVERY = 30000;
-const T = { items: [], err: false, loading: false, timer: 0, busy: false, updated: 0 };
+const T = { alertsError: false, items: [], err: false, loading: false, timer: 0, busy: false, updated: 0, cancelled: null, alerts: null, alertsTotal: 0, panel: false };
 const HHMM = (ms) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 function toBox(wx, wy) {
   const sh = D.shapes, bb = sh.canarias_world_bbox, can = sh.from_world_canarias;
   const f = can && Array.isArray(bb) && wx >= bb[0] && wx <= bb[2] && wy >= bb[1] && wy <= bb[3] ? can : sh.from_world;
   return [f.s * wx + f.dx, f.s * wy + f.dy];
 }
+const plural = (n, one, many) => `${NF0.format(n)} ${n === 1 ? one : many}`;
+const cancelledTotal = () => (T.cancelled && !T.cancelled.partial ? T.cancelled.cercanias + T.cancelled.ld : null);
+// The chip opens the "Trenes ahora" side panel when the relay sent cancellations or alerts (an older relay sends neither).
+const chipOpens = () => !T.err && !T.loading && (cancelledTotal() !== null || Array.isArray(T.alerts));
 function trainChip() {
   const el = $('note');
   if (!st.layers.trains) { el.hidden = true; return; }
   el.hidden = false;
-  el.textContent = T.err ? 'No llegan los datos de trenes ahora.' : T.loading ? 'Cargando trenes…' : `${NF0.format(T.items.length)} trenes ahora · ${HHMM(T.updated)} · Renfe (CC BY 4.0)`;
+  const live = chipOpens();
+  if (T.err) el.textContent = 'No llegan los datos de trenes ahora.';
+  else if (T.loading) el.textContent = 'Cargando trenes…';
+  else if (live) {
+    const parts = [`${NF0.format(T.items.length)} trenes ahora`], c = cancelledTotal();
+    if (c !== null) parts.push(plural(c, 'cancelado', 'cancelados'));
+    if (Array.isArray(T.alerts)) parts.push(plural(T.alertsTotal, 'aviso', 'avisos'));
+    el.textContent = parts.join(' · ');
+  } else el.textContent = `${NF0.format(T.items.length)} trenes ahora · ${HHMM(T.updated)} · Renfe (CC BY 4.0)`;
+  el.classList.toggle('click', live);
+  if (live) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', el.textContent + '. Abrir el detalle.'); }
+  else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); }
+  if (T.panel && !live) { T.panel = false; renderPanel(); }
+}
+function openTrainsPanel() {
+  if (!chipOpens()) return;
+  T.panel = true; st.sel = null; hover = null; updateLabels(); renderPanel();
+  if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+  resize(); writeHash();
+  $('pbody').scrollTop = 0;
+}
+function closeTrainsPanel() { T.panel = false; renderPanel(); resize(); }
+$('note').addEventListener('click', openTrainsPanel);
+$('note').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTrainsPanel(); } });
+const DDMM = (iso) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Madrid' }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month} ${p.hour}:${p.minute}`;
+};
+function trainsPanelHTML() {
+  const n = { cercanias: 0, ld: 0 };
+  for (const it of T.items) if (it.t.net === 'ld') n.ld++; else n.cercanias++;
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Trenes ahora</div><h2 class="p-h">${esc(plural(T.items.length, 'tren circulando', 'trenes circulando'))}</h2><p class="p-sub">Datos de las ${esc(HHMM(T.updated))}. Se actualizan solos cada 30 segundos.</p>`;
+  h += `<ul class="kv"><li><span>Cercanías</span><b>${esc(NF0.format(n.cercanias))}</b></li><li><span>Larga y media distancia</span><b>${esc(NF0.format(n.ld))}</b></li></ul>`;
+  const c = T.cancelled;
+  if (c) {
+    h += '<h3 class="t-h">Trenes cancelados</h3>';
+    if (c.partial) h += '<p class="cap">Falta el dato de cancelaciones de una de las dos redes: la cifra puede quedarse corta.</p>';
+    const total = c.cercanias + c.ld;
+    if (!total) h += '<p class="t-none">Renfe no marca ningún tren como cancelado ahora.</p>';
+    else {
+      const g = new Map();
+      for (const it of c.items || []) {
+        const k = it.net === 'ld' ? (it.route ? 'LD|' + it.route : 'LD|') : 'C|' + (it.nucleo || '') + '|' + (it.route || '');
+        const label = it.net === 'ld' ? it.route || 'Larga distancia, sin línea' : (it.nucleo ? it.nucleo + ' ' : '') + (it.route || 'sin línea');
+        const e = g.get(k) || { label, net: it.net, n: 0 }; e.n++; g.set(k, e);
+      }
+      const rows = [...g.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'es'));
+      h += `<p class="p-sub">${esc(NF0.format(total))} en total: Cercanías ${esc(NF0.format(c.cercanias))}, larga y media distancia ${esc(NF0.format(c.ld))}.</p><ul class="kv">${rows.map((r) => `<li><span>${esc(r.label)}${r.net === 'ld' ? ' <i class="t-net">LD</i>' : ''}</span><b>${esc(NF0.format(r.n))}</b></li>`).join('')}</ul>`;
+      const shown = (c.items || []).length;
+      if (shown < total) h += `<p class="cap">Se detallan ${esc(NF0.format(shown))}; el resto no se desglosa.</p>`;
+    }
+    if (c.added > 0) h += `<p class="cap">Además hay ${esc(plural(c.added, 'tren añadido', 'trenes añadidos'))} sobre el horario.</p>`;
+  }
+  if (Array.isArray(T.alerts)) {
+    h += `<h3 class="t-h">Avisos de Renfe (${esc(NF0.format(T.alertsTotal))})</h3>`;
+    if (!T.alerts.length) h += '<p class="t-none">No hay avisos activos.</p>';
+    else h += `<ul class="als">${T.alerts.map((a) => {
+      const rs = a.routes || [], chips = [...(a.nucleos || []).map((x) => `<i class="lc lc-n">${esc(x)}</i>`), ...rs.slice(0, 8).map((x) => `<i class="lc">${esc(x)}</i>`)];
+      if (rs.length > 8) chips.push(`<i class="lc">+${rs.length - 8}</i>`);
+      return `<li>${chips.length ? `<div class="lcs">${chips.join('')}</div>` : ''}<p>${esc(a.text)}</p>${a.from ? `<span class="cap">desde ${esc(DDMM(a.from))}</span>` : ''}</li>`;
+    }).join('')}</ul>`;
+  } else if (T.alertsError) h += '<p class="cap">Los avisos no llegan ahora; el resto de datos sí.</p>';
+  return h + '<p class="cap t-src">Fuente: Renfe (CC BY 4.0). Cancelados = trenes, no tramos.</p>';
 }
 async function pollTrains() {
   T.timer = 0; if (!st.layers.trains || document.hidden || T.busy) return;
@@ -281,9 +347,17 @@ async function pollTrains() {
   try {
     if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
     const proj = await PROJ_P;
-    const r = await fetch(`${liveUrl()}/trains`, { signal: ctl.signal, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json(); if (!Array.isArray(d.trains)) throw new Error('bad payload');
+    // Test hook: localStorage.trainsFixture = '<JSON of a /trains response>' replaces the fetch (the deployed relay may not have
+    // the cancelled/alerts fields yet). Remove the key to go back to the relay.
+    let fx = null; try { fx = localStorage.getItem('trainsFixture'); } catch (_) { /* storage blocked */ }
+    let d;
+    if (fx) d = JSON.parse(fx);
+    else {
+      const r = await fetch(`${liveUrl()}/trains`, { signal: ctl.signal, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      d = await r.json();
+    }
+    if (!Array.isArray(d.trains)) throw new Error('bad payload');
     const out = [];
     for (const t of d.trains) {
       if (!isNum(t.lat) || !isNum(t.lon) || proj.hidden(t.lon, t.lat)) continue;
@@ -291,14 +365,18 @@ async function pollTrains() {
       if (isNum(x) && isNum(y)) out.push({ x, y, t });
     }
     T.items = out; T.err = false; T.updated = Date.parse(d.updated) || Date.now();
-  } catch (_) { T.items = []; T.err = true; }
+    // Optional fields: an older relay has neither, and the page then behaves as before.
+    const c = d.cancelled;
+    T.cancelled = c && isNum(c.cercanias) && isNum(c.ld) ? { cercanias: c.cercanias, ld: c.ld, added: isNum(c.added) ? c.added : 0, partial: !!c.partial, items: Array.isArray(c.items) ? c.items : [] } : null;
+    T.alerts = Array.isArray(d.alerts) ? d.alerts.filter((a) => a && typeof a.text === 'string') : null; T.alertsTotal = isNum(d.alerts_total) && T.alerts && d.alerts_total >= T.alerts.length ? d.alerts_total : (T.alerts ? T.alerts.length : 0); T.alertsError = !!d.alerts_error;
+  } catch (_) { T.items = []; T.err = true; T.cancelled = null; T.alerts = null; }
   finally { clearTimeout(kill); T.busy = false; T.loading = false; }
-  trainChip(); schedule(true);
+  trainChip(); if (T.panel) renderPanel(); schedule(true);
   if (st.layers.trains && !document.hidden && !T.timer) T.timer = setTimeout(pollTrains, TRAIN_EVERY);
 }
 function setTrains(on) {
   st.layers.trains = on; clearTimeout(T.timer); T.timer = 0;
-  if (on) { T.loading = true; T.items = []; T.err = false; trainChip(); pollTrains(); } else { T.items = []; trainChip(); schedule(true); }
+  if (on) { T.loading = true; T.items = []; T.err = false; trainChip(); pollTrains(); } else { T.items = []; T.cancelled = null; T.alerts = null; trainChip(); if (T.panel) { T.panel = false; renderPanel(); } schedule(true); }
 }
 document.addEventListener('visibilitychange', () => { if (!st.layers.trains) return; clearTimeout(T.timer); T.timer = 0; if (!document.hidden) pollTrains(); });
 const lateTrain = (t) => isNum(t.delay) && t.delay >= 300;
@@ -392,6 +470,7 @@ new ResizeObserver(resize).observe(map);
 /* indicator */
 function setIndicator(key) {
   st.key = key; if (key !== 'income') { st.yi = LAST; stopPlay(); }
+  T.panel = false;
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
@@ -443,6 +522,9 @@ function trendHTML(code) {
 }
 function renderPanel() {
   const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle');
+  if (T.panel && st.sel == null && st.layers.trains) {
+    tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
+  }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
     const nv = nationOf(key).value;
@@ -470,7 +552,7 @@ function renderAttr() {
   $('attr').textContent = [D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources].filter(Boolean).join(' ');
 }
 function select(code) {
-  st.sel = code == null ? null : IDX[code]; hover = null;
+  st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) T.panel = false;
   if (st.sel != null) {
     const c = CENT[CODES[st.sel]]; if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
     if (phone()) { $('panel').classList.add('open'); syncCaret(); }

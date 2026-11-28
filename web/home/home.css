@@ -46,6 +46,8 @@ button,input{font:inherit;color:inherit}
 #lmenu{left:12px;top:58px}
 #note{max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;left:50%;top:12px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted);box-shadow:0 2px 8px rgba(22,33,31,.12)}
 #note[hidden]{display:none}
+#note.click{cursor:pointer;color:var(--ink)}
+#note.click:hover{border-color:var(--accent);color:var(--accent)}
 .zoom{left:12px;bottom:12px;display:grid;gap:6px}
 .zoom button{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:18px;line-height:1;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(22,33,31,.1)}
 .zoom button:hover{border-color:var(--accent);color:var(--accent)}
@@ -124,7 +126,7 @@ a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 .top{gap:10px;padding:0 12px}.word{font-size:15px;white-space:normal;line-height:1.1;max-width:150px}.nat{display:none}.search{flex:1}
 #moremenu{top:52px}
 #layers{top:8px;left:8px;min-height:36px;padding:0 12px}
-#note{top:50px}
+#note{top:50px;max-width:calc(100% - 24px)}
 .zoom{display:none}
 .dock{left:50%;max-width:100vw;width:100%;bottom:calc(var(--sheet) + 8px);padding:0 8px;transition:bottom .2s}
 .bar{max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:20px}
@@ -160,3 +162,14 @@ a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 .panel.open .attr{max-height:none;overflow:visible}
 .panel.open .x{z-index:4;top:6px;right:44px}
 }
+/* "Trenes ahora" side panel */
+.t-h{font:600 14px/1.3 var(--head);margin:18px 0 6px}
+.t-none{font-size:13px;color:var(--muted);margin-bottom:10px}
+.t-net{font-style:normal;font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px}
+.als li{padding:10px 0;border-bottom:1px solid var(--line)}
+.als p{font-size:13px;line-height:1.4;overflow-wrap:anywhere;margin:4px 0 2px}
+.als .cap{margin:0}
+.lcs{display:flex;flex-wrap:wrap;gap:4px}
+.lc{font-style:normal;font-size:11px;font-weight:600;line-height:1.5;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.lc-n{background:var(--accent-soft);border-color:var(--accent-soft);color:var(--seq-5)}
+.t-src{margin:16px 0 0}

@@ -96,13 +96,19 @@ const ROUTES = {
   "/trains": {
     fresh: 25, // Renfe sends max-age=30
     async build() {
-      const [pc, pl, tc, tl] = await Promise.all([
+      const [pc, pl, tc, tl, al] = await Promise.all([
         getJson(R + "vehicle_positions.json"),
         getJson(R + "vehicle_positions_LD.json"),
         getJson(R + "trip_updates.json").catch(() => null), // delays are optional
         getJson(R + "trip_updates_LD.json").catch(() => null),
+        getJson(R + "alerts.json").catch(() => null), // alerts are optional too
       ]);
-      return trainsFrom(pc, pl, tc, tl);
+      const out = trainsFrom(pc, pl, tc, tl, Date.now(), al);
+      if (!al) {
+        out.alerts = null;
+        out.alerts_error = true;
+      }
+      return out;
     },
   },
   "/flights": {

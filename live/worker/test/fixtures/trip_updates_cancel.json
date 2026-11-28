@@ -1,0 +1,299 @@
+{
+ "header": {
+  "gtfsRealtimeVersion": "2.0",
+  "timestamp": "1795869105"
+ },
+ "entity": [
+  {
+   "id": "TUCANCEL_5131S25738R1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "5131S25738R1",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_5131S77732R4",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "5131S77732R4",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUCANCEL_1031S27038C3",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "1031S27038C3",
+     "scheduleRelationship": "CANCELED"
+    }
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23534C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23534C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 240,
+       "time": "1795869365"
+      },
+      "stopId": "51100"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 240
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S35013C2",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S35013C2",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 360,
+       "time": "1795869316"
+      },
+      "stopId": "51051"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 360
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23546C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23546C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795873380"
+      },
+      "stopId": "50602"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S80903C3",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S80903C3",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795864200"
+      },
+      "stopId": "40113"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23015C2",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23015C2",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795872480"
+      },
+      "stopId": "43000"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23063C2",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23063C2",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795869840"
+      },
+      "stopId": "51051"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23631C4",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23631C4",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795869540"
+      },
+      "stopId": "51009"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S35543C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S35543C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795869900"
+      },
+      "stopId": "51112"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23545C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23545C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795871700"
+      },
+      "stopId": "51112"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S35538C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S35538C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 60,
+       "time": "1795869532"
+      },
+      "stopId": "50602"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 60
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23633C4",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23633C4",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 0,
+       "time": "1795871280"
+      },
+      "stopId": "51009"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 0
+   }
+  },
+  {
+   "id": "TUUPDATE_3031S23539C1",
+   "tripUpdate": {
+    "trip": {
+     "tripId": "3031S23539C1",
+     "scheduleRelationship": "SCHEDULED"
+    },
+    "stopTimeUpdate": [
+     {
+      "arrival": {
+       "delay": 960,
+       "time": "1795869440"
+      },
+      "stopId": "50703"
+     }
+    ],
+    "vehicle": {
+     "wheelchairAccessible": "WHEELCHAIR_INACCESSIBLE"
+    },
+    "delay": 960
+   }
+  }
+ ]
+}

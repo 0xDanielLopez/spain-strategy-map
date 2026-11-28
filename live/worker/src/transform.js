@@ -1,5 +1,6 @@
 // Pure functions that turn the upstream feeds into the public contract.
 // No I/O and no dependencies, so they run in Workers and in node --test.
+import { ROUTES, NUCLEOS, LD_TRAINS } from "./renfe_routes.js";
 
 const CALLSIGN_RE = /^[A-Z]{3}[0-9][0-9A-Z]{0,4}$/;
 const BOUNDS = { lonMin: -19.5, lonMax: 5, latMin: 26.5, latMax: 44.5 };
@@ -69,14 +70,123 @@ function headerTime(feed) {
   return t && t > 0 ? t * 1000 : null;
 }
 
-export function trainsFrom(posC, posLD, tripsC, tripsLD, now = Date.now()) {
+const MAX_CANCELLED_ITEMS = 80;
+const MAX_ALERTS = 60;
+
+// Cancelled trips carry only a tripId, no routeId, so the line comes from the id itself:
+// Cercanias "1031S19799C1" = nucleus 10, "S" + number, line C1; long distance "0062112026-11-28" = train 00621
+// + 1 digit + service date (LD_TRAINS maps the train number to AVE, Alvia, Intercity...). Unknown ids give null.
+const CER_TRIP_RE = /^(\d{2})\d{2}S\d+([A-Za-z][A-Za-z0-9]*)$/;
+const LD_TRIP_RE = /^(\d{5})\d\d{4}-\d{2}-\d{2}$/;
+
+const CER_LINES = new Set(Object.keys(ROUTES).map((id) => id.slice(0, 2) + ROUTES[id]));
+
+function routeOfTrip(net, tripId) {
+  if (net === "cercanias") {
+    const m = CER_TRIP_RE.exec(tripId);
+    if (!m || !NUCLEOS[m[1]]) return { route: null, nucleo: null };
+    // Only trust the suffix if that nucleus really has that line in the static routes.
+    return { route: CER_LINES.has(m[1] + m[2]) ? m[2] : null, nucleo: NUCLEOS[m[1]] };
+  }
+  const m = LD_TRIP_RE.exec(tripId);
+  return { route: (m && LD_TRAINS[m[1]]) || null, nucleo: null };
+}
+
+// Trips flagged CANCELED or ADDED in a trip_updates feed. "added" are counted apart and never listed.
+// Deduped by tripId. Long distance counts per TRAIN (5-digit number): Renfe models one train as several
+// overlapping origin-destination trips. The date at the end of an LD id is the static calendar start, not the
+// day it runs, so it is NOT used to drop anything.
+export function cancelledFrom(tripsFeed, net, now = Date.now()) {
+  const cancelled = [];
+  const seen = new Set();
+  let added = 0;
+  for (const e of entitiesOf(tripsFeed)) {
+    const trip = e && e.tripUpdate && e.tripUpdate.trip;
+    const tripId = trip && str(trip.tripId);
+    if (!tripId) continue;
+    if (trip.scheduleRelationship === "CANCELED") {
+      const ld = net === "ld" ? LD_TRIP_RE.exec(tripId) : null;
+      const key = ld ? "T" + ld[1] : tripId;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const { route, nucleo } = routeOfTrip(net, tripId);
+      cancelled.push({ trip: tripId, net, route, nucleo });
+    } else if (trip.scheduleRelationship === "ADDED") added++;
+  }
+  return { cancelled, added };
+}
+
+function routeShort(routeId) {
+  const id = str(routeId);
+  if (!id) return null;
+  return ROUTES[id] || id; // fall back to the raw id when the static map lacks it
+}
+
+function pickText(tr) {
+  const list = tr && Array.isArray(tr.translation) ? tr.translation : [];
+  const es = list.find((t) => t && str(t.text) && /^es/i.test(t.language || ""));
+  const any = es || list.find((t) => t && str(t.text));
+  return any ? any.text.trim() : null;
+}
+
+const isoOf = (sec) => {
+  const n = toInt(sec);
+  return n && n > 0 ? new Date(n * 1000).toISOString() : null;
+};
+
+// Renfe's service alerts, text verbatim. Alerts that already ended are dropped.
+export function alertsFrom(alertsFeed, now = Date.now()) {
+  return alertsAll(alertsFeed, now).slice(0, MAX_ALERTS);
+}
+
+function alertsAll(alertsFeed, now) {
+  const byText = new Map();
+  for (const e of entitiesOf(alertsFeed)) {
+    const a = e && e.alert;
+    const text = a && pickText(a.descriptionText);
+    if (!text) continue;
+    const periods = Array.isArray(a.activePeriod) ? a.activePeriod : [];
+    const starts = periods.map((p) => toInt(p && p.start)).filter((n) => n);
+    const ends = periods.map((p) => toInt(p && p.end)).filter((n) => n);
+    const from = starts.length ? isoOf(Math.min(...starts)) : null;
+    const to = ends.length ? isoOf(Math.max(...ends)) : null;
+    if (to && Date.parse(to) < now) continue;
+    const routes = [];
+    const nucleos = [];
+    for (const ie of Array.isArray(a.informedEntity) ? a.informedEntity : []) {
+      const r = routeShort(ie && ie.routeId);
+      if (r && !routes.includes(r)) routes.push(r);
+      const nuc = /^(\d{2})T\d{4}/.exec(str(ie && ie.routeId) || "");
+      const name = nuc && NUCLEOS[nuc[1]];
+      if (name && !nucleos.includes(name)) nucleos.push(name);
+    }
+    const item = { id: str(e.id), routes, nucleos, text, url: pickText(a.url), from, to };
+    const prev = byText.get(text);
+    if (!prev || (item.from || "") > (prev.from || "")) byText.set(text, item);
+  }
+  return [...byText.values()].sort((x, y) => (y.from || "").localeCompare(x.from || ""));
+}
+
+// alertsFeed is optional: the caller marks a failed alerts fetch itself (alerts: null, alerts_error: true).
+export function trainsFrom(posC, posLD, tripsC, tripsLD, now = Date.now(), alertsFeed = null) {
   const trains = [
     ...trainsOfNet("cercanias", posC, tripsC),
     ...trainsOfNet("ld", posLD, tripsLD),
   ];
   const ts = [headerTime(posC), headerTime(posLD)].filter((t) => t !== null);
   const updated = new Date(ts.length ? Math.max(...ts) : now).toISOString();
-  return { updated, source: "Renfe (CC BY 4.0)", stale: false, trains };
+  const c = cancelledFrom(tripsC, "cercanias", now);
+  const l = cancelledFrom(tripsLD, "ld", now);
+  const cancelled = {
+    cercanias: c.cancelled.length,
+    ld: l.cancelled.length,
+    added: c.added + l.added,
+    // a missing trip_updates feed would otherwise read as "0 cancelled"
+    partial: !tripsC || !tripsLD,
+    items: [...c.cancelled, ...l.cancelled].slice(0, MAX_CANCELLED_ITEMS),
+  };
+  const al = alertsAll(alertsFeed, now);
+  return { updated, source: "Renfe (CC BY 4.0)", stale: false, trains, cancelled, alerts: al.slice(0, MAX_ALERTS), alerts_total: al.length };
 }
 
 export function flightsFrom(responses, now = Date.now()) {
