@@ -29,7 +29,7 @@ button,input{font:inherit;color:inherit}
 .pill:hover,.pill.on{border-color:var(--accent);background:var(--accent-soft)}
 .pill i{width:10px;height:10px;border-radius:50%;border:1px solid rgba(22,33,31,.35);flex:none}
 .pill span{font-weight:500;color:var(--muted)}
-.mk{position:absolute;left:0;top:0;will-change:transform}
+.mk{position:absolute;left:0;top:0;z-index:3;will-change:transform}
 .tip{position:absolute;z-index:6;background:var(--ink);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.35;pointer-events:none;box-shadow:0 6px 18px rgba(22,33,31,.25)}
 .tip b,.tip span{display:block}.tip[hidden]{display:none}
 .fl{position:absolute;z-index:20}
@@ -98,6 +98,10 @@ button,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .pt{pointer-events:auto;cursor:pointer;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);font-size:14px;line-height:23px;text-align:center;box-shadow:0 2px 5px rgba(22,33,31,.2);color:var(--ink)}
 .pt-ports{border-color:#1d4e89}.pt-heritage{border-color:var(--b)}
+.pt[data-n]::after{content:attr(data-n);position:absolute;right:-8px;top:-8px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
+.pt-ports[data-n]::after{background:#1d4e89}.pt-heritage[data-n]::after{background:var(--b)}
+.mk-small .pt{width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:15.5px;border-width:1.2px}
+.mk-small .pt[data-n]::after{right:-9px;top:-9px;min-width:14px;height:14px;line-height:14px;font-size:9px;padding:0 3px}
 .more{margin-left:0;position:relative}
 .nat+.more{margin-left:0}
 .top .more .btn{min-height:36px}

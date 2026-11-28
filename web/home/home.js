@@ -183,21 +183,31 @@ function overlapsUi(x0, y0, x1, y1) {
   }
   return false;
 }
+// A label sits above its city, as before layers existed. Only when a visible marker takes that spot does it move to the nearest
+// free spot around the city; with none it is left out, except the selected city's, which stays under the markers (drawn above).
 function placeLabels() {
   const placed = [], limit = labelLimit(); let shown = 0;
+  const hitsMark = (x, y, hw) => MK_SHOWN.some((s) => Math.abs(s.x - x) < hw + MK_R + 2 && Math.abs(s.y - y) < 12 + MK_R + 2);
+  const hitsLabel = (x, y, hw) => placed.some((q) => Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 28);
+  const fits = (x, y, hw) => x > hw && y > 14 && x < W - hw && y < H - 14 && !overlapsUi(x - hw, y - 12, x + hw, y + 12);
   LABELS.forEach((L) => {
-    const c = CENT[CODES[L.i]]; let show = false, x = 0, y = 0;
+    const c = CENT[CODES[L.i]]; let at = null;
     if (c && shown < limit) {
-      [x, y] = toScreen(c[0], c[1]); y -= 20; const hw = L.w / 2 + 2, hh = 14;
-      show = x > hw && y > hh && x < W - hw && y < H - hh && !overlapsUi(x - hw, y - 12, x + hw, y + 12);
-      if (show) for (const q of placed) if (Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 14 + hh) { show = false; break; }
-      if (show) { placed.push({ x, y, hw }); shown++; }
+      const [cx, cy] = toScreen(c[0], c[1]), hw = L.w / 2 + 2, free = ([x, y]) => fits(x, y, hw) && !hitsLabel(x, y, hw);
+      const top = [cx, cy - 20], R = hw + 8;
+      if (free(top)) {
+        at = !hitsMark(top[0], top[1], hw) ? top
+          : [[0, 20], [R, 0], [-R, 0], [0, -46], [0, 46], [R, -26], [-R, -26], [R, 26], [-R, 26]].map(([dx, dy]) => [cx + dx, cy + dy]).find((s) => free(s) && !hitsMark(s[0], s[1], hw))
+            || (st.sel === L.i ? top : null);
+      }
+      if (at) { placed.push({ x: at[0], y: at[1], hw }); shown++; }
     }
-    L.el.style.display = show ? '' : 'none';
-    if (show) L.el.style.transform = `translate(${Math.round(x - L.w / 2)}px,${Math.round(y - 12)}px)`;
+    L.el.style.display = at ? '' : 'none';
+    if (at) L.el.style.transform = `translate(${Math.round(at[0] - L.w / 2)}px,${Math.round(at[1] - 12)}px)`;
   });
 }
-/* layers */
+/* layers: point markers, grouped per kind when they would overlap on screen (a count badge and one tip for the group) */
+let MK_R = 13, MK_GROUP = 24;
 function buildMarks() {
   for (const kind of ['airports', 'ports', 'heritage']) {
     if (!hasPoints(kind)) continue;
@@ -205,11 +215,11 @@ function buildMarks() {
       if (!isNum(p.x) || !isNum(p.y)) continue;
       const el = document.createElement('div'); el.className = 'mk pt pt-' + kind; el.textContent = LAYER_DEF[kind][2]; el.style.display = 'none';
       el.tabIndex = -1; el.setAttribute('role', 'img'); el.setAttribute('aria-label', p.name);
-      const html = `<b>${esc(p.name)}</b>${p.city ? `<span>${esc(p.city)}</span>` : ''}`;
-      const show = () => { const r = el.getBoundingClientRect(), m = map.getBoundingClientRect(); showTip(html, r.left - m.left + 14, r.top - m.top + 14); };
+      const m = { kind, x: p.x, y: p.y, el, name: p.name, html: `<b>${esc(p.name)}</b>${p.city ? `<span>${esc(p.city)}</span>` : ''}`, tip: '' };
+      const show = () => { const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect(); showTip(m.tip || m.html, r.left - mr.left + 14, r.top - mr.top + 14); };
       el.addEventListener('mouseenter', show); el.addEventListener('click', (e) => { e.stopPropagation(); show(); });
       el.addEventListener('mouseleave', () => { tip.hidden = true; });
-      ov.appendChild(el); MARKS.push({ kind, x: p.x, y: p.y, el });
+      ov.appendChild(el); MARKS.push(m);
     }
   }
 }
@@ -217,13 +227,38 @@ function showTip(html, x, y) {
   tip.innerHTML = html; tip.hidden = false;
   tip.style.left = Math.max(4, Math.min(x, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(4, Math.min(y, H - tip.offsetHeight - 4)) + 'px';
 }
+let MK_SHOWN = [];
+function groupTip(kind, ms) {
+  const names = ms.map((m) => m.name), more = names.length > 6 ? names.length - 5 : 0;
+  const list = (more ? names.slice(0, 5) : names).map((n) => `<span>${esc(n)}</span>`).join('');
+  return `<b>${ms.length} ${esc(LAYER_DEF[kind][1].toLowerCase())}</b>${list}${more ? `<span>y ${more} más</span>` : ''}`;
+}
 function placeMarks() {
-  for (const m of MARKS) {
-    if (!st.layers[m.kind]) { m.el.style.display = 'none'; continue; }
-    const [x, y] = toScreen(m.x, m.y);
-    const out = x < 0 || y < 0 || x > W || y > H || (!phone() && x > W - 372);
-    m.el.style.display = out ? 'none' : ''; m.el.style.transform = `translate(${x}px,${y}px)`;
+  const shown = [], small = view.k < 1.8 || phone();
+  ov.classList.toggle('mk-small', small); MK_R = small ? 9 : 13; MK_GROUP = small ? 20 : 24;
+  for (const kind of ['airports', 'ports', 'heritage']) {
+    const groups = [];
+    for (const m of MARKS) {
+      if (m.kind !== kind) continue;
+      m.el.style.display = 'none';
+      if (!st.layers[kind]) continue;
+      const [x, y] = toScreen(m.x, m.y);
+      if (x < 0 || y < 0 || x > W || y > H || (!phone() && x > W - 372)) continue;
+      const g = groups.find((q) => Math.abs(q.x - x) < MK_GROUP && Math.abs(q.y - y) < MK_GROUP);
+      if (g) g.ms.push(m); else groups.push({ x, y, ms: [m] });
+    }
+    for (const g of groups) {
+      const lead = g.ms[0]; let { x, y } = g;
+      // a group of another kind on the same spot: put this one beside it
+      for (let i = 0; i < 3 && shown.some((s) => Math.abs(s.x - x) < 2 * MK_R && Math.abs(s.y - y) < 2 * MK_R); i++) x += 2 * MK_R + 2;
+      if (overlapsUi(x - MK_R, y - MK_R, x + MK_R, y + MK_R)) continue;
+      lead.el.style.display = ''; lead.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+      if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; lead.tip = groupTip(kind, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
+      else { delete lead.el.dataset.n; lead.tip = ''; lead.el.setAttribute('aria-label', lead.name); }
+      shown.push({ x, y });
+    }
   }
+  MK_SHOWN = shown;
 }
 /* live trains (Renfe, through the public relay); positions are projected with the shared lon/lat module, then mapped into the box */
 const TRAIN_EVERY = 30000;
@@ -287,7 +322,7 @@ function trainTip(t) {
   const d = t.delay, delay = !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`;
   return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(delay)}</span>`;
 }
-function redraw() { drawBase(); drawTop(); placeLabels(); placeMarks(); }
+function redraw() { drawBase(); drawTop(); placeMarks(); placeLabels(); }
 function schedule(full) { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (full) redraw(); else { drawTop(); } }); }
 function resize() {
   const w = map.clientWidth, h = map.clientHeight; if (!w || !colors) return;
@@ -462,7 +497,7 @@ function applyHash() {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
     if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else st.layers[k] = on;
   }
-  renderAttr(); placeMarks();
+  renderAttr(); placeMarks(); placeLabels();
   if (m && IDX[m] != null) { if (st.sel !== IDX[m]) select(m); } else if (!m && st.sel != null) { st.sel = null; updateLabels(); renderPanel(); redraw(); }
 }
 window.addEventListener('hashchange', applyHash);
