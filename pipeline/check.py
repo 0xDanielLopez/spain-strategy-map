@@ -50,8 +50,9 @@ COVER_KEYS = [
     "pasture", "cropland", "wetland", "urban", "barren", "ice",
 ]
 CHANGE_LENSES = {"growth", "foreign_change"}  # fractions that can be below 0 and above 1
+PROCUREMENT_LENS_IDS = {"contracts_awarded_pc", "contracts_single_bid", "contracts_negotiated"}
 NEW_LENS_IDS = {"non_primary_homes", "tourist_homes", "housing_density", "tourist_beds", "immigration", "foreign_change",
-                "born_abroad", "crime", "burglary"}
+                "born_abroad", "crime", "burglary"} | PROCUREMENT_LENS_IDS
 PCT_KEYS = ["forest", "crop", "grass", "shrub", "wetland", "developed"]
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
 
@@ -775,6 +776,9 @@ def check_lenses(r: Report, doc, ctx: dict | None, source_ids: set | None = None
             r.fail(f"{what}: format pct but some values are outside 0..1 (pct lenses are fractions)")
         if lens["id"] in CHANGE_LENSES and any(is_num(v) and v < -1 for v in vals):
             r.fail(f"{what}: change below -100 %")
+        if lens["id"] in PROCUREMENT_LENS_IDS:
+            bad = procurement_lens_violations(lens)
+            (r.fail if bad else r.ok)(f"{what}: procurement privacy " + (f"violations {_sample(bad)}" if bad else "clean (numbers per hex and fixed texts only)"))
         if lens["id"] in NEW_LENS_IDS:
             if any(is_num(v) and not math.isfinite(v) for v in vals):
                 r.fail(f"{what}: non-finite value")
@@ -976,6 +980,29 @@ def privacy_violations(doc, path: str = "") -> list[str]:
         if any(p.search(doc) for p in PRIVATE_VALUE):
             out.append(f"{path}: id-like string")
     return out
+
+
+# Procurement lenses (town-hall contracts): the published entry may hold ONLY these keys; the strings are fixed texts written
+# in the builder, `values` are numbers or null, `ramp` colours. Nothing about who won a contract can fit in it.
+PROCUREMENT_LENS_TEXT_KEYS = {"id", "group", "name", "icon", "emoji", "unit", "format", "scale", "higher_is", "source", "description", "note"}
+PROCUREMENT_LENS_KEYS = PROCUREMENT_LENS_TEXT_KEYS | {"domain", "ramp", "values"}
+
+
+def procurement_lens_violations(lens) -> list[str]:
+    """Anything in a procurement lens entry other than fixed text fields, a colour ramp, a numeric domain and numeric-or-null values."""
+    if not isinstance(lens, dict):
+        return ["not an object"]
+    out = [f"/{k}: key not allowed" for k in lens if k not in PROCUREMENT_LENS_KEYS]
+    for k in PROCUREMENT_LENS_TEXT_KEYS:
+        if k in lens and lens[k] is not None and not isinstance(lens[k], str):
+            out.append(f"/{k}: must be text")
+    if not (isinstance(lens.get("ramp"), list) and all(isinstance(c, str) and COLOR.match(c) for c in lens["ramp"])):
+        out.append("/ramp: colours only")
+    if not (isinstance(lens.get("domain"), list) and all(is_num(v) for v in lens["domain"])):
+        out.append("/domain: numbers only")
+    if not (isinstance(lens.get("values"), list) and all(v is None or is_num(v) for v in lens["values"])):
+        out.append("/values: numbers or null only")
+    return out + privacy_violations({k: v for k, v in lens.items() if k != "values"})
 
 
 def _attrs_ok(doc) -> bool:
