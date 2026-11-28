@@ -154,7 +154,7 @@ function outline(i, w, color) {
 function drawTop() {
   gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.clearRect(0, 0, W, H); setT(gT);
   if (hover != null && hover !== st.sel && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
-  if (st.sel != null && PATHS[st.sel]) outline(st.sel, 2.4, css('--b', '#b45309'));
+  if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
   drawTrains();
 }
 /* city labels */
@@ -180,7 +180,7 @@ function updateLabels() {
 function bucketOf(v, b) { if (!isNum(v)) return 5; let k = 0; for (let i = 0; i < 4; i++) if (v >= b[i]) k++; return k; }
 function overlapsUi(x0, y0, x1, y1) {
   const m = map.getBoundingClientRect();
-  for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('layers')]) {
+  for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('layers'), $('hbtn')]) {
     if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     if (x1 > r.left - m.left && x0 < r.right - m.left && y1 > r.top - m.top && y0 < r.bottom - m.top) return true;
   }
@@ -459,6 +459,7 @@ const endp = (e) => {
   if (was === 2) { pinch = null; g = null; return; } if (!g) return;
   const tap = !g.moved && Math.abs(p[0] - g.x) + Math.abs(p[1] - g.y) <= 6; g = null;
   if (e.type === 'pointercancel' || !tap) return;
+  if (HS.on) { histTap(p, e.pointerType); return; }
   const tr = trainAt(p[0], p[1]); if (tr) { showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
   const i = hitAt(p[0], p[1]); if (i >= 0) select(CODES[i]);
 };
@@ -479,10 +480,11 @@ function setIndicator(key) {
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
   renderBar(); renderLegend(); renderNat(); renderYear(); updateLabels(); renderPanel();
-  cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[key].label}${yearOn(key) ? ', ' + YEARS[st.yi] : ''}. Pulsa un municipio para abrir su ficha.`);
+  mapLabel();
   if (W) redraw();
   if (!playT) writeHash();
 }
+function mapLabel() { cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + YEARS[st.yi] : ''}. Pulsa un municipio para abrir su ficha.`); }
 function renderBar() {
   const mainBtns = MAIN.map((k) => `<button class="chip${st.key === k ? ' on' : ''}" data-k="${k}">${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
   const other = !MAIN.includes(st.key);
@@ -581,7 +583,7 @@ function layerAvail(k) { return k === 'trains' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
-  if (HS.on) histOff(false);
+  if (HS.on) { histOff(false); redraw(); }
   const key = i && IND_BY[i] ? i : 'income';
   if (key !== st.key) setIndicator(key);
   for (const k of LAYER_KEYS) {
@@ -625,6 +627,7 @@ $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !
 $('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
+$('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
 $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').setAttribute('aria-expanded', String(!mm.hidden)); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -656,20 +659,22 @@ function histLoad() {
 }
 const histCut = () => HS.data.cortes[HS.ci];
 const histColor = (e) => HS.data.linajes[e.linaje] || '#9aa0a6';
-const histDates = (e) => [e.desde ? 'desde ' + histFmtDate(e.desde) : '', e.hasta ? 'hasta ' + histFmtDate(e.hasta) : ''].filter(Boolean).join(' ');
+// OHM start/end dates belong to this version of the borders, not to the entity's whole life, so say so.
+const histDates = (e) => (e.desde && e.hasta ? `límites de ${histFmtDate(e.desde)} a ${histFmtDate(e.hasta)}` : e.desde ? `límites desde ${histFmtDate(e.desde)}` : e.hasta ? `límites hasta ${histFmtDate(e.hasta)}` : '');
 const histFmtDate = (t) => { const m = /^(-?)(\d+)/.exec(t); return m ? m[2].replace(/^0+(?=\d)/, '') + (m[1] ? ' a. C.' : '') : t; };
+const histCanary = (i) => { const o = i * 4, cx = (BBOX[o] + BBOX[o + 2]) / 2, cy = (BBOX[o + 1] + BBOX[o + 3]) / 2; return cx > CANARY[0] && cx < CANARY[2] && cy > CANARY[1] && cy < CANARY[3]; };
 const histNear = (year) => { const c = HS.data.cortes; let b = 0; c.forEach((x, i) => { if (Math.abs(x.year - year) < Math.abs(c[b].year - year)) b = i; }); return b; };
 // Peninsula land: every municipality outside the Canary Islands inset, in one neutral colour.
 function histLand() {
   if (!HS.land) {
     HS.land = [];
     for (let i = 0; i < N; i++) {
-      if (!PATHS[i]) continue; const o = i * 4, cx = (BBOX[o] + BBOX[o + 2]) / 2, cy = (BBOX[o + 1] + BBOX[o + 3]) / 2;
-      if (!(cx > CANARY[0] && cx < CANARY[2] && cy > CANARY[1] && cy < CANARY[3])) HS.land.push(i);
+      if (PATHS[i] && !histCanary(i)) HS.land.push(i);
     }
   }
   return HS.land;
 }
+function histShapes() { return HS.shapes || (HS.shapes = HS.data.cortes.flatMap((c) => c.entidades.map((e) => e.p))); }
 function histHatch(col) {
   const key = col + dpr; if (HS.hatch[key]) return HS.hatch[key];
   const sz = Math.round(8 * dpr), c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d');
@@ -707,6 +712,7 @@ function drawHist() {
   const s = scale(); gB.lineJoin = 'round';
   gB.fillStyle = gB.strokeStyle = LAND_H; gB.lineWidth = 0.6 / s;
   for (const i of histLand()) if (visible(i)) { gB.fill(PATHS[i]); gB.stroke(PATHS[i]); }
+  for (const q of histShapes()) { gB.fill(q); gB.stroke(q); } // Portugal and the rest: wherever any cut draws land
   const cut = histCut();
   for (const e of cut.entidades) {
     const col = histColor(e);
@@ -732,6 +738,12 @@ function drawHist() {
     lines.forEach((t, k) => { const yy = y + (k - (lines.length - 1) / 2) * 14; gB.strokeText(t, x, yy); gB.fillText(t, x, yy); });
   }
   gB.textAlign = 'start';
+}
+// Mouse click selects the land municipality under it (never the hidden Canary ones); touch has no hover, so a tap names the shape instead.
+function histTap(p, type) {
+  if (type !== 'mouse') { histHover(p); return; }
+  const [x, y] = toMap(p[0], p[1]);
+  for (const i of histLand()) { const o = i * 4; if (x >= BBOX[o] && x <= BBOX[o + 2] && y >= BBOX[o + 1] && y <= BBOX[o + 3] && probe.isPointInPath(PATHS[i], x, y)) { select(CODES[i]); return; } }
 }
 function histHover(p) {
   const [x, y] = toMap(p[0], p[1]), e = histCut().entidades.find((q) => probe.isPointInPath(q.p, x, y));
@@ -807,10 +819,14 @@ function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.
 async function histOn(year) {
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
   const was = HS.on; stopPlay(); T.panel = false; HS.on = true; histUi(true); hover = null;
-  if (!was) { histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
+  if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
 }
 function histOff(redo) {
-  histStop(); HS.on = false; histBox(false); view.k = 1; clamp(); histUi(false); tip.hidden = true; trainChip();
+  histStop(); HS.on = false; histBox(false); view.k = 1;
+  // Back to the view from before Historia; a selection made inside it (or a direct entry at k=1) zooms onto that municipality as select() does.
+  const c = st.sel != null ? CENT[CODES[st.sel]] : null;
+  if (HS.saved && !(HS.saved.k === 1 && c)) Object.assign(view, HS.saved); else if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; }
+  HS.saved = null; clamp(); histUi(false); tip.hidden = true; trainChip(); mapLabel();
   renderLegend(); renderNat(); renderYear(); renderAttr(); renderPanel();
   if (redo !== false) { redraw(); writeHash(); }
 }
