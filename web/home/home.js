@@ -52,9 +52,16 @@ function values(key) {
 }
 const sortedVals = (key) => { const ck = 's' + key + (yearOn(key) ? st.yi : ''); return cache[ck] || (cache[ck] = Float64Array.from(values(key).filter((v) => !Number.isNaN(v))).sort()); };
 // Breaks come from the latest snapshot and stay fixed while the year changes, so colours are comparable across years.
+// Only indicators whose minimum is a real "none" (not a rounded-to-zero value) get the frequent-minimum class.
+const MINCLASS = new Set(['mayor_pay']);
 function breaks(key) {
   if (cache['b' + key]) return cache['b' + key];
   const c = COL[key], s = Float64Array.from(ROWS.map((r) => r[c]).filter(isNum)).sort(), n = s.length;
+  // A frequent minimum (e.g. 2,291 mayors at 0 EUR) gets its own class: b.min is that value, the rest is split in quartiles.
+  if (MINCLASS.has(key) && n && s[Math.floor(0.2 * n)] === s[0] && s[n - 1] > s[0]) {
+    const pos = s.filter((v) => v > s[0]), m = pos.length, b = [pos[0], pos[Math.floor(0.25 * m)], pos[Math.floor(0.5 * m)], pos[Math.floor(0.75 * m)]];
+    b.min = s[0]; return (cache['b' + key] = b);
+  }
   return (cache['b' + key] = [0.2, 0.4, 0.6, 0.8].map((p) => s[Math.floor(p * n)]));
 }
 function nationOf(key) {
@@ -295,7 +302,7 @@ function trainChip() {
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  T.panel = true; st.sel = null; hover = null; updateLabels(); renderPanel();
+  T.panel = true; V.on = false; st.sel = null; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -472,7 +479,7 @@ new ResizeObserver(resize).observe(map);
 /* indicator */
 function setIndicator(key) {
   st.key = key; if (key !== 'income') { st.yi = LAST; stopPlay(); }
-  T.panel = false;
+  T.panel = false; V.on = false;
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
@@ -488,7 +495,7 @@ function renderBar() {
 }
 function renderLegend() {
   const key = st.key, b = breaks(key), f = (v) => fmtS(v, key);
-  const labs = [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
+  const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
   $('legend').innerHTML = labs.map((t, k) => `<li><i style="background:${palette[k]}"></i>${esc(t)}${k === 4 ? esc(unit) : ''}</li>`).join('');
 }
@@ -527,6 +534,7 @@ function renderPanel() {
   if (T.panel && st.sel == null && st.layers.trains) {
     tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
   }
+  if (V.on && st.sel == null) { tt.textContent = 'Sueldos públicos'; body.innerHTML = sueldosHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
     const nv = nationOf(key).value;
@@ -543,7 +551,7 @@ function renderPanel() {
   const others = ['income', 'age_mean', 'growth', 'density'].filter((k) => k !== key).slice(0, 2);
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
-  <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>
+  <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
   <ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
   ${trendHTML(code)}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
@@ -551,10 +559,10 @@ function renderPanel() {
 }
 function renderAttr() {
   const pts = LAYER_KEYS.some((k) => k !== 'trains' && st.layers[k]);
-  $('attr').textContent = [D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources].filter(Boolean).join(' ');
+  $('attr').textContent = [D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
 }
 function select(code) {
-  st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) T.panel = false;
+  st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; V.on = false; }
   if (st.sel != null) {
     const c = CENT[CODES[st.sel]]; if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
     if (phone()) { $('panel').classList.add('open'); syncCaret(); }
@@ -569,6 +577,7 @@ function writeHash() {
   if (st.sel != null) p.set('m', CODES[st.sel]);
   if (st.key !== 'income' || st.sel != null) p.set('i', st.key);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
+  if (V.on) p.set('v', 'sueldos');
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
@@ -581,11 +590,96 @@ function applyHash() {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
     if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else st.layers[k] = on;
   }
+  const wantV = p.get('v') === 'sueldos' && !m;
+  if (wantV && !V.on) openSueldos(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   renderAttr(); placeMarks(); placeLabels();
   if (m && IDX[m] != null) { if (st.sel !== IDX[m]) select(m); } else if (!m && st.sel != null) { st.sel = null; updateLabels(); renderPanel(); redraw(); }
 }
 window.addEventListener('hashchange', applyHash);
 
+/* sueldos: the "Sueldos públicos" view (national pay tables from sueldos.json, fetched when first needed) and the mayor's-pay lines of the municipality panel */
+const V = { on: false, g: 0, data: null, p: null, err: false };
+const GRP_SHORT = { gobierno: 'Gobierno', policia: 'Policía', justicia: 'Justicia', funcionarios: 'Funcionarios', cargos_autonomicos: 'Autonomías', salario_sector: 'Por sector' };
+const fmtEur = (v) => NF0.format(v) + ' €';
+function loadSueldos() {
+  if (V.data) return Promise.resolve(V.data);
+  if (!V.p) V.p = fetch(new URL('../data/sueldos.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (V.data = d)).catch((e) => { V.p = null; throw e; });
+  return V.p;
+}
+function openSueldos() {
+  V.on = true; V.err = false; st.sel = null; hover = null; T.panel = false;
+  if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+  updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0;
+  if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
+}
+function closeSueldos() { V.on = false; renderPanel(); resize(); writeHash(); }
+// Short wording of a row's note; null when the note has to be shown as it is.
+function rowNote(n) {
+  if (/^Suelo calculado/.test(n)) return 'suelo calculado';
+  if (/^Solo sueldo base/.test(n)) return 'solo sueldo base';
+  const m = /^Total percibido en \d{4} por persona(?:; (\d+ personas?))?\.?$/.exec(n);
+  return m ? 'total por persona' + (m[1] ? ', ' + m[1] : '') : null;
+}
+function sueldosRows(g, notas) {
+  const rows = g.filas, cuerpos = [...new Set(rows.map((f) => f.cuerpo))], flat = cuerpos.length > 8, heads = cuerpos.length > 1 && !flat;
+  const hasSuelo = rows.some((f) => /^Suelo calculado/.test(notas[f.nota] || '')), TAIL = 12;
+  const max = Math.max(...rows.map((f) => f.importe)) / (hasSuelo ? 1 - TAIL / 100 : 1), w = (x) => (x / max) * 100;
+  let h = '<div class="bars">', cur = null, prevNote = null;
+  for (const f of rows) {
+    if (heads && f.cuerpo !== cur) { h += `${cur === null ? '' : '</ul>'}<h3>${esc(f.cuerpo)}</h3><ul>`; cur = f.cuerpo; prevNote = null; } else if (cur === null) { h += '<ul>'; cur = f.cuerpo; }
+    const n = notas[f.nota] || '', short = rowNote(n), suelo = short === 'suelo calculado', c = f.componentes;
+    const bar = c ? `<div class="track stk" role="img" aria-label="${esc(`Base ${fmtEur(c.base)}, destino ${fmtEur(c.destino)}, específico ${fmtEur(c.especifico)}`)}"><i class="s1" style="width:${w(c.base)}%"></i><i class="s2" style="width:${w(c.destino)}%"></i><i class="s3" style="width:${w(c.especifico)}%"></i>${suelo ? `<i class="s0" style="width:${TAIL}%"></i>` : ''}</div>`
+      : `<div class="track hi"><i style="width:${Math.max(1, w(f.importe))}%"></i></div>`;
+    const long = !short && n && n !== prevNote ? n : ''; if (!short && n) prevNote = n;
+    const meta = [f.ano, short, long].filter(Boolean).join(' · ');
+    h += `<li class="sr"><div class="sr-t"><span>${esc(flat ? f.cuerpo + ' · ' + f.cargo : f.cargo)}</span><b class="row-v">${esc(fmtEur(f.importe))}</b></div>${bar}<div class="cap">${esc(meta)}</div></li>`;
+  }
+  return { html: h + '</ul></div>', stacked: rows.some((f) => f.componentes), suelo: hasSuelo };
+}
+function sueldosGroup() { return V.data.grupos[Math.min(V.g, V.data.grupos.length - 1)]; }
+function sueldosHTML() {
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">💶 Sueldos públicos</div><h2 class="p-h sw-h">Cuánto cobra quien trabaja para lo público</h2><p class="p-sub">Euros brutos al año. Cada cifra con su fuente y su año; la nota de cada fila dice qué incluye.</p>`;
+  if (!V.data) return h + `<p class="cap">${V.err ? 'No se pudieron cargar los sueldos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  const d = V.data, g = sueldosGroup(), r = sueldosRows(g, d.notas), a = d.alcaldes;
+  h += `<div class="seg" role="group" aria-label="Grupo de sueldos">${d.grupos.map((x, i) => `<button type="button" data-sg="${i}" aria-pressed="${x === g}"${x === g ? ' class="on"' : ''}>${esc(GRP_SHORT[x.id] || x.titulo)}</button>`).join('')}</div>`;
+  h += `<h3 class="m-lab">${esc(g.titulo)}</h3><p class="cap">${esc(g.nota)}</p>`;
+  if (r.stacked) h += `<ul class="sw-leg"><li><i class="s1"></i>Base</li><li><i class="s2"></i>Destino</li><li><i class="s3"></i>Específico</li>${r.suelo ? '<li><i class="s0"></i>No publicado</li>' : ''}</ul>`;
+  h += r.html;
+  if (a) h += `<div class="sw-al"><p><b>Alcaldes:</b> mediana ${esc(fmtEur(a.mediana))}, ${esc(NF0.format(a.n_con_dato))} ayuntamientos con dato (${esc(a.ano)}).</p><button type="button" class="full" id="sw-map">Ver en el mapa</button></div>`;
+  return h;
+}
+// Footer: the credits (licence wording from meta.creditos) of the visible group's sources, added after the map's own credits.
+const CREDIT_RE = { boe_sueldos: /Bolet[ií]n Oficial/, gencat_mossos: /Generalitat/, hacienda_sepg: /Ministerio de Hacienda/, ine_salarios: /\bINE\b/, ispa: /ISPA/ };
+let capShown = false;
+function sueldosAttr() {
+  if (!V.data) return '';
+  const ids = new Set();
+  if (V.on && st.sel == null && !T.panel) { sueldosGroup().filas.forEach((f) => ids.add(f.fuente)); ids.add('ispa'); }
+  else if (st.sel != null && capShown) ids.add('boe_sueldos'); else if (st.sel != null && st.key === 'mayor_pay') ids.add('ispa');
+  if (!ids.size) return '';
+  const cr = V.data.meta.creditos || [];
+  return [...ids].map((id) => cr.find((c) => CREDIT_RE[id] && CREDIT_RE[id].test(c))).filter(Boolean).join(' ');
+}
+// Municipality panel, mayor_pay active: dedication and, when the municipality has a single cap band, the 2023 legal cap.
+function mayorLine(i, v) {
+  if (st.key !== 'mayor_pay' || !isNum(v)) return '';
+  capShown = false;
+  const ded = { e: 'Dedicación exclusiva', p: 'Dedicación parcial', s: 'Sin dedicación' }[(D.munis.mayor_ded || '')[i]], pop = ROWS[i][4] || 0, out = [];
+  if (ded) out.push(`${ded} · ${IND_BY.mayor_pay.year}`);
+  if (!V.data) loadSueldos().then(() => { if (st.key === 'mayor_pay' && st.sel === i) renderPanel(); }).catch(() => {});
+  else if (pop >= 1000) {
+    const t = (V.data.alcaldes.tope_por_tramo || []).find((x) => !x.dedicacion && pop >= (x.desde || 0) && (x.hasta == null || pop <= x.hasta));
+    if (t) { capShown = true; out.push(`Tope legal para su tamaño (${t.ano}): ${fmtEur(t.tope)}, orientativo. No es lo que se paga.`); }
+  }
+  return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
+}
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); openSueldos(); });
+$('pbody').addEventListener('click', (e) => {
+  if (!V.on) return;
+  const s = e.target.closest('[data-sg]');
+  if (s) { V.g = +s.dataset.sg; renderPanel(); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
+  if (e.target.closest('#sw-map')) { setIndicator('mayor_pay'); if (phone()) { $('panel').classList.remove('open'); syncCaret(); resize(); } }
+});
 /* search */
 function search(q) {
   const nq = norm(q.trim()); if (!nq) return []; const out = [];
@@ -622,7 +716,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (st.sel != null) select(null);
+  if (V.on) closeSueldos(); else if (st.sel != null) select(null);
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
