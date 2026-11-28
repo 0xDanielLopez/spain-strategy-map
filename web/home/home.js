@@ -139,7 +139,7 @@ const scale = () => frame().s0 * view.k;
 function toScreen(x, y) { const f = frame(), s = f.s0 * view.k; return [(x - view.cx) * s + f.ox, (y - view.cy) * s + f.oy]; }
 function toMap(px, py) { const f = frame(), s = f.s0 * view.k; return [(px - f.ox) / s + view.cx, (py - f.oy) / s + view.cy]; }
 function clamp() {
-  view.k = Math.max(1, Math.min(60, view.k));
+  view.k = Math.max(1, Math.min(120, view.k));
   view.cx = Math.max(VB.x, Math.min(VB.x + VB.w, view.cx)); view.cy = Math.max(VB.y, Math.min(VB.y + VB.h, view.cy));
   if (view.k === 1) { view.cx = VB.x + VB.w / 2; view.cy = VB.y + VB.h / 2; }
 }
@@ -162,6 +162,7 @@ function drawBase() {
   gB.strokeStyle = css('--muted', '#5b6b68'); gB.lineWidth = 1 / s; gB.strokeRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]);
   gB.fillStyle = css('--muted', '#5b6b68'); gB.font = '600 ' + 11 / s + 'px system-ui, sans-serif'; gB.textBaseline = 'top';
   gB.fillText('Canarias', CANARY[0] + 5 / s, CANARY[1] + 4 / s);
+  if (SC.on) drawSections();
 }
 let hover = null;
 function outline(i, w, color, dash) {
@@ -178,6 +179,7 @@ function outline(i, w, color, dash) {
 }
 function drawTop() {
   gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.clearRect(0, 0, W, H); setT(gT);
+  if (SC.on) { drawSecTop(); return; }
   if (st.cmp != null && PATHS[st.cmp] && !HS.on) outline(st.cmp, 2.4, css('--ink', '#16211f'), true);
   if (hover != null && hover !== st.sel && hover !== st.cmp && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
@@ -322,7 +324,7 @@ function trainChip() {
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  T.panel = true; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  scLeave(); T.panel = true; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -404,6 +406,7 @@ async function pollTrains() {
   if (st.layers.trains && !document.hidden && !T.timer) T.timer = setTimeout(pollTrains, TRAIN_EVERY);
 }
 function setTrains(on) {
+  if (on) scExit();
   st.layers.trains = on; clearTimeout(T.timer); T.timer = 0;
   if (on) { T.loading = true; T.items = []; T.err = false; trainChip(); pollTrains(); } else { T.items = []; T.cancelled = null; T.alerts = null; trainChip(); if (T.panel) { T.panel = false; renderPanel(); } schedule(true); }
 }
@@ -466,10 +469,11 @@ cvt.addEventListener('pointermove', (e) => {
   }
   if (g && ptrs.size === 1 && (e.pointerType !== 'mouse' || (e.buttons & 1))) {
     const dx = p[0] - g.x, dy = p[1] - g.y; if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
-    if (g.moved && view.k > 1) { const s = scale(); view.cx = g.cx - dx / s; view.cy = g.cy - dy / s; clamp(); hover = null; tip.hidden = true; schedule(true); }
+    if (g.moved && view.k > 1) { const s = scale(); view.cx = g.cx - dx / s; view.cy = g.cy - dy / s; clamp(); hover = null; SC.hov = null; tip.hidden = true; schedule(true); }
     return;
   }
   if (e.pointerType === 'mouse') {
+    if (SC.on) { scHover(p); return; }
     if (HS.on) { histHover(p); return; }
     const tr = trainAt(p[0], p[1]);
     if (tr) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
@@ -485,16 +489,17 @@ const endp = (e) => {
   if (was === 2) { pinch = null; g = null; return; } if (!g) return;
   const tap = !g.moved && Math.abs(p[0] - g.x) + Math.abs(p[1] - g.y) <= 6; g = null;
   if (e.type === 'pointercancel' || !tap) return;
+  if (SC.on) { scTap(p); return; }
   if (HS.on) { histTap(p, e.pointerType); return; }
   const tr = trainAt(p[0], p[1]); if (tr) { showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
   const i = hitAt(p[0], p[1]); if (i >= 0) select(CODES[i]);
 };
 cvt.addEventListener('pointerup', endp); cvt.addEventListener('pointercancel', endp);
-cvt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; tip.hidden = true; schedule(false); } });
+cvt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; SC.hov = null; tip.hidden = true; schedule(false); } });
 cvt.addEventListener('wheel', (e) => { e.preventDefault(); const p = rel(e); zoomAt(view.k * (e.deltaY < 0 ? 1.25 : 0.8), p[0], p[1]); redraw(); }, { passive: false });
 document.querySelector('.zoom').addEventListener('click', (e) => {
   const b = e.target.closest('[data-z]'); if (!b) return; const z = b.dataset.z; const f = frame();
-  if (z === 'reset') { view.k = 1; clamp(); } else zoomAt(view.k * (z === 'in' ? 1.8 : 1 / 1.8), f.ox, f.oy); redraw();
+  if (z === 'reset') { if (SC.on) scFit(); else { view.k = 1; clamp(); } } else zoomAt(view.k * (z === 'in' ? 1.8 : 1 / 1.8), f.ox, f.oy); redraw();
 });
 new ResizeObserver(resize).observe(map);
 
@@ -507,24 +512,30 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
+  if (SC.on) scCompute();
   renderBar(); renderLegend(); renderNat(); renderYear(); updateLabels(); renderPanel();
   mapLabel();
   if (W) redraw();
   if (!playT) writeHash();
 }
-function mapLabel() { cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`); }
+function mapLabel() {
+  if (SC.on) { cvt.setAttribute('aria-label', `Mapa de ${SC.d.name} por secciones censales: ${IND_BY[SC.key].label}. Pulsa una sección para ver sus datos.`); return; }
+  cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
+}
 function renderBar() {
-  const mainBtns = MAIN.map((k) => `<button class="chip${st.key === k ? ' on' : ''}" data-k="${k}">${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
-  const other = !MAIN.includes(st.key);
-  $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[st.key].icon + ' ' + SHORT[st.key] : 'Más datos'} ▾</button>`;
+  const cur = SC.on ? SC.key : st.key, dis = (k) => (SC.on && !scHas(k) ? ' disabled' : '');
+  const mainBtns = MAIN.map((k) => `<button class="chip${cur === k ? ' on' : ''}" data-k="${k}"${dis(k)}>${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
+  const other = !MAIN.includes(cur);
+  $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
-  const key = st.key, b = breaks(key), f = (v) => fmtS(v, key);
+  const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
   $('legend').innerHTML = labs.map((t, k) => `<li><i style="background:${palette[k]}"></i>${esc(t)}${k === 4 ? esc(unit) : ''}</li>`).join('');
 }
 function renderNat() {
+  if (SC.on) { const d = SC.d, k = SC.key, i = SC.ki; $('nat').innerHTML = `<span><b>${esc(d.name)}</b> · ${NF0.format(d.raw.sections.length)} secciones censales</span><span>${esc(SHORT[k])}: <b>${esc(fmt(d.raw.city[i], k) + unitTail(k))}</b> · municipio</span>`; return; }
   const key = st.key, nv = nationOf(key).value;
   const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
   $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
@@ -534,7 +545,7 @@ let playT = 0;
 function stopPlay() { const was = playT; clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); }
   if (was) writeHash(); } // setIndicator skips the hash while playing: write the stop it ended on
 function renderYear() {
-  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on; if (!on) return;
+  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on; if (!on || SC.on) return;
   const top = snapIdx(st.key); $('yrr').max = String(top);
   $('yrbig').innerHTML = st.yi > LAST ? `${CENSUS}<small>Censo</small>` : esc(YEARS[st.yi]); $('yrr').value = String(st.yi);
 }
@@ -607,6 +618,7 @@ function pickHTML() {
     : '<button class="btn cmp-btn" id="cmpb" type="button">Comparar con otro municipio</button>';
 }
 function setCompare(code) { // code of B, or null to go back to the single view
+  scLeave();
   st.pick = false; pickQ = '';
   st.cmp = code == null || IDX[code] == null || IDX[code] === st.sel ? null : IDX[code];
   hover = null; updateLabels(); renderPanel(); if (st.cmp != null) fitBoth(); resize(); writeHash();
@@ -637,13 +649,14 @@ function renderPanel() {
     body.innerHTML = `<div class="eyebrow">${ind.icon} ${esc(SHORT[key])}</div><h2 class="p-h">${esc(head)}</h2><p class="p-sub">Haz clic en un municipio o en una etiqueta para ver su ficha.</p>${lists}`;
     syncCaret(); renderAttr(); return;
   }
+  if (SC.on && st.sel != null && st.cmp == null) { scPanel(); return; }
   const r = ROWS[st.sel], code = r[0], p = PROV[r[2]], v = val(st.sel, key), nat = nationOf(key).value;
   if (st.cmp != null) { tt.textContent = r[1] + ' y ' + ROWS[st.cmp][1]; body.innerHTML = compareHTML(); $('xbtn').onclick = () => select(null); $('cmpx').onclick = () => setCompare(null); syncCaret(); renderAttr(); return; }
   tt.textContent = r[1];
   const others = ['income', 'age_mean', 'growth', 'density'].filter((k) => k !== key).slice(0, 2);
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
-  ${pickHTML()}
+  ${pickHTML()}${scButton(code)}
   <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
   <ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
@@ -654,9 +667,10 @@ function renderPanel() {
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = LAYER_KEYS.some((k) => k !== 'trains' && st.layers[k]);
-  $('attr').textContent = [D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
+  $('attr').textContent = [SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
 }
 function select(code) {
+  scLeave();
   st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; V.on = false; }
   if (st.sel == null || st.cmp === st.sel) st.cmp = null;
   if (st.sel == null || !HS.on) { st.pick = false; pickQ = ''; }
@@ -674,6 +688,7 @@ function writeHash() {
   const p = new URLSearchParams();
   if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
+  if (SC.on) p.set('sec', '1');
   if (st.sel != null && st.cmp != null) p.set('c', CODES[st.cmp]);
   if (st.key !== 'income' || st.sel != null) p.set('i', st.key);
   if (hasSeries(st.key) && st.yi !== snapIdx(st.key)) p.set('y', st.yi > LAST ? CENSUS : YEARS[st.yi]);
@@ -699,6 +714,7 @@ function applyHash() {
   const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
   else if (!m && st.sel != null) { st.sel = null; st.cmp = null; st.pick = false; updateLabels(); renderPanel(); redraw(); }
+  if (m && IDX[m] != null && p.get('sec') === '1' && !c && !wantV && !ly.includes('trains')) scEnter(m); else if (SC.on) { scExit(); if (st.cmp != null) { fitBoth(); redraw(); } }
 }
 window.addEventListener('hashchange', applyHash);
 
@@ -712,7 +728,7 @@ function loadSueldos() {
   return V.p;
 }
 function openSueldos() {
-  V.on = true; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false;
+  scExit(); V.on = true; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0;
   if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
@@ -798,7 +814,12 @@ input.addEventListener('input', () => {
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && results.length) { qlist.hidden = true; input.value = ''; select(CODES[results[0]]); input.blur(); } if (e.key === 'Escape') qlist.hidden = true; });
 qlist.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); qlist.hidden = true; input.value = ''; select(CODES[+li.dataset.i]); } });
 // Inline search of the comparison: button -> input with suggestions -> pick B.
-$('pbody').addEventListener('click', (e) => { if (e.target.closest('#cmpb')) { st.pick = true; pickQ = ''; renderPanel(); } });
+$('pbody').addEventListener('click', (e) => {
+  if (e.target.closest('#cmpb')) { st.pick = true; pickQ = ''; renderPanel(); }
+  if (e.target.closest('#scb') && st.sel != null) scEnter(CODES[st.sel]);
+  if (e.target.closest('[data-scq]')) scExit();
+  if (e.target.closest('#scx')) { SC.sec = null; renderPanel(); schedule(false); }
+});
 $('pbody').addEventListener('input', (e) => {
   if (e.target.id !== 'cq') return;
   pickQ = e.target.value; const l = $('cq-list'), res = search(pickQ).filter((i) => i !== st.sel);
@@ -812,17 +833,17 @@ $('pbody').addEventListener('keydown', (e) => {
 $('pbody').addEventListener('pointerdown', (e) => { const li = e.target.closest('#cq-list li[data-i]'); if (li) { e.preventDefault(); setCompare(CODES[+li.dataset.i]); } });
 /* bar, menus, layers */
 $('bar').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip'); if (!b) return;
+  const b = e.target.closest('.chip'); if (!b || b.disabled) return;
   if (b.id === 'more') {
     const m = $('mmenu'); const open = m.hidden;
     if (open) {
-      m.innerHTML = IND.filter((i) => !MAIN.includes(i.key)).map((i) => `<button class="it${st.key === i.key ? ' on' : ''}" data-k="${i.key}">${i.icon} ${esc(SHORT[i.key])}</button>`).join('');
+      m.innerHTML = IND.filter((i) => !MAIN.includes(i.key)).map((i) => `<button class="it${(SC.on ? SC.key : st.key) === i.key ? ' on' : ''}${SC.on && !scHas(i.key) ? ' off' : ''}" data-k="${i.key}"${SC.on && !scHas(i.key) ? ' disabled' : ''}>${i.icon} ${esc(SHORT[i.key])}</button>`).join('');
       m.hidden = false; const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; m.style.top = (r.top - m.offsetHeight - 8) + 'px';
     } else m.hidden = true; b.setAttribute('aria-expanded', String(open)); return;
   }
   $('mmenu').hidden = true; setIndicator(b.dataset.k);
 });
-$('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
+$('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
 $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
 $('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
@@ -832,7 +853,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
+  if (SC.on) scExit(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -1018,7 +1039,7 @@ function histBox(on) {
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
 async function histOn(year) {
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
-  const was = HS.on; stopPlay(); T.panel = false; HS.on = true; histUi(true); hover = null;
+  const was = HS.on; stopPlay(); T.panel = false; scExit(); HS.on = true; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); } histSetCut(histNear(year == null ? HS.start : year), true); histStop();
 }
 function histOff(redo) {
@@ -1040,6 +1061,182 @@ const histNear2 = (year) => HS.data.cortes[histNear(year)].year;
 $('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else histOn(); });
 $('hr').addEventListener('input', (e) => histSetCut(+e.target.value));
 $('hplay').addEventListener('click', histTogglePlay);
+/* Census-section mode: a city drawn by sections (secciones/<code>.json, lazy) over the dimmed national map. Self-contained block: state in SC,
+   entry points scEnter / scExit / scLeave; hooks in drawBase, drawTop, pointer handlers, setIndicator, renderBar/Legend/Nat/Panel/Attr, writeHash, applyHash. */
+const SC = { on: false, code: null, d: null, index: null, files: {}, key: 'income', ki: 0, b: null, cls: null, note: '', sec: null, hov: null, loading: null, err: false };
+function scIndex() {
+  if (!SC.index) SC.index = fetch(new URL('../data/secciones/index.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => (SC.list = j.cities || [])).catch((e) => { SC.index = null; throw e; });
+  return SC.index;
+}
+const scListed = (code) => !!(SC.list && SC.list.some((c) => c.code === code));
+const scHas = (key) => !!(SC.d && SC.d.raw.keys.some((k) => k.key === key));
+function scLoad(code) {
+  if (!SC.files[code]) {
+    const c = SC.list.find((x) => x.code === code);
+    SC.files[code] = fetch(new URL('../data/secciones/' + c.file, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((raw) => {
+      const re = /-?\d+(?:\.\d+)?/g, n = raw.sections.length, BB = new Float32Array(n * 4);
+      const P = raw.sections.map((s, i) => {
+        const a = s.p.match(re); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (let k = 0; k + 1 < a.length; k += 2) { const x = +a[k], y = +a[k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        BB.set([x0, y0, x1, y1], i * 4); return new Path2D(s.p);
+      });
+      const dist = Object.entries(raw.districts).map(([k, d]) => {
+        const a = d.path.match(re); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (let q = 0; q + 1 < a.length; q += 2) { const x = +a[q], y = +a[q + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        return { k, name: d.name, P: new Path2D(d.path), label: d.label, bw: x1 - x0, bh: y1 - y0 };
+      });
+      return { raw, name: raw.name, P, BB, dist, outline: new Path2D(raw.outline), dname: Object.fromEntries(Object.entries(raw.districts).map(([k, d]) => [k, d.name])) };
+    }).catch((e) => { delete SC.files[code]; throw e; });
+  }
+  return SC.files[code];
+}
+// Colours: 5 classes with the same number of sections each (quantiles over this city), plus "sin dato".
+function scCompute() {
+  const d = SC.d, keys = d.raw.keys;
+  SC.key = scHas(st.key) ? st.key : 'income'; SC.ki = keys.findIndex((k) => k.key === SC.key);
+  SC.note = scHas(st.key) ? '' : 'Este dato no existe por sección; se muestra la renta.';
+  const vs = d.raw.sections.map((s) => s.v[SC.ki]), s = Float64Array.from(vs.filter(isNum)).sort(), n = s.length;
+  SC.b = [0.2, 0.4, 0.6, 0.8].map((p) => s[Math.floor(p * n)]);
+  SC.cls = Uint8Array.from(vs, (v) => (isNum(v) ? bucketOf(v, SC.b) : 5));
+  const nt = $('note'); nt.classList.remove('click'); nt.removeAttribute('role'); nt.removeAttribute('tabindex'); nt.removeAttribute('aria-label');
+  nt.hidden = !SC.note; nt.textContent = SC.note;
+}
+const scCap = (key, v) => {
+  const c = SC.d.raw.meta.caps && SC.d.raw.meta.caps[key]; if (!c || !isNum(v)) return '';
+  return c.max != null && v >= c.max ? ' o más' : c.min != null && v <= c.min ? ' o menos' : '';
+};
+const scVal = (key, v) => (isNum(v) ? fmt(v, key) + scCap(key, v) + unitTail(key) : NA);
+function scFit() {
+  const [x0, y0, x1, y1] = SC.d.raw.bbox, f = frame(), p = pads(), fw = Math.max(1, W - p.l - p.r), fh = Math.max(1, H - p.t - p.b);
+  view.k = Math.max(1, Math.min(120, Math.min(fw / ((x1 - x0) * 1.1), fh / ((y1 - y0) * 1.1)) / f.s0)); view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2; clamp();
+}
+function scUi() { scCompute(); renderBar(); renderLegend(); renderNat(); renderYear(); mapLabel(); renderAttr(); renderPanel(); }
+async function scEnter(code) {
+  if (SC.on && SC.code === code) return;
+  const i = IDX[code]; if (i == null || HS.on) return;
+  SC.err = false; SC.loading = code; renderPanel(); let d;
+  try { await scIndex(); if (!scListed(code)) throw new Error('not listed'); d = await scLoad(code); } catch (_) { SC.loading = null; SC.err = true; if (st.sel === i && !SC.on) renderPanel(); return; }
+  SC.loading = null;
+  if (st.sel !== i || st.cmp != null || HS.on || V.on || T.panel || SC.on) return; // the page moved on while the file loaded
+  if (st.layers.trains) { const cb = document.querySelector('#lmenu [data-l="trains"]'); if (cb) cb.checked = false; setTrains(false); }
+  st.pick = false; stopPlay(); hover = null; SC.d = d; SC.code = code; SC.sec = null; SC.hov = null; SC.on = true;
+  document.body.classList.add('sc'); tip.hidden = true;
+  if (phone()) { $('panel').classList.remove('open'); syncCaret(); } // the map, legend and bar stay visible; a tap on a section opens the sheet
+  setIndicator(st.key); // snapshot of the current indicator (the sections have no years); recolours, rebuilds bar, legend and panel
+  scFit(); resize(); writeHash(); $('pbody').scrollTop = 0;
+}
+// Leave without touching the view or the panel (the caller re-renders): select(), trains, Sueldos, Historia, comparison.
+function scLeave() {
+  SC.loading = null;
+  if (!SC.on) return;
+  SC.on = false; SC.sec = null; SC.hov = null; document.body.classList.remove('sc'); tip.hidden = true;
+  renderBar(); renderLegend(); renderNat(); renderYear(); mapLabel(); renderAttr(); trainChip();
+}
+function scExit() {
+  if (!SC.on) return;
+  scLeave();
+  const c = st.sel != null ? CENT[CODES[st.sel]] : null; if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
+  updateLabels(); renderPanel(); resize(); writeHash();
+}
+function secAt(px, py) {
+  const [x, y] = toMap(px, py), d = SC.d, BB = d.BB;
+  for (let i = 0; i < d.P.length; i++) { const o = i * 4; if (x < BB[o] || x > BB[o + 2] || y < BB[o + 1] || y > BB[o + 3]) continue; if (probe.isPointInPath(d.P[i], x, y)) return i; }
+  return -1;
+}
+function scHover(p) {
+  const i = secAt(p[0], p[1]);
+  if (i !== (SC.hov == null ? -1 : SC.hov)) { SC.hov = i < 0 ? null : i; schedule(false); }
+  cvt.style.cursor = i < 0 ? 'default' : 'pointer';
+  if (i < 0) { tip.hidden = true; return; }
+  const s = SC.d.raw.sections[i], k = SC.key;
+  showTip(`<b>Sección ${esc(s.c)} · ${esc(SC.d.dname[s.d.slice(-2)] || '')}</b><span>${esc(SHORT[k])}: ${esc(scVal(k, s.v[SC.ki]))}</span>`, p[0] + 14, p[1] + 14);
+}
+function scTap(p) {
+  const i = secAt(p[0], p[1]);
+  if (i >= 0) { SC.sec = i; SC.hov = null; tip.hidden = true; if (phone()) $('panel').classList.add('open'); renderPanel(); syncCaret(); resize(); $('pbody').scrollTop = 0; return; }
+  const j = hitAt(p[0], p[1]);
+  if (j >= 0 && j !== st.sel) { select(CODES[j]); return; }
+  if (SC.sec != null) { SC.sec = null; renderPanel(); schedule(false); }
+}
+function drawSections() {
+  const d = SC.d, s = scale();
+  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.fillStyle = 'rgba(238,241,237,.78)'; gB.fillRect(0, 0, W, H); setT(gB);
+  gB.lineJoin = 'round'; gB.fillStyle = '#fff'; gB.fill(d.outline);
+  const groups = palette.map(() => []);
+  for (let i = 0; i < d.P.length; i++) groups[SC.cls[i]].push(i);
+  gB.strokeStyle = 'rgba(255,255,255,.8)'; gB.lineWidth = 0.7 / s;
+  groups.forEach((list, k) => { gB.fillStyle = palette[k]; list.forEach((i) => { gB.fill(d.P[i]); gB.stroke(d.P[i]); }); });
+  gB.strokeStyle = 'rgba(22,33,31,.62)'; gB.lineWidth = 1.7 / s; d.dist.forEach((q) => gB.stroke(q.P));
+  gB.strokeStyle = css('--ink', '#16211f'); gB.lineWidth = 2.6 / s; gB.stroke(d.outline);
+  // District names in screen space: only where the text fits the district, no two overlapping, none under the panel or the dock.
+  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.font = '700 12px system-ui, sans-serif'; gB.textAlign = 'center'; gB.textBaseline = 'middle';
+  const placed = [], order = [...d.dist].sort((a, b) => b.bw * b.bh - a.bw * a.bh);
+  for (const q of order) {
+    const [x, y] = toScreen(q.label[0], q.label[1]), room = q.bw * s * 0.95;
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    let lines = [q.name];
+    if (gB.measureText(q.name).width > room) {
+      const w = q.name.split(/(?<=[ -])/), k = Math.ceil(w.length / 2); lines = [w.slice(0, k).join('').trim(), w.slice(k).join('').trim()];
+      if (w.length < 2 || Math.max(...lines.map((t) => gB.measureText(t).width)) > room) continue;
+    }
+    const h = lines.length * 14, wd = Math.max(...lines.map((t) => gB.measureText(t).width)), box = [x - wd / 2 - 3, y - h / 2 - 2, x + wd / 2 + 3, y + h / 2 + 2];
+    if (h > q.bh * s || overlapsUi(box[0], box[1], box[2], box[3]) || placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+    placed.push(box); gB.strokeStyle = 'rgba(255,255,255,.92)'; gB.lineWidth = 3.5; gB.fillStyle = INK_H;
+    lines.forEach((t, k) => { const yy = y + (k - (lines.length - 1) / 2) * 14; gB.strokeText(t, x, yy); gB.fillText(t, x, yy); });
+  }
+  gB.textAlign = 'start';
+}
+function secOutline(i, w, color) {
+  const s = scale(), P = SC.d.P[i]; gT.lineJoin = 'round'; gT.setLineDash([]);
+  gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = '#fff'; gT.stroke(P); gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(P);
+}
+function drawSecTop() {
+  if (SC.hov != null && SC.hov !== SC.sec) secOutline(SC.hov, 1.4, css('--ink', '#16211f'));
+  if (SC.sec != null) secOutline(SC.sec, 2.6, css('--b', '#b45309'));
+}
+function scButton(code) {
+  if (!scListed(code)) return '';
+  if (SC.loading === code) return '<button class="btn cmp-btn" id="scb" type="button" disabled>Cargando las secciones…</button>';
+  return `<button class="btn cmp-btn" id="scb" type="button">🏘️ Ver por secciones censales</button>${SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : ''}`;
+}
+// "Más renta que Sevilla (15.925 €) y que España (15.940 €)." / "..., pero menos renta que España (...)."
+function scSentence(key, v, city, nat) {
+  if (!isNum(v)) return `Esta sección no tiene dato: el Atlas es de ${esc(SC.d.raw.meta.adrh_year)} y las secciones de ${esc(SC.d.raw.meta.census_year)}, y no hay equivalencia entre sus códigos.`;
+  const noun = NOUN[key], ph = PHRASE[key] || ['Más ' + noun + ' que', 'Menos ' + noun + ' que'], lc = (t) => t[0].toLowerCase() + t.slice(1);
+  const dir = (ref) => (v > ref ? 0 : v < ref ? 1 : -1), f = (ref) => `(${fmt(ref, key)}${unitTail(key)})`;
+  const a = isNum(city) ? dir(city) : -2, b = isNum(nat) ? dir(nat) : -2, parts = [];
+  if (a >= 0) parts.push(`${ph[a]} ${SC.d.name} ${f(city)}`); else if (a === -1) parts.push(`Igual que ${SC.d.name} ${f(city)}`);
+  if (b >= 0) parts.push(a === b ? `y que España ${f(nat)}` : `${a >= 0 ? ', pero ' + lc(ph[b]) : ph[b]} España ${f(nat)}`); else if (b === -1) parts.push(`${a >= 0 ? ' e igual' : 'Igual'} que España ${f(nat)}`);
+  return parts.join(' ').replace(/ ,/g, ',') + '.';
+}
+function scBlock(s, k, i) {
+  const key = k.key, v = s.v[i], cls = SC.d.raw.sections.indexOf(s), act = key === SC.key;
+  const nat = D.nation[key] ? D.nation[key].value : null, sw = act && isNum(v) ? `<i class="sw" style="--c:${palette[SC.cls[cls]]}"></i>` : '';
+  return `<div class="sc-r${act ? ' act' : ''}"><h3 class="cmp-l">${k.icon} ${esc(SHORT[key])}</h3><div class="sc-v${isNum(v) ? '' : ' miss'}">${sw}${esc(scVal(key, v))}</div><p class="m-sent">${scSentence(key, v, SC.d.raw.city[i], nat)}</p>${key === 'density' && isNum(v) ? '<p class="cap">La superficie incluye río y puerto.</p>' : ''}</div>`;
+}
+function scPanel() {
+  const d = SC.d, raw = d.raw, body = $('pbody'), tt = $('ptitle'), q = '<button class="btn full h-quit" data-scq type="button">Salir de las secciones</button>';
+  if (SC.sec != null) {
+    const s = raw.sections[SC.sec]; tt.textContent = 'Sección ' + s.c;
+    body.innerHTML = `<button class="x" id="scx" aria-label="Cerrar la sección">×</button><div class="eyebrow">🏘️ Sección censal</div><h2 class="name">Sección ${esc(s.c)}</h2>
+    <p class="meta">${esc(d.dname[s.d.slice(-2)] || '')} · ${esc(d.name)} · <b>${esc(NF0.format(s.pop))}</b> habitantes</p>
+    ${raw.keys.map((k, i) => scBlock(s, k, i)).join('')}<p class="cap">Los valores de renta y pobreza están acotados por el INE: "o más" y "o menos" marcan ese límite.</p>${q}`;
+    syncCaret(); renderAttr(); return;
+  }
+  tt.textContent = d.name + ' por secciones';
+  const k = SC.key, ki = SC.ki, ind = raw.keys[ki], vs = raw.sections.map((s, i) => [s.v[ki], i]).filter((x) => isNum(x[0])).sort((a, b) => a[0] - b[0]);
+  const ext = (x, w) => { const s = raw.sections[x[1]]; return `<li><span>${w}: sección ${esc(s.c)} · ${esc(d.dname[s.d.slice(-2)] || '')}</span><b>${esc(scVal(k, x[0]))}</b></li>`; };
+  const nat = D.nation[k] ? D.nation[k].value : null, anyCap = raw.meta.caps && raw.meta.caps[k];
+  body.innerHTML = `<button class="x" data-scq aria-label="Salir de las secciones">×</button><div class="eyebrow">🏘️ Secciones censales</div><h2 class="name">${esc(d.name)}</h2>
+  <p class="meta"><b>${esc(NF0.format(raw.sections.length))}</b> secciones · ${esc(NF0.format(d.dist.length))} distritos · <b>${esc(NF0.format(raw.meta.population))}</b> habitantes</p>
+  ${SC.note ? `<p class="cap sc-note">${esc(SC.note)}</p>` : ''}
+  <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val">${esc(fmt(raw.city[ki], k) + unitTail(k))}</div><p class="m-sent">Cifra de todo el municipio. Cada color agrupa una quinta parte de las secciones.</p>
+  <ul class="kv sc-kv">${vs.length ? ext(vs[vs.length - 1], 'Más alta') + ext(vs[0], 'Más baja') : ''}<li><span>España</span><b>${esc(fmt(nat, k) + unitTail(k))}</b></li></ul>
+  ${anyCap ? '<p class="cap">El INE acota la renta y la pobreza de cada sección: "o más" y "o menos" marcan ese límite.</p>' : ''}
+  <p class="cap">Haz clic en una sección para ver todos sus datos.</p>
+  <details class="sc-det"><summary>Cómo se calculan estos datos</summary><p class="cap">${esc(raw.meta.note)}</p></details>${q}`;
+  syncCaret(); renderAttr();
+}
 async function boot() {
   const r = await fetch(new URL('../data/simple.json', import.meta.url)); D = await r.json();
   ROWS = D.munis.rows; N = ROWS.length; D.munis.cols.forEach((c, i) => (COL[c] = i));
@@ -1055,7 +1252,7 @@ async function boot() {
   }
   const a = D.provinces_bbox['35'], b = D.provinces_bbox['38'], pad = 8;
   CANARY = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[2], b[2]) + pad, Math.max(a[3], b[3]) + pad];
-  buildLabels(); buildMarks(); buildLayerMenu(); st.yi = LAST; setIndicator('income'); resize(); applyHash(); booting = false; writeHash();
+  buildLabels(); buildMarks(); buildLayerMenu(); st.yi = LAST; setIndicator('income'); resize(); scIndex().then(() => { if (st.sel != null && !SC.on) renderPanel(); }).catch(() => {}); applyHash(); booting = false; writeHash();
 }
 function buildLayerMenu() {
   const items = LAYER_KEYS.filter(layerAvail);
