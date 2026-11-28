@@ -124,6 +124,13 @@ class Check(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             self.assertEqual(secciones.check(t), [])
 
+    def test_every_city_has_names(self):
+        self.assertEqual(secciones.CITIES, ["41091", "28079", "08019", "46250"])
+        for code in ("28079", "46250"):
+            self.assertIn(code, secciones.EXTRA_DISTRICTS)
+        self.assertEqual(secciones.EXTRA_DISTRICTS["28079"]["01"], "Centro")
+        self.assertTrue(set(secciones.EPS_BY_CITY) <= set(secciones.CITIES))
+
     def test_reuses_city_terms(self):
         ids = [i for i, _, _ in city.lens_specs({"30824": "2024", "65032": "2026"})]
         for lens in (k[1] for k in secciones.KEY_SPECS):

@@ -1167,9 +1167,9 @@ Built by `pipeline/build/secciones.py` (a national builder: `uv run python -m pi
 sections of a municipality in the SAME box as `simple.json` `shapes`, so the section paths and the national shapes share one coordinate system. They do NOT coincide at city zoom: `shapes.munis[code]` is a
 14-vertex integer outline (simplified, small parts such as Sevilla's south-west exclave dropped; 129 km2 against 141 km2 of sections), so the
 front page draws the city edge from `outline` and draws the sections above the neighbours.
-Cities drawn: `CITIES` in the builder (Sevilla, 41091). Only aggregates per section, district and municipality; nothing about persons.
+Cities drawn: `CITIES` in the builder (Sevilla 41091, Madrid 28079, Barcelona 08019, València 46250). District names come from `scopes.CITY_DISTRICTS`, else `EXTRA_DISTRICTS` in the builder (Madrid from `MADRID_DISTRICTS`, València), else "Distrito N". `EPS_BY_CITY` can raise the tolerance of one city if its file passes the size limit (empty today). Only aggregates per section, district and municipality; nothing about persons.
 
-- `secciones/index.json`: `{"cities": [{"code": "41091", "name": "Sevilla", "file": "41091.json"}]}`. The front page lazy-loads the file of
+- `secciones/index.json`: `{"cities": [{"code": "41091", "name": "Sevilla", "file": "41091.json"}, ...]}` (one entry per city of `CITIES`). The front page lazy-loads the file of
   the selected municipality only when its code is listed.
 - `secciones/<code>.json`: `{code, name, box, bbox, outline, districts, keys, sections, city, meta}`.
   - `outline`: the municipality edge (arcs owned by one section, chained into rings; same path format as a district `path`).
@@ -1197,10 +1197,10 @@ Cities drawn: `CITIES` in the builder (Sevilla, 41091). Only aggregates per sect
   - `meta`: `sources` (INE Seccionado 2026, ADRH with its year, Censo anual), `adrh_year`, `census_year`, `area_km2`, `population`,
     `match` (share of the population with a value, per key), `city_from`, `caps` and `note` (Spanish: the ADRH sections are one year older than the 2026
     boundaries, no crosswalk, an unmatched section is `null`).
-- Size: under 600 kB per city (Sevilla about 126 kB).
+- Size: under 600 kB per city (Sevilla 129 kB, 523 sections; Madrid 522 kB, 2,462 sections, 21 districts; Barcelona 256 kB, 1,068 sections, 10 districts; València 145 kB, 588 sections, 19 districts; all at the default tolerance).
 - **Checks** (`secciones.check`, run by `pipeline check` when `web/data/secciones/` exists): every section has one value per key, keys in order,
   sections belong to a listed district, no id-like strings, only codes and numbers in paths; the section paths cover the sections' own INE area
-  (2 %) and the municipal area of `simple.json` (population / density, 2 %), a deliberate replacement for 'within 2 % of the `shapes.munis` path'
+  (2 %) and the municipal area of `simple.json` (population / density, 2 %; 4.5 % for Barcelona, whose 102.2 km2 of sections is the real municipal area while population / density of `simple.json` gives 98.3 km2: `REF_AREA_TOLERANCE`), a deliberate replacement for 'within 2 % of the `shapes.munis` path'
   (that path is 9 % too small); the bbox lies near the simplified municipality path (coarse, 2.5 box units); values stay inside `meta.caps`; the
   outline encloses the sections' area; each
   district outline encloses the area of its sections; every key's `match` is at least 80 % (a NOTE below that); file under 600 kB.

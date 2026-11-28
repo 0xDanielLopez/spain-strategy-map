@@ -26,18 +26,30 @@ from pathlib import Path
 from ..core.geo import MapProjection
 from ..core.simplify import simplify
 from ..core.store import WEB_DATA, atomic_write_text
-from ..scopes import CITY_DISTRICTS, fix_name
+from ..scopes import CITY_DISTRICTS, MADRID_DISTRICTS, fix_name
 from ..sources import ine_sections
 from . import city
 
 REQUIRES = ["simple.json", "projection.json"]
-PRODUCES = ["secciones/index.json", "secciones/41091.json"]
+PRODUCES = ["secciones/index.json", *(f"secciones/{c}.json" for c in ["41091", "28079", "08019", "46250"])]
 
-CITIES = ["41091"]  # municipality codes drawn by section (Sevilla first)
+CITIES = ["41091", "28079", "08019", "46250"]  # municipality codes drawn by section (Sevilla, Madrid, Barcelona, València)
+EPS_BY_CITY: dict[str, float] = {}  # per-city Douglas-Peucker tolerance override (box units), when a file gets too big
+# district names for cities missing in scopes.CITY_DISTRICTS (INE district numbers = the official district numbers)
+EXTRA_DISTRICTS = {
+    "28079": MADRID_DISTRICTS,
+    "46250": {"01": "Ciutat Vella", "02": "l'Eixample", "03": "Extramurs", "04": "Campanar", "05": "la Saïdia", "06": "el Pla del Real",
+              "07": "l'Olivereta", "08": "Patraix", "09": "Jesús", "10": "Quatre Carreres", "11": "Poblats Marítims",
+              "12": "Camins al Grau", "13": "Algirós", "14": "Benimaclet", "15": "Rascanya", "16": "Benicalap", "17": "Pobles del Nord",
+              "18": "Pobles de l'Oest", "19": "Pobles del Sud"},
+}
 EPS = 0.03  # Douglas-Peucker tolerance in box units (the box is 1000 wide)
 MAX_BYTES = 600_000
 AREA_TOLERANCE = 0.02
 MATCH_MIN = 0.80
+# wider tolerance of the "sections area = population / density of simple.json" check for one city: Barcelona's 102.2 km2 of sections
+# is the real municipal area (about 102 km2); population / density of simple.json gives 98.3 km2 (the two figures are from different sources)
+REF_AREA_TOLERANCE = {"08019": 0.045}
 DIR_NAME = "secciones"
 
 SOURCES = ["INE, Cartografía digitalizada de secciones censales 2026 (seccionado)",
@@ -118,7 +130,7 @@ def _open(ring) -> list[tuple]:
     return pts[:-1] if len(pts) > 1 and pts[0] == pts[-1] else pts
 
 
-def build_arcs(rings_by_section: list[list[list[tuple]]], box_of) -> tuple[list[list[list[tuple]]], list[list[dict]]]:
+def build_arcs(rings_by_section: list[list[list[tuple]]], box_of, eps: float = EPS) -> tuple[list[list[list[tuple]]], list[list[dict]]]:
     """Cut every ring into arcs where the set of sections sharing the edge changes, and simplify each arc once.
 
     rings_by_section[s] = list of rings (lon/lat tuples). Returns (simplified rings per section in box units,
@@ -149,7 +161,7 @@ def build_arcs(rings_by_section: list[list[list[tuple]]], box_of) -> tuple[list[
         key = (closed, tuple(cv))
         if key not in cache:
             pts = [box_of(v) for v in cv]
-            cache[key] = simplify(pts + [pts[0]], EPS)[:-1] if closed else simplify(pts, EPS)
+            cache[key] = simplify(pts + [pts[0]], eps)[:-1] if closed else simplify(pts, eps)
         res = cache[key]
         return res[::-1] if flipped else res
 
@@ -237,7 +249,7 @@ def build_city(code: str, name: str, sections: list[dict], stats: dict, proj: Ma
     # one region for the whole city (a municipality is never split between the map and an inset)
     alb, _, alb_rings = city.project_sections(sections)
     area_km2 = [abs(sum(_signed(r) for r in rr)) for rr in alb_rings]
-    simp_rings, arcs = build_arcs([s["rings"] for s in sections], box_of)
+    simp_rings, arcs = build_arcs([s["rings"] for s in sections], box_of, EPS_BY_CITY.get(code, EPS))
 
     sstats = [stats["sections"].get(s["cusec"]) or {f: None for f in ine_sections.SECTION_FIELDS} for s in sections]
     pops = [st["pop"] or 0 for st in sstats]
@@ -342,7 +354,7 @@ def build() -> None:
         cols = simple["munis"]["cols"]
         row = next((r for r in simple["munis"]["rows"] if r[0] == code), None)
         muni = {k: row[cols.index(k)] for k in KEY_ORDER if row and k in cols}
-        doc = build_city(code, name, secs, stats, proj, shapes["from_world"], box, CITY_DISTRICTS.get(code, {}), muni)
+        doc = build_city(code, name, secs, stats, proj, shapes["from_world"], box, CITY_DISTRICTS.get(code) or EXTRA_DISTRICTS.get(code, {}), muni)
         text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         if len(text.encode()) > MAX_BYTES:
             raise RuntimeError(f"secciones/{code}.json is {len(text.encode()) / 1e3:.0f} kB, over the {MAX_BYTES / 1e3:.0f} kB limit")
@@ -390,7 +402,8 @@ def check_doc(doc: dict, simple: dict | None = None) -> list[tuple[str, str]]:
         cols = simple["munis"]["cols"]
         if row and row[cols.index("density")]:
             ref = row[cols.index("population")] / row[cols.index("density")]
-            ok(abs(a - ref) <= AREA_TOLERANCE * ref, f"{code}: sections' area {a:.1f} km2 equals the municipality area {ref:.1f} km2 of simple.json (within {AREA_TOLERANCE:.0%})")
+            tol = REF_AREA_TOLERANCE.get(code, AREA_TOLERANCE)
+            ok(abs(a - ref) <= tol * ref, f"{code}: sections' area {a:.1f} km2 equals the municipality area {ref:.1f} km2 of simple.json (within {tol:.1%})")
         mp = (simple["shapes"]["munis"] or {}).get(code)
         if mp:
             pts = [p for r in parse_path(mp) for p in r]
