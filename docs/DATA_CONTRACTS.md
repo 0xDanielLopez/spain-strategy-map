@@ -1105,18 +1105,50 @@ Library `pipeline/sources/ine_sections.py` (not part of the national build; help
 - Only aggregates per section / district / municipality; nothing about persons.
 - The `IneSections` source class is not auto-registered (the national `sources.json` would gain an entry); register by setting `info = INFO` on the class.
 
-### PLACSP (interim only)
+### PLACSP and DIR3 (town-hall procurement lenses)
 
-`data/interim/placsp.json` (source `placsp`, no builder yet): public procurement of town halls awarded in 2025, from the
-PLACSP yearly ZIPs (perfiles del contratante and aggregated regional platforms, both without minor contracts), streamed
-without extracting. `{"vintage": "2025", "downloaded", "municipalities": {ine: {tenders, lots, amount_eur,
-lots_with_offers, lots_single_bid, lots_open, by_type: {works|services|supplies|concessions|other: {lots, amount_eur}},
-top: [<=10 {title, cpv, amount_eur, date, procedure, offers, winner, winner_nif, link, body}]}}, "stats": {...}, "note"}`.
-Town hall = DIR3 `L01` + INE code (5 digits) + 1 character. Awarded = TenderResultCode 2, 8 or 9 with AwardDate in 2025;
-open = ProcedureCode 1 or 9. Amounts are without VAT. Only a winner with a valid legal-entity NIF (format and control
-character) and no personal title in its name is published in `top`; every other winner is quarantined: it counts in the
-totals and its name and id are never stored. Any builder must show only municipality totals plus `top`, and must pass
-`check.privacy_violations`. `PLACSP_SAMPLE=N` processes every k-th member of each ZIP (a test run, not for publishing).
+Two sources feed three lenses of group `prosperity` (`contracts_awarded_pc`, `contracts_single_bid`,
+`contracts_negotiated`; built by `lenses.py`, REQUIRES `placsp`). AGGREGATES ONLY: nothing about who won a contract is read,
+kept or written (no winner, no NIF of a winner, no tender title, no body name, no link).
+
+`data/interim/dir3_eell.json` (source `dir3_eell`, DIR3 "Listado Unidades EELL", Agencia Estatal de Administracion Digital,
+Ley 37/2007 with attribution): `{"by_code": {DIR3 unit code: INE}, "by_nif": {NIF: INE}, "stats"}`. Only units whose root
+unit is a town hall (`L01` + 5-digit INE + 1 check character) and whose entity type is AY (ayuntamiento and its internal
+units) or OA (organismo autonomo); municipal companies, foundations, consortia and entidades locales menores are left out
+(other legal persons). A NIF that points to two municipalities is dropped. Names and contacts are discarded at read time.
+
+`data/interim/placsp.json` (source `placsp`; process after `dir3_eell`): `{"vintage": "2025", "downloaded",
+"municipalities": {ine: {tenders, lots, amount_eur, lots_with_offers, lots_single_bid_all, lots_competitive, lots_single_bid,
+lots_negotiated, amount_negotiated_eur, by_via: {own|chain|dir3|nif: {lots, amount_eur}}}}, "stats": {...}, "note"}`. Numbers
+only. The PLACSP yearly ZIPs (perfiles del contratante and aggregated regional platforms, both without minor contracts) are
+streamed without extracting. `PLACSP_SAMPLE=N` processes every k-th member (a test run; the lens builder refuses it:
+`stats.members_sampled` must be `"all"`). `files` cites both ZIPs (hashes written to `data/raw/placsp/manifest.json`).
+
+*Scope.* A body belongs to municipality X when (in this order) its own DIR3 is the town hall `L01`+X (`own`), ANY body of its
+`ParentLocatedParty` chain carries such a DIR3 (`chain`: districts and organismos autonomos), its own DIR3 is a unit of X in
+`dir3_eell` (`dir3`), or its NIF is a NIF of X or of one of its units in `dir3_eell` (`nif`: the only route for platforms that
+publish without DIR3). Never by name. Municipal companies, foundations and consortia do not count (lens wording:
+"ayuntamientos y sus organismos autonomos"). Awarded = TenderResultCode 2, 8 or 9 with AwardDate in 2025; only the latest
+version of each entry; a tender on both platforms under the same (body, ContractFolderID) once; a lot once. Amounts are
+`TaxExclusiveAmount`, so they are awarded amounts without VAT (a multi-year contract counts fully in the year it is awarded;
+minor contracts are not in the source): the lens says "importe adjudicado", never "gasto".
+
+*Single bid.* Denominator = lots with offers known, procedure in {1 open, 2 restricted, 4 negotiated with publicity, 5
+competitive dialogue, 8 design contest, 9 simplified open, 10 innovation partnership, 13 tender with negotiation} AND
+ContractingSystemCode not 3 or 4 (based on a framework agreement or on a dynamic purchasing system). Left out: procedures 7
+(derived from a framework agreement), 11 (derived from an innovation partnership), 12 (based on a dynamic purchasing
+system), 3 (negotiated without publicity, its own lens), 100 (own internal rules), 999 (other) and any other code; list names
+`SyndicationTenderingProcessCode-2.07` and `ContractingSystemTypeCode-2.08`, meanings in the `placsp.py` docstring.
+`lots_single_bid_all` / `lots_with_offers` keep the unfiltered figure only to show the artefact.
+
+*Coverage of fix 3 (NIF -> municipality).* Navarra: the platform's body id (`ID_OC_PLAT`) is the body's NIF and is looked up in the DIR3 table (exact match only), but its awards carry no AwardDate, so none counts as awarded in 2025: no data. Cataluna and Pais Vasco: their platforms publish bodies with only an internal id (`ID_OC_PLAT` like `24446_25084_25090`), no NIF and no DIR3, and no official table was found that maps those ids to a municipality (DIR3 EELL, datos.gob.es and the regional catalogues were tried); they stay "sin dato" and the lens descriptions say so. Names are never matched.
+
+*Lenses.* Each municipality is spread over the hexes by area (as the INE lenses); a hex shows a value only if municipalities
+with a procurement record hold at least 90 % of its population. `contracts_awarded_pc` = sum of `amount_eur` / population
+(eur per inhabitant, format `eur`). `contracts_single_bid` = `lots_single_bid` / `lots_competitive`; `contracts_negotiated` =
+`lots_negotiated` / `lots` (share of lots, not of amount). The two shares are null in a hex whose weighted denominator is
+below `MIN_LOTS` = 10 lots. A municipality without a record is "no data", never 0. `check.procurement_lens_violations` (run by
+`check_lenses` and by the tests) allows only fixed texts, a colour ramp, a numeric domain and numeric-or-null values.
 
 ## City scopes (the same map at city scale)
 

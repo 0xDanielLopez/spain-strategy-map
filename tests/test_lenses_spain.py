@@ -123,5 +123,92 @@ class NewLenses(unittest.TestCase):
         self.assertIsNone(lenses.hex_density([(0, 1.0), (2, 1.0)], recs, 100.0, "dw_total"))  # municipality 2 has none
 
 
+class ProcurementLenses(unittest.TestCase):
+    """Town-hall procurement lenses on invented municipalities: None is "no data", shares need a minimum of lots."""
+
+    INE = {"99001": {"pop": 1000}, "99002": {"pop": 500}, "99003": {"pop": 200}}
+    PLACSP = {"municipalities": {
+        "99001": {"amount_eur": 250000.0, "lots": 40, "lots_competitive": 20, "lots_single_bid": 5, "lots_negotiated": 4},
+        "99003": {"amount_eur": 0.0, "lots": 3, "lots_competitive": 0, "lots_single_bid": 0, "lots_negotiated": 1},
+    }}
+
+    def recs(self):
+        return lenses.merge_records(["99001", "99002", "99003"], self.INE, {"municipalities": {}}, {"municipalities": {}},
+                                    {"municipalities": {}}, self.PLACSP)
+
+    def test_merge_keeps_missing_as_none_never_zero(self):
+        a, b, c = self.recs()
+        self.assertEqual((a["pc_amount"], a["pc_lots"], a["pc_competitive"], a["pc_single"], a["pc_negotiated"]), (250000.0, 40, 20, 5, 4))
+        self.assertTrue(all(b[k] is None for k in ("pc_amount", "pc_lots", "pc_competitive", "pc_single", "pc_negotiated")))
+        self.assertEqual(c["pc_amount"], 0.0)  # a record with 0 EUR is data
+
+    def test_merge_without_procurement_argument_still_works(self):
+        r = lenses.merge_records(["99001"], self.INE, {"municipalities": {}}, {"municipalities": {}}, {"municipalities": {}})[0]
+        self.assertIsNone(r["pc_amount"])
+
+    def test_terms(self):
+        a, b, c = self.recs()
+        self.assertEqual(lenses._terms_contracts_pc(a), (250000.0, 1000))
+        self.assertEqual(lenses._terms_single_bid(a), (5, 20))
+        self.assertEqual(lenses._terms_negotiated(a), (4, 40))
+        self.assertEqual(lenses._terms_single_bid(c), (0, 0))
+        for f in (lenses._terms_contracts_pc, lenses._terms_single_bid, lenses._terms_negotiated):
+            self.assertIsNone(f(b))
+
+    def test_hex_needs_90_percent_of_people_with_data(self):
+        recs = self.recs()
+        self.assertAlmostEqual(lenses.hex_ratio([(0, 1.0)], recs, lenses._terms_contracts_pc), 250.0)
+        self.assertIsNone(lenses.hex_ratio([(0, 1.0), (1, 1.0)], recs, lenses._terms_contracts_pc))  # 1000 of 1500 people
+
+    def test_shares_need_a_minimum_of_lots_in_the_hex(self):
+        recs = self.recs()
+        self.assertAlmostEqual(lenses.hex_ratio([(0, 1.0)], recs, lenses._terms_single_bid, lenses.MIN_LOTS), 0.25)
+        # half of the municipality in the hex: 10 competitive lots = exactly the minimum, still a value; 9 is not
+        self.assertAlmostEqual(lenses.hex_ratio([(0, 0.5)], recs, lenses._terms_single_bid, 10), 0.25)
+        self.assertIsNone(lenses.hex_ratio([(0, 0.45)], recs, lenses._terms_single_bid, 10))
+        self.assertIsNone(lenses.hex_ratio([(2, 1.0)], recs, lenses._terms_single_bid, lenses.MIN_LOTS))
+        self.assertIsNone(lenses.hex_ratio([(2, 1.0)], recs, lenses._terms_negotiated, lenses.MIN_LOTS))  # 3 lots < 10
+
+    def test_lens_definitions(self):
+        self.assertEqual(set(lenses.PROCUREMENT_LENSES), {"contracts_awarded_pc", "contracts_single_bid", "contracts_negotiated"})
+        known = {g["id"] for g in lenses.GROUPS}
+        for lid, (_, meta) in lenses.PROCUREMENT_LENSES.items():
+            self.assertIn(meta["group"], known)
+            self.assertEqual(meta["group"], "prosperity")
+            self.assertEqual((meta["icon"], meta["source"]), ("l-income", "placsp"))
+            text = meta["name"] + meta["description"] + meta["note"]
+            self.assertNotRegex(text, r"(?i)\bgasto anual\b|\bCiv\b")
+        self.assertIn("Importe adjudicado", lenses.PROCUREMENT_LENSES["contracts_awarded_pc"][1]["name"])
+        self.assertIn("no gasto", lenses.PROCUREMENT_LENSES["contracts_awarded_pc"][1]["note"])
+        for lid in ("contracts_single_bid", "contracts_negotiated"):
+            self.assertIn(str(lenses.MIN_LOTS), lenses.PROCUREMENT_LENSES[lid][1]["description"])
+            self.assertEqual(lenses.MIN_DEN[lid], lenses.MIN_LOTS)
+
+    def test_published_lens_entries_carry_no_company_data(self):
+        """Fix 5: a lens entry may hold only fixed texts, a ramp, a domain and numeric-or-null values."""
+        from pipeline import check
+        for lid, (_, meta) in lenses.PROCUREMENT_LENSES.items():
+            entry = {"id": lid, **{k: v for k, v in meta.items() if k != "digits"}, "domain": [0, 1], "values": [None, 0.5, 3]}
+            self.assertEqual(check.procurement_lens_violations(entry), [], lid)
+            for bad in ({"winner": "Empresa Inventada SL"}, {"top": [{"title": "x"}]}, {"empresa": "Empresa Inventada SL"}):
+                self.assertTrue(check.procurement_lens_violations({**entry, **bad}), bad)
+            self.assertTrue(check.procurement_lens_violations({**entry, "values": [None, "Empresa Inventada SL"]}))
+            self.assertTrue(check.procurement_lens_violations({**entry, "note": "Ganador B12345674"}))
+            self.assertTrue(check.procurement_lens_violations({**entry, "description": 12}))
+
+    def test_built_lens_file_has_no_company_data(self):
+        import json
+        from pathlib import Path
+        f = Path(__file__).resolve().parent.parent / "web" / "data" / "lenses.json"
+        if not f.exists():
+            self.skipTest("lenses.json not built")
+        from pipeline import check
+        found = [l for l in json.loads(f.read_text())["lenses"] if l["id"] in check.PROCUREMENT_LENS_IDS]
+        if not found:
+            self.skipTest("procurement lenses not built yet")
+        for lens in found:
+            self.assertEqual(check.procurement_lens_violations(lens), [], lens["id"])
+
+
 if __name__ == "__main__":
     unittest.main()
