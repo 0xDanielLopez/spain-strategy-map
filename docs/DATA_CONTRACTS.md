@@ -1197,12 +1197,12 @@ from 2024-08; sheets "Tabla 4.1" for the 17 CCAA and "Tabla 5.2" for the local e
 
 ```jsonc
 {
-  "meta": {"source", "attribution": "Origen de los datos: Ministerio de Hacienda, septiembre de 2026", "license", "url",
+  "meta": {"source": "Ministerio de Hacienda (Central de Información): Periodo Medio de Pago a proveedores", "attribution": "Origen de los datos: Ministerio de Hacienda, septiembre de 2026", "license", "url",
            "latest_month": "2026-09", "latest_label", "published_through": "2026-10", "legal_limit_days": 30, "unit": "días",
-           "counts": {"months", "ayuntamientos", "provinciales", "ccaa"}, "unmatched": 0, "note"},
+           "counts": {"months", "ayuntamientos", "provinciales", "ccaa"}, "unmatched": 0, "provinciales_without_figures": ["Consejo Insular de Formentera"], "note"},
   "months": ["2024-08", "...", "2026-09"],                      // ascending; one value per month in every series below
   "ayuntamientos": {"28079": {"n": "Madrid", "s": [15.53, 16.42, "..."]}},   // INE code -> INE name + days per month, null = no figure
-  "provinciales": {"Diputación Prov. de Almería": [18.29, "..."]},          // diputaciones, consejos, cabildos, as Hacienda names them
+  "provinciales": {"Diputación Prov. de Almería": [19.32, 18.19, "..."]},          // diputaciones, consejos, cabildos, as Hacienda names them
   "ccaa": {"Andalucía": [25.18, "..."]}
 }
 ```
@@ -1213,9 +1213,12 @@ from 2024-08; sheets "Tabla 4.1" for the 17 CCAA and "Tabla 5.2" for the local e
   alias, Palma). A row that does not match is counted in `meta.unmatched` and left out, never guessed (0 at the last build).
 - `null` = empty cell or "Sin datos", never 0. The data is published about 2 months late: the file of the newest month exists
   but is empty, so `months` ends at the newest month with a figure (`latest_month`) and `published_through` is the newest file.
-- Provincial entities are keyed by name: Lanzarote's cabildo changed name in the files and Formentera's consejo appears late, so
-  those series have nulls (not merged). Cells are text with decimal commas in some files; both forms are read.
-- Real values go above 400 days (Jaén 690.62 in 2024-08, Parla 432.32 in 2024-09). `check` accepts 0-1000 and notes the series above 400.
+- Provincial entities are keyed by name. Lanzarote's cabildo is "Cabildo Insular de Lanzarote" in 2024-08..2026-06 and "Cabildo
+  Insular de Lanzarote y La Graciosa" from 2026-07 (never both in one month): `PROVINCIAL_ALIASES` in `hacienda_pmp.py` (province
+  code + exact old name -> current name, hand-checked, no fuzzy match) merges them into one series under the current name.
+  Formentera's consejo is listed in every file but never has a figure (all cells empty), so it is left out and named in
+  `meta.provinciales_without_figures`. Cells are text with decimal commas in some files; both forms are read.
+- Real values go above 400 days (Jaén 690.62 in 2024-08, Parla 432.32 in 2024-12). `check` accepts 0-1000 and notes the series above 400.
 - Licence: Hacienda's aviso legal allows commercial and non-commercial reuse (Real Decreto 1495/2011) if the source is cited
   ("Origen de los datos: Ministerio de Hacienda"), the date of the last update is mentioned, the meaning is not distorted and no
   endorsement is suggested. It excludes nothing about raw data.

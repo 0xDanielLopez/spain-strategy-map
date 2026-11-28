@@ -153,6 +153,28 @@ class Assemble(unittest.TestCase):
         self.assertEqual(p["provinciales"][0]["s"], [20.0, 20.0, 21.0])
         self.assertEqual(p["ccaa"], [{"name": "Andalucía", "s": [20.0, 21.0, 22.0]}])
 
+    def test_renamed_provincial_body_is_one_series_and_all_null_is_dropped(self):
+        def f(rows):
+            return {"ccaa": {"Andalucía": 1.0}, "local": rows}
+
+        def t(name, days, prov="Palmas, las"):
+            return {"type": "Diputación/Consejo/Cabildo", "name": name, "province": prov, "days": days}
+        old, new = "Cabildo Insular de Lanzarote", "Cabildo Insular de Lanzarote y La Graciosa"
+        files = {
+            "2026-06": f([t(old, 29.0), t("Cabildo Insular de Fuerteventura", 10.0), t("Consejo Insular de Formentera", None, "Illes Balears")]),
+            "2026-07": f([t(new, 38.0), t("Cabildo Insular de Fuerteventura", 11.0), t("Consejo Insular de Formentera", None, "Illes Balears")]),
+        }
+        out = hp.assemble(files, [])
+        by = {x["name"]: x["s"] for x in out["provinciales"]}
+        self.assertEqual(by, {new: [29.0, 38.0], "Cabildo Insular de Fuerteventura": [10.0, 11.0]})
+        self.assertEqual(out["provinciales_without_figures"], ["Consejo Insular de Formentera"])
+
+    def test_alias_needs_the_exact_name_and_province(self):
+        x = {"type": "Diputación/Consejo/Cabildo", "name": "Cabildo Insular de Lanzarote", "province": "Palmas, las", "days": 1.0}
+        self.assertEqual(hp.canonical_provincial(x)["name"], "Cabildo Insular de Lanzarote y La Graciosa")
+        self.assertEqual(hp.canonical_provincial({**x, "province": "Santa Cruz de Tenerife"}), {**x, "province": "Santa Cruz de Tenerife"})
+        self.assertEqual(hp.canonical_provincial({**x, "name": "Cabildo Insular de Lanzarote2"})["name"], "Cabildo Insular de Lanzarote2")
+
     def test_unmatched_is_reported_not_guessed(self):
         files = {"2026-07": {"ccaa": {}, "local": [{"type": "Ayuntamiento", "name": "Nombre Raro", "province": "Soria", "days": 3.0}]}}
         p = hp.assemble(files, MUNIS)
@@ -206,6 +228,8 @@ class Builder(unittest.TestCase):
         self.assertEqual(d["ccaa"], {"Andalucía": [22.0, 22.5]})
         m = d["meta"]
         self.assertEqual((m["latest_month"], m["legal_limit_days"], m["published_through"]), ("2026-09", 30, "2026-10"))
+        self.assertEqual(m["provinciales_without_figures"], [])
+        self.assertEqual(m["source"].count("Hacienda:"), 0)
         self.assertIn("Origen de los datos: Ministerio de Hacienda", m["attribution"])
         self.assertIn("septiembre de 2026", m["attribution"])
         self.assertEqual(check.privacy_violations(d), [])

@@ -5,7 +5,9 @@ list has one value per month (days, or null when the entity had no figure that m
 
 * `ayuntamientos`: {INE code: {n: name, s: [...]}} for the ~106 town halls that report every month (matched to INE by name +
   province; the ones that did not match are counted in `meta.unmatched`, never guessed).
-* `provinciales`: {entity name: [...]} diputaciones, consejos and cabildos, as Hacienda names them.
+* `provinciales`: {entity name: [...]} diputaciones, consejos and cabildos, as Hacienda names them; a body renamed in the files is
+  one series under its current name (explicit `PROVINCIAL_ALIASES` in the source), and a body with no figure in any month is left out
+  (`meta.provinciales_without_figures`).
 * `ccaa`: {community name: [...]}.
 
 Only public bodies and numbers: no persons. The data is published about two months late.
@@ -26,7 +28,7 @@ REQUIRES = ["hacienda_pmp"]
 PRODUCES = ["pmp.json"]
 
 MAX_STALE_MONTHS = 4
-# The spec expected 0-400 days, but real cells are higher (Jaén 690.62 days in 2024-08, Parla 432.32 in 2024-09 are the file's own
+# The spec expected 0-400 days, but real cells are higher (Jaén 690.62 days in 2024-08, Parla 432.32 in 2024-12 are the file's own
 # figures), so the hard bound is 0-1000 and the values above 400 are only counted in a NOTE.
 VALUE_RANGE = (0, 1000)
 EXPECTED_MAX = 400
@@ -43,7 +45,7 @@ def build_doc(p: dict) -> dict:
     latest = p["months"][-1]
     return {
         "meta": {
-            "source": f"{info.publisher}: {info.title}",
+            "source": f"{info.publisher}: {info.title.removeprefix('Hacienda: ')}",  # the title repeats the publisher
             "attribution": f"{ATTRIBUTION}, {month_label(latest)}",
             "license": info.license,
             "url": info.homepage,
@@ -55,9 +57,12 @@ def build_doc(p: dict) -> dict:
             "counts": {"months": len(p["months"]), "ayuntamientos": len(p["ayuntamientos"]), "provinciales": len(p["provinciales"]),
                        "ccaa": len(p["ccaa"])},
             "unmatched": len(p["unmatched"]),
+            "provinciales_without_figures": p.get("provinciales_without_figures", []),
             "note": ("Periodo medio de pago a proveedores en días, mes a mes. El plazo legal es de 30 días. Los ayuntamientos son los "
                      "unos 106 que informan cada mes (los grandes); el resto solo informa cada trimestre y no está aquí. El dato local "
-                     "llega unos 2 meses tarde: los meses sin cifra salen vacíos. Una entidad sin cifra un mes (no informó) es null, nunca 0."),
+                     "llega unos 2 meses tarde: los meses sin cifra salen vacíos. Una entidad sin cifra un mes (no informó) es null, nunca 0. "
+                     "Un ente que cambió de nombre en los ficheros (Cabildo de Lanzarote) es una sola serie; uno sin cifra en ningún mes "
+                     "(Consejo Insular de Formentera) no se incluye."),
         },
         "months": p["months"],
         "ayuntamientos": {a["code"]: {"n": a["name"], "s": a["s"]} for a in sorted(p["ayuntamientos"], key=lambda a: a["code"])},

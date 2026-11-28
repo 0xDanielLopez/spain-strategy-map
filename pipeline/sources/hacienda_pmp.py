@@ -58,6 +58,12 @@ PROVINCE_ALIASES = {"ibalears": "07", "sctenerife": "38"}
 ALIASES: dict[tuple[str, str], str] = {
     ("07", "Palma"): "07040",  # Palma de Mallorca (INE name "Palma")
 }
+# Provincial / insular bodies that Hacienda renamed between monthly files, as (province code, name as written) -> current name.
+# Explicit and hand-checked (same island, months complementary: the old name never shares a month with the new one), never fuzzy.
+# Lanzarote: "Cabildo Insular de Lanzarote" in 2024-08..2026-06, "... de Lanzarote y La Graciosa" from 2026-07.
+PROVINCIAL_ALIASES: dict[tuple[str, str], str] = {
+    ("35", "Cabildo Insular de Lanzarote"): "Cabildo Insular de Lanzarote y La Graciosa",
+}
 _TRAILING_ARTICLE = re.compile(r"^(.*?)\s*\((el|la|los|las|l'|els|les|a|o|os|as)\)$", re.I)
 
 
@@ -143,6 +149,12 @@ def entity_key(x: dict) -> tuple[str, str]:
     return (province_of(x["province"]) or x["province"].lower(), ispa.name_keys(local_name(x["name"]))[0])
 
 
+def canonical_provincial(x: dict) -> dict:
+    """The provincial row under its current name (PROVINCIAL_ALIASES), so a renamed body is one series."""
+    name = PROVINCIAL_ALIASES.get((province_of(x["province"]), x["name"].strip()))
+    return {**x, "name": name} if name else x
+
+
 def monthly_town_halls(files: dict[str, dict]) -> set[tuple[str, str]]:
     """Keys of the town halls listed by the plain monthly files (the ones that have fewer than MONTHLY_MAX town halls)."""
     keep: set[tuple[str, str]] = set()
@@ -173,6 +185,8 @@ def assemble(files: dict[str, dict], municipalities: list[dict]) -> dict:
     provincial: dict[tuple[str, str], dict] = {}
     for m in months:  # the spelling kept is the one of the newest month
         for x in files[m]["local"]:
+            if x["type"] == T_PROVINCIAL:
+                x = canonical_provincial(x)
             k = entity_key(x)
             if x["type"] == T_TOWN and k in keep:
                 e = towns.setdefault(k, {"s": [None] * len(months)})
@@ -211,7 +225,10 @@ def assemble(files: dict[str, dict], municipalities: list[dict]) -> dict:
         "published_through": months_all[-1],
         "ayuntamientos": matched,
         "unmatched": unmatched,
-        "provinciales": [{"name": e["name"], "province": e["province"], "s": e["s"]} for _, e in sorted(provincial.items())],
+        # a body with no figure in any month is dropped (nothing to draw); the builder says so in meta
+        "provinciales": [{"name": e["name"], "province": e["province"], "s": e["s"]} for _, e in sorted(provincial.items())
+                         if any(v is not None for v in e["s"])],
+        "provinciales_without_figures": sorted(e["name"] for e in provincial.values() if all(v is None for v in e["s"])),
         "ccaa": [{"name": n, "s": s} for n, s in sorted(ccaa.items())],
     }
 
