@@ -1,7 +1,8 @@
 """simple.json: the data of the simple interface (web/simple/): a map of municipal boundaries, one card per municipality.
 
 Everything comes from files that already exist: counties.json (the municipal rows of the explorer), the interims
-ine_series (income by year), gisco_lau (boundaries) and ispa (what the mayors were paid), states.json and projection.json.
+ine_series (income by year), gisco_lau (boundaries), ispa (what the mayors were paid) and interior_municipales (turnout of the
+2023 municipal elections), states.json and projection.json.
 Nothing is downloaded.
 
 Format: see docs/DATA_CONTRACTS.md "simple.json". Percentages are 0-100, income is an integer in euros, a missing
@@ -22,7 +23,7 @@ from ..core.geo import MapProjection
 from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json"]
 
@@ -45,6 +46,7 @@ PROVINCES = """01 Araba/Álava|02 Albacete|03 Alicante/Alacant|04 Almería|05 Á
 PROVINCE_NAME = {p[:2]: p[3:] for p in PROVINCES}
 
 SRC_ISPA = "ISPA (Ministerio para la Transformación Digital y de la Función Pública)"
+SRC_INTERIOR_ELECTIONS = "Ministerio del Interior, Resultados Electorales, municipales de 2023 (voto CERA no incluido)"
 SRC_ATLAS = "INE, Atlas de distribución de renta de los hogares, 2024"
 SRC_CENSUS = "INE, Censo anual de población, 2026"
 # key, label, unit, format, year, source, higher_is, icon (the order is part of the contract)
@@ -65,15 +67,17 @@ INDICATORS = [
     ("crime_rate", "Infracciones penales", "por 1.000 hab.", "dec1", 2025, "Ministerio del Interior, Balance de Criminalidad 2025", "neutral", "🚨"),
     # The year, the label and the source name the month of the SEPE file: build() rewrites them from the interim.
     ("unemployment", "Paro registrado", "% de la población de 15 a 64 años", "pct", 2026, "SEPE, paro registrado", "bad", "💼"),
+    ("turnout_2023", "Participación en las municipales de 2023", "% de los electores", "pct", 2023, SRC_INTERIOR_ELECTIONS, "neutral", "🗳️"),
     ("mayor_pay", "Sueldo del alcalde", "€", "eur", 2024, SRC_ISPA, "neutral", "🏛️"),
 ]
-EXTERNAL = {"mayor_pay"}  # not in counties.json: read from the ispa interim, by INE code
+EXTERNAL = {"mayor_pay", "turnout_2023"}  # not in counties.json: read from the ispa / interior_municipales interims, by INE code
+ELECTORES_WEIGHTED = {"turnout_2023"}  # province and national values weighted by electores (= votantes over electores)
 MEDIAN_KEYS = {"mayor_pay"}  # province and national values are medians, not population-weighted means
 DED_CODE = {"exclusiva": "e", "parcial": "p", "sin dedicación": "s"}  # munis.mayor_ded: one character per municipal row
 KEYS = [i[0] for i in INDICATORS]
 FRACTIONS = {"growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad",
              "unemployment"}  # 0..1 in counties.json, 0-100 here
-ONE_DECIMAL = {"unemployment"}  # 1 decimal everywhere (municipal values, provinces, nation)
+ONE_DECIMAL = {"unemployment", "turnout_2023"}  # 1 decimal everywhere (municipal values, provinces, nation)
 COLS = ["code", "name", "province", "ccaa", "population"] + KEYS
 K = {k: 5 + i for i, k in enumerate(KEYS)}
 POP = 4
@@ -118,13 +122,21 @@ def growth_pct(pairs: list[tuple]) -> float | None:
     return (a / b - 1) * 100 if b else None
 
 
-def aggregate(rows: list[list], key: str, area: dict[str, float]) -> float | None:
+def aggregate(rows: list[list], key: str, area: dict[str, float], electores: dict[str, int] | None = None) -> float | None:
     if key == "density":
         a = sum(area[r[0]] for r in rows)
         return sum(r[POP] or 0 for r in rows) / a if a else None
     if key in MEDIAN_KEYS:
         xs = [r[K[key]] for r in rows if r[K[key]] is not None]
         return statistics.median(xs) if xs else None
+    if key in ELECTORES_WEIGHTED:  # turnout of a province or of Spain = votantes over electores, not a mean of rates
+        num = den = 0.0
+        for r in rows:
+            w = (electores or {}).get(r[0])
+            if r[K[key]] is not None and w:
+                num += r[K[key]] * w
+                den += w
+        return num / den if den else None
     return weighted_mean(rows, key)
 
 
@@ -307,6 +319,27 @@ def mayor_pay_by_code(ispa: dict) -> tuple[dict[str, int], dict[str, str]]:
     return pay, ded
 
 
+def turnout_by_code(interior: dict) -> tuple[dict[str, float], dict[str, int]]:
+    """({INE code: turnout of the 2023 municipal elections, % of electores, 1 decimal}, {INE code: electores}). A municipality
+    with no electores or no votantes in the file (no election held), or with more votantes than electores (a census quirk of
+    a few tiny towns), has no entry: null on the map, never 0 and never above 100."""
+    turnout, electores = {}, {}
+    for code, e in interior["munis"]["2023"].items():
+        if e.get("electores") and e.get("votantes") is not None and e["votantes"] <= e["electores"]:
+            turnout[code] = round(100 * e["votantes"] / e["electores"], 1)
+            electores[code] = e["electores"]
+    return turnout, electores
+
+
+def interior_credit(interior: dict) -> str:
+    """The attribution the Ministry asks for: the origin and the date of the file."""
+    lms = interior.get("files_last_modified") or {}
+    when = max(lms.values()) if lms else None
+    when = f"{when[8:10]}-{when[5:7]}-{when[:4]}" if when else "fecha desconocida"
+    return (f"Participación: municipales de 2023, Resultados Electorales. Origen de los datos: Ministerio del Interior. "
+            f"Fichero de {when}.")
+
+
 def ispa_credit(ispa: dict) -> str:
     """The attribution the Ministry asks for: the origin and the date of the last update of the file."""
     lm = (ispa.get("files_last_modified") or {}).get(ALCALDES) or ispa.get("last_modified")  # the mayors file only
@@ -318,8 +351,11 @@ def ispa_credit(ispa: dict) -> str:
 def build() -> None:
     ispa = load_interim("ispa")
     paro = load_interim("sepe_paro")
+    interior = load_interim("interior_municipales")
+    turnout, electores = turnout_by_code(interior)
     indicators = [paro_indicator(i, paro) if i[0] == "unemployment" else i for i in INDICATORS]
     mayor_pay, mayor_ded = mayor_pay_by_code(ispa)
+    external = {"mayor_pay": mayor_pay, "turnout_2023": turnout}
     counties = json.loads((WEB_DATA / "counties.json").read_text(encoding="utf-8"))
     ci = {k: i for i, k in enumerate(counties["columns"])}
     series = load_interim("ine_series")
@@ -342,7 +378,7 @@ def build() -> None:
             p21 = r[ci["population"]] / (1 + g)  # counties.json growth is a fraction
         pop21[code] = p21
         rows.append([code, name, r[ci["province"]], gm[code]["ccaa"], r[ci["population"]]] + [
-            mayor_pay.get(code) if k in EXTERNAL else to_value(k, r[ci[k]]) for k in KEYS])
+            external[k].get(code) if k in EXTERNAL else to_value(k, r[ci[k]]) for k in KEYS])
 
     by_prov: dict[str, list] = {}
     for r in rows:
@@ -354,13 +390,13 @@ def build() -> None:
         cc = max(set(ccaas), key=ccaas.count)
         provinces.append({"code": p, "name": PROVINCE_NAME[p], "ccaa": cc, "ccaa_name": ccaa_name.get(cc),
                           "population": sum(r[POP] or 0 for r in rs),
-                          "values": {k: round_value(k, aggregate(rs, k, area)) for k in KEYS} | {
+                          "values": {k: round_value(k, aggregate(rs, k, area, electores)) for k in KEYS} | {
                               "growth": round_value("growth", growth_pct([(r[POP], pop21[r[0]]) for r in rs]))}})
 
     nation = {}
     for k in KEYS:
         xs = [r[K[k]] for r in rows if r[K[k]] is not None]
-        value = growth_pct([(r[POP], pop21[r[0]]) for r in rows]) if k == "growth" else aggregate(rows, k, area)
+        value = growth_pct([(r[POP], pop21[r[0]]) for r in rows]) if k == "growth" else aggregate(rows, k, area, electores)
         nation[k] = {"value": round_value(k, value), "median": round_value(k, statistics.median(xs)),
                      "q": [round_value(k, quantile(xs, q)) for q in (.05, .25, .5, .75, .95)]}
 
@@ -437,10 +473,10 @@ def build() -> None:
 
     vintage = load_interim_payload("ine_series")["vintage"]
     doc = {
-        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + LIMITS_CREDIT,
+        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
-                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"],
+                 "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023,
                            "unemployment": int(paro["latest"][:4])},
                  "unemployment_month": f"{paro['latest'][:4]}-{paro['latest'][4:]}",
                  "shapes_note": "Mapa de España con Canarias en un recuadro.",

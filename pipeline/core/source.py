@@ -12,6 +12,7 @@ what the map shows is the job of the builders in pipeline/build/.
 
 from __future__ import annotations
 
+import ssl
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -50,9 +51,11 @@ class Source:
         return fetch.OFFLINE
 
     def download(
-        self, url: str, rel_path: str, *, force: bool = False, headers: dict | None = None, expect_binary: bool = False
+        self, url: str, rel_path: str, *, force: bool = False, headers: dict | None = None,
+        expect_binary: bool = False, context: ssl.SSLContext | None = None,
     ) -> Path:
-        return fetch.download(self.id, url, rel_path, force=force, headers=headers, expect_binary=expect_binary)
+        return fetch.download(
+            self.id, url, rel_path, force=force, headers=headers, expect_binary=expect_binary, context=context)
 
     def download_prefix(self, url: str, rel_path: str, prefix: str, *, header_start: str = "", force: bool = False) -> Path:
         """Header + the block of lines starting with `prefix` only (see fetch.download_prefix)."""

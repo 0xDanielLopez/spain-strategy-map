@@ -273,7 +273,7 @@ class LensAndColumn(unittest.TestCase):
 class FrontPage(unittest.TestCase):
     def test_indicator_is_before_mayor_pay_one_decimal_and_bad_when_high(self):
         ind = next(i for i in simple.INDICATORS if i[0] == "unemployment")
-        self.assertEqual(simple.KEYS[-2:], ["unemployment", "mayor_pay"])
+        self.assertEqual(simple.KEYS[-3:], ["unemployment", "turnout_2023", "mayor_pay"])
         self.assertEqual((ind[0], ind[6]), ("unemployment", "bad"))
         self.assertEqual(simple.to_value("unemployment", 0.12345), 12.3)
         self.assertIsNone(simple.to_value("unemployment", None))

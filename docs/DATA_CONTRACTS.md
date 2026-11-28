@@ -309,23 +309,27 @@ each year, not adjusted for inflation, and each municipality is spread over its 
 ### simple.json
 
 Data of the simple interface (`web/simple/`): a map of municipal boundaries and a card per municipality. Produced by
-`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
+`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `sepe_paro`, `interior_municipales`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
 `uv run python -m pipeline build simple`. Under 3.0 MB (`check` fails above). Percentages are 0-100, income is an integer in
 euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE string, province = 2 digits, ccaa = 2 digits.
 
 - `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
   Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
   Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 16 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `indicators[]`: 17 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
   are `null`), unemployment ("Paro registrado (<month>)", `pct`, 1 decimal, `bad`: SEPE registered unemployed over residents
-  15-64, see "Registered unemployment"; `null` where the SEPE hides the figure), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  15-64, see "Registered unemployment"; `null` where the SEPE hides the figure), turnout_2023 ("Participación en las
+  municipales de 2023", `pct`, 1 decimal, 2023, `neutral`: votantes over electores in the municipal elections of 28 May 2023,
+  from the interim `interior_municipales`; CERA vote not included; 8,084 municipalities have a value, the rest are `null`: 45
+  held no vote in the file and 3 tiny towns show more votantes than electores; province and nation values are weighted by
+  electores, i.e. votantes over electores, 63.9 % for Spain; see "elecciones.json"), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
   hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
   and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five from non_primary to crime_rate are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
   `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better`, `neutral` or `bad`.
-- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 16 indicator keys (cols 5..20).
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 17 indicator keys (cols 5..21).
   `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
   `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
   per-code object in sueldos.json would go over its 60 kB limit.
@@ -430,6 +434,64 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
   Mundial items of `wonders.json` (national parks excluded).
 - `meta.points_sources`: Spanish attribution for the three point sets (OurAirports, Natural Earth, Wikidata).
 
+
+### elecciones.json
+
+Municipal elections of 28 May 2023 and 26 May 2019 in every municipality: parties, votes, seats and turnout only. Produced by
+`pipeline/build/elecciones.py` (REQUIRES the interim `interior_municipales`, from `pipeline/sources/interior_municipales.py`); run
+`uv run python -m pipeline build elecciones`. About 3.3 MB (`check` fails above 6.0 MB). Source: Ministerio del Interior,
+"Resultados Electorales" (datos abiertos, datos.gob.es), CC BY 4.0; attribution "Origen de los datos: Ministerio del Interior" with
+the date of the file. NEVER names of candidates or persons (see "People" below).
+
+- `meta`: `{"source", "url", "license", "attribution", "file_date", "elections", "list_columns", "notes", "party_rules"}`.
+  `file_date` is the `Last-Modified` date of the two workbooks (`"2026-06-26"`); `attribution` carries it
+  (`"Origen de los datos: Ministerio del Interior. Fichero de 26-06-2026."`); `elections` is `[{"id": "2023", "date": "2023-05-28"},
+  {"id": "2019", "date": "2019-05-26"}]`; `list_columns` is `["party", "acronym", "votes", "seats"]`; `notes` (Spanish, for the
+  UI): the CERA vote (residents abroad, counted by province) is NOT included; "lista más votada" is not necessarily the mayor's
+  party; in towns of up to 250 inhabitants (open lists) the votes by list may not add up to the valid votes; candidatures change
+  between elections, so 2019 and 2023 are not exactly comparable; municipalities with no vote have no data; a few tiny towns show
+  more votantes than electores (their `part` is `null`). `party_rules` is `[{"key", "rule", "provinces"?}]`, one entry per grouping rule in the
+  order they are applied (`provinces` = the 2-digit INE province codes where the rule applies; absent = everywhere), then `otros`.
+  The regional rules are guarded by province: `compromis` (03, 12, 46, also the brand "Compromís Municipal"; never "Compromiso"),
+  `junts` and the "Acord Municipal" of `erc` (08, 17, 25, 43), the PSC / "Candidatura de Progrés" of `psoe` (08, 17, 25, 43), `cc`, `upn`,
+  `par`, `cha`, `prc`, `upl`, `existe`. `sumar` is by the name of the list, never by an acronym alone.
+- `parties`: `{key: {"label", "color", "note"?}}` in a fixed order: `pp`, `psoe` (PSOE and its federations: PSC, PSE-EE, PSN, PSIB, PSdeG,
+  PSOE-A), `vox`, `sumar` (the Sumar / Podemos / Izquierda Unida family and their confluences: Más Madrid, Comuns, Alianza Verde,
+  Equo, Elkarrekin Podemos, Con Andalucía; has a `note`: one key because the brands change by town and cannot be separated reliably),
+  `erc` (also the local brand "Acord Municipal"), `junts` (also the local brand "Compromís Municipal"), `pnv`, `ehbildu`, `bng`, `cc`,
+  `upn`, `cs`, `compromis`, `par`, `cha`, `prc`, `upl`, `existe` (Teruel/Aragón Existe), `local` (lists that say they are a group of
+  voters, independent, of neighbours, a platform, an association, and the independent persons), `otros` (anything else, grey).
+  `color` is `#rrggbb`. A list that no rule matches is `otros`, never guessed (Navarra Suma 2019 stays there).
+- `munis`: `{INE code: {"2023": entry, "2019": entry}}`, 5-digit INE code strings that all exist in `simple.json` (the same
+  codes: Interior's province and municipality codes padded to 2 + 3 digits; every municipality of the workbooks matched,
+  none merged or renamed). An election key is absent for a municipality without data in the file (45 in 2023: 38 in Navarra,
+  4 in Burgos and one each in Segovia, Teruel and Bizkaia; 11 in 2019: 10 in Navarra and one in Bizkaia). The file does not say
+  why (towns that held no vote, such as "concejo abierto"); the pipeline does not guess. Entry:
+  `{"electores", "votantes", "part", "validos", "blancos", "nulos", "concejales", "win", "lists"}`. `part` = votantes over electores in %
+  with 1 decimal (`null` when electores is 0 or votantes is above electores); `concejales` = sum of the seats of all the lists;
+  `win` = party key of the list with the most votes (`null` if no list got a vote; not necessarily the mayor's party);
+  `lists` = `[[party key, acronym as published (cut at 40 characters), votes, seats], ...]`, the top 8 by votes in 2023 and the top 5 in
+  2019. All counts are integers and a missing number is `null`, never 0.
+- Source workbooks: both are long format (a row per metric). "Elecciones-a-municipios-de-mas-de-250-hab.xlsx" in fact holds EVERY
+  municipality (8,087 in 2023, with `Electores`, `Votantes`, `Votos Válidos`, `Votos en blanco`, `Votos nulos` and a row per list
+  with `Resultados` and `Concejales`), so it is the base. "...-hasta-250-hab.xlsx" has a row per CANDIDATE (open lists) and only
+  fills a municipality that the first one lacks (none in 2023 or 2019); the pipeline never uses its votes per candidate.
+- People: independent candidates appear as a "list" named after the person (in both workbooks). Those lists are replaced by one list
+  "Candidaturas independientes" with the votes and seats added (key `local`, acronym "Independientes"): recognised by the name of
+  the candidates of the same town (small-town workbook): a list is a person only when its name equals or sits inside a candidate
+  name of that town, or when (in such a town) its name is exactly 2 to 4 letter-only words with no party or group word and an
+  acronym that is the initials of the words (up to 1,500 votes). Towns without candidate names keep every list as published; a
+  party, a group of voters or a platform is never relabelled and distinct lists are never merged. `check` fails if an acronym
+  looks like a person: Title Case words, or UPPER CASE words that start with a common given name ("JUAN FICTICIO PRUEBA").
+- Interim `interior_municipales`: `{"elections", "files_last_modified", "munis": {"2023" | "2019": {INE: {"electores", "votantes", "validos",
+  "blancos", "nulos", "lists": [[name, acronym, votes, seats]]}}}, "unmatched", "no_data", "filled_from"}`. `unmatched` lists the Interior
+  codes that are not in `gisco_lau` (empty). TLS: `descargas.interior.gob.es` sends an incomplete chain; the download keeps full
+  verification and adds `pipeline/certs/fnmt_ac_componentes.pem` (the FNMT "AC Componentes Informáticos" intermediate, fetched from the
+  AIA "CA Issuers" URL of the leaf certificate, SHA-256 F0:38:42:1F:07:F2:0D:63:A2:0D:36:91:E5:A1:78:AB:84:59:EB:E5:70:C1:64:7B:76:90:55:4E:F2:38:76:AB)
+  to the system CAs for that host only.
+- `check` (builder check): size, at least 8,000 municipalities with 2023 data, `meta` present, every party key declared, 2023 turnout
+  between 30 and 100 % (none above 100), national turnout 50 to 80 %, 2023 concejales between 60,000 and 70,000, no person-like
+  acronym, `validos` never above `votantes`, every code in `simple.json`.
 
 ### simple_series.json (lazy)
 

@@ -1193,7 +1193,7 @@ def check_simple(r: Report, web_dir: Path) -> None:
     cols = (doc.get("munis") or {}).get("cols") or []
     rows = (doc.get("munis") or {}).get("rows") or []
     keys = [i.get("key") for i in doc.get("indicators", [])]
-    (r.ok if cols[5:] == keys and len(keys) == 16 else r.fail)("simple.json: indicator order matches the municipal columns")
+    (r.ok if cols[5:] == keys and len(keys) == 17 else r.fail)("simple.json: indicator order matches the municipal columns")
     ded = (doc.get("munis") or {}).get("mayor_ded")
     ok = isinstance(ded, str) and len(ded) == len(rows) and set(ded) <= set("eps-")
     (r.ok if ok else r.fail)("simple.json: munis.mayor_ded has one of e/p/s/- per municipal row")
