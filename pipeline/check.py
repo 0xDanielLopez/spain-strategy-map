@@ -52,7 +52,7 @@ COVER_KEYS = [
 CHANGE_LENSES = {"growth", "foreign_change"}  # fractions that can be below 0 and above 1
 PROCUREMENT_LENS_IDS = {"contracts_awarded_pc", "contracts_single_bid", "contracts_negotiated"}
 NEW_LENS_IDS = {"non_primary_homes", "tourist_homes", "housing_density", "tourist_beds", "immigration", "foreign_change",
-                "born_abroad", "crime", "burglary"} | PROCUREMENT_LENS_IDS
+                "born_abroad", "crime", "burglary", "unemployment"} | PROCUREMENT_LENS_IDS
 PCT_KEYS = ["forest", "crop", "grass", "shrub", "wetland", "developed"]
 COLOR = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$")
 
@@ -626,8 +626,9 @@ def check_land(r: Report, what: str, rows: list) -> None:
 
 COUNTIES_COLUMNS = ["geoid", "name", "state", "province", "population", "land_km2", "density", "growth", "age_mean",
                     "elderly", "foreign", "household", "income", "poverty", "higher_education", "auf", "cell",
-                    "dwellings_total", "non_primary", "tourist", "born_abroad", "immigration", "crime_rate"]
-COUNTIES_PCT = ["growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad"]
+                    "dwellings_total", "non_primary", "tourist", "born_abroad", "immigration", "crime_rate", "unemployment"]
+COUNTIES_PCT = ["growth", "elderly", "foreign", "poverty", "higher_education", "non_primary", "tourist", "born_abroad",
+                "unemployment"]
 
 
 def check_counties_file(r: Report, doc, world=None, cities=None) -> None:
@@ -1138,6 +1139,43 @@ def run_builder_checks(r: Report, web_dir: Path, checks=None) -> None:
             r._add(level, f"{name}: {msg}")
 
 
+UNEMPLOYMENT_NATIONAL = (0.05, 0.15)  # plausible national registered-unemployment rate (registered / residents 15-64)
+UNEMPLOYMENT_MUNI_MAX = 0.60  # no municipality can be above this
+UNEMPLOYMENT_MIN_COVERAGE = 0.60  # share of municipalities with a value (the SEPE hides 1 to 4 people: "<5")
+
+
+def check_unemployment(r: Report, lenses, counties, interim_dir: Path) -> None:
+    """Registered unemployment (SEPE / residents 15-64): national rate in 5-15 %, no municipality above 60 %, coverage
+    of municipalities with a value, and the lens citing its two sources. Reads the sepe_paro and ine_age interims."""
+    interim = Path(interim_dir)
+    paths = [interim / "sepe_paro.json", interim / "ine_age.json"]
+    if counties is None or not all(p.exists() for p in paths):
+        r.note("unemployment: counties.json or the sepe_paro / ine_age interims missing, skipped")
+        return
+    paro, age = (json.loads(p.read_text())["data"] for p in paths)
+    latest = paro["latest"]
+    num = den = 0
+    for code, m in paro["municipalities"].items():
+        v, d = m["months"].get(latest), (age["municipalities"].get(code) or {}).get("pop_15_64")
+        if v is not None and d:
+            num += v
+            den += d
+    rate = num / den if den else 0.0
+    lo, hi = UNEMPLOYMENT_NATIONAL
+    (r.ok if lo <= rate <= hi else r.fail)(f"unemployment: national registered rate {rate:.2%} in {latest} (plausible {lo:.0%} to {hi:.0%})")
+    cols = counties["columns"]
+    j = cols.index("unemployment")
+    vals = [x[j] for x in counties["rows"] if x[j] is not None]
+    top = max(vals) if vals else 0
+    (r.ok if top <= UNEMPLOYMENT_MUNI_MAX else r.fail)(f"unemployment: highest municipal rate {top:.1%} (limit {UNEMPLOYMENT_MUNI_MAX:.0%})")
+    share = len(vals) / len(counties["rows"]) if counties["rows"] else 0
+    (r.ok if share >= UNEMPLOYMENT_MIN_COVERAGE else r.warn)(
+        f"unemployment: {len(vals)} of {len(counties['rows'])} municipalities have a value ({share:.1%}); the rest are secret (<5) or lack the 15-64 population, never 0")
+    lens = next((l for l in (lenses or {}).get("lenses", []) if l.get("id") == "unemployment"), None)
+    if lens is not None and not ("68535" in lens.get("description", "") and "Servicio Público de Empleo Estatal" in lens.get("description", "")):
+        r.fail("unemployment: the lens description must cite the SEPE and INE table 68535")
+
+
 def check_simple(r: Report, web_dir: Path) -> None:
     """simple.json (simple interface), only when the file exists: size, a row and a shape for every municipality of
     counties.json, indicator order, Sevilla's income against counties.json, 10-value series, names without a trailing
@@ -1155,7 +1193,7 @@ def check_simple(r: Report, web_dir: Path) -> None:
     cols = (doc.get("munis") or {}).get("cols") or []
     rows = (doc.get("munis") or {}).get("rows") or []
     keys = [i.get("key") for i in doc.get("indicators", [])]
-    (r.ok if cols[5:] == keys and len(keys) == 15 else r.fail)("simple.json: indicator order matches the municipal columns")
+    (r.ok if cols[5:] == keys and len(keys) == 16 else r.fail)("simple.json: indicator order matches the municipal columns")
     ded = (doc.get("munis") or {}).get("mayor_ded")
     ok = isinstance(ded, str) and len(ded) == len(rows) and set(ded) <= set("eps-")
     (r.ok if ok else r.fail)("simple.json: munis.mayor_ded has one of e/p/s/- per municipal row")
@@ -1426,6 +1464,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
 
     check_transparency_files(r, docs.get("safety.json"), docs.get("boja.json"), docs.get("contracts_junta.json"), docs.get("counties.json"), docs["cities.json"])
     check_foreign_consistency(r, docs.get("lenses.json"), docs.get("counties.json"), docs.get("citizens.json"), interim_dir)
+    check_unemployment(r, docs.get("lenses.json"), docs.get("counties.json"), interim_dir)
 
     check_map_layers(r, docs, docs["world.json"])
 
