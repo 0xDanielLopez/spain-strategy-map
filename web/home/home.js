@@ -5,14 +5,15 @@ import { liveUrl } from '../js/ext/live/config.js';
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', mayor_pay: 'sueldo del alcalde' };
-const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', mayor_pay: 'Sueldo del alcalde' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', mayor_pay: 'sueldo del alcalde' };
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'], age_mean: ['Población más envejecida que', 'Población más joven que'], growth: ['Crece más que', 'Crece menos que'],
   density: ['Más densidad que', 'Menos densidad que'], elderly: ['Más personas de 65 años o más que', 'Menos personas de 65 años o más que'],
   foreign: ['Más población extranjera que', 'Menos población extranjera que'], household: ['Hogares más grandes que', 'Hogares más pequeños que'],
   poverty: ['Más población bajo el umbral de pobreza que', 'Menos población bajo el umbral de pobreza que'], higher_education: ['Más población con estudios superiores que', 'Menos población con estudios superiores que'],
+  unemployment: ['Más paro registrado que', 'Menos paro registrado que'],
   mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

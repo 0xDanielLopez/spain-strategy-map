@@ -5,7 +5,7 @@ const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGroupi
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
 // Short noun phrase per indicator for headings; unknown keys fall back to the lower-cased label.
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', mayor_pay: 'sueldo del alcalde' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', mayor_pay: 'sueldo del alcalde' };
 const nounOf = (ind) => NOUN[ind.key] || String(ind.label).toLowerCase();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -625,6 +625,7 @@ function showHome(root, highlight) {
 const MEASURES = ['income', 'age_mean', 'growth'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'],
+  unemployment: ['Más paro registrado que', 'Menos paro registrado que'],
   mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'],
   age_mean: ['Población más envejecida que', 'Población más joven que'],
   growth: ['Crece más que', 'Crece menos que'],
