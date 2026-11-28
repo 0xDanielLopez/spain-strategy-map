@@ -1012,6 +1012,37 @@ Sources `sepe_paro` (`pipeline/sources/sepe_paro.py`) and `ine_age` (`pipeline/s
   (FAIL), no municipality above 60 % (FAIL), municipalities with a value at least 60 % (WARN), and the lens must cite the SEPE
   and table 68535.
 
+### hospitales.json (Catálogo Nacional de Hospitales 2025)
+
+Source `sanidad_cnh` (`pipeline/sources/sanidad_cnh.py`, `CNH_2025.xlsx`, sheet "DIRECTORIO DE HOSPITALES"); builder
+`pipeline/build/hospitales.py` (needs `simple.json`); it also writes the interim `_hospitales` that `lenses.py` reads.
+Licence: aviso legal of the Ministerio de Sanidad (reuse, commercial or not; do not distort the content; cite the source; give
+the date of the last update). Attribution: "Origen de los datos: Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025
+(hospitales en funcionamiento a 31 de diciembre de 2024; fichero actualizado el 2025-10-28)". Only the name of the institution,
+the municipality, the beds, the class of centre and the dependency are kept: addresses, phones, e-mails, postal codes and
+centre ids are dropped when the xlsx is read.
+
+- `meta`: `source`, `date`, `attribution`, `license`, `url`, `counts` (`hospitals`, `beds`, `with_beds`,
+  `municipalities_with_hospital`, `municipalities`, `by_dependency` {pu, pr, ot: {hospitals, beds}}), `distance` (how `nearest`
+  is measured), `dependency` (the mapping), `classes` ({short word: catalogue name}).
+- `types`: `[{"id": "pu"|"pr"|"ot", "name", "color"}]`. Dependency codes 1 to 8 of the catalogue = público, 20 = privado,
+  21 (mutuas) and 22 (ONG) = otro; a code the mapping does not know is "otro" and is counted, never guessed.
+- `items[]`: `{"n" name, "m" INE code (first 5 of the catalogue's 6 digits), "b" beds, "f" class ("general", "especializado",
+  "larga estancia", "salud mental", "otros"), "d" "pu"|"pr"|"ot", "x", "y"}`, sorted by municipality and beds (descending).
+  `x`, `y` are the `simple.json` `munis_centroid` of the municipality (the box of `shapes`): the catalogue has no coordinates.
+- `nearest`: `{INE: [km, index into items]}` for every municipality of `simple.json`: great-circle (haversine) kilometres, 1
+  decimal, between the centroid (lon/lat, biggest ring) of the municipality and the centroid of the nearest municipality with a
+  hospital of at least 1 bed; `[0, i]` when it has one (`i` = its hospital with most beds). A straight line: no sea, roads or
+  travel time.
+- Lenses (`lenses.json`, group `people`, source `sanidad_cnh`): `hospital_beds` ("Camas de hospital por 1.000 habitantes",
+  `float`, `higher_is: good`; beds of the municipalities' hospitals over population, area-weighted like the other municipal sums,
+  a municipality without hospital is a real 0) and `hospital_distance` ("Distancia al hospital más cercano", km,
+  `higher_is: bad`; population-weighted mean of `nearest` km). Both cover every hex; both count all hospitals, private and
+  long-stay included.
+- `check`: 800 to 900 hospitals, file under 400 kB, every `m` known, `nearest` for all municipalities, beds > 0 for 95 % or
+  more, no string that looks like a phone or an e-mail, `privacy_violations` clean.
+
+
 Every transparency file is built by `pipeline/build/transparency.py` and has `vintage`, `updated`, `note` and
 `attribution` [{data, source, license}]. Only codes, public-body names and numbers (`check.privacy_violations` runs on
 each file before it is written).
