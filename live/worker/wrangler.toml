@@ -5,3 +5,15 @@ workers_dev = true
 
 [vars]
 ALLOWED_ORIGINS = "https://0xdaniellopez.github.io,http://127.0.0.1:8799,http://localhost:8799"
+
+# Private watcher (src/watch.js): does nothing without its secrets.
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "WATCH"
+class_name = "Watch"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Watch"]

@@ -220,6 +220,8 @@ async function serve(route, request, env, ctx) {
   }
 }
 
+export { Watch } from "./watch.js";
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -232,5 +234,10 @@ export default {
       return json({ error: "method not allowed" }, 405, request, env, { Allow: "GET, OPTIONS" });
     }
     return serve(route, request, env, ctx);
+  },
+  async scheduled(event, env, ctx) {
+    if (!env.WATCH || !env.WATCH_DOMAINS) return;
+    const stub = env.WATCH.get(env.WATCH.idFromName("watch"));
+    ctx.waitUntil(stub.fetch("https://watch.internal/run", { method: "POST", body: new Date(event.scheduledTime).toISOString() }));
   },
 };
