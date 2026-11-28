@@ -87,6 +87,11 @@ CITY_DISTRICTS = {
     "41091": {"01": "Casco Antiguo", "02": "Macarena", "03": "Nervión", "04": "Cerro-Amate", "05": "Sur", "06": "Triana",
               "07": "Norte", "08": "San Pablo-Santa Justa", "09": "Este-Alcosa-Torreblanca", "10": "Bellavista-La Palmera",
               "11": "Los Remedios"},
+    # València (INE district numbers = the official ones); secciones.py reads the same table
+    "46250": {"01": "Ciutat Vella", "02": "l'Eixample", "03": "Extramurs", "04": "Campanar", "05": "la Saïdia", "06": "el Pla del Real",
+              "07": "l'Olivereta", "08": "Patraix", "09": "Jesús", "10": "Quatre Carreres", "11": "Poblats Marítims",
+              "12": "Camins al Grau", "13": "Algirós", "14": "Benimaclet", "15": "Rascanya", "16": "Benicalap", "17": "Pobles del Nord",
+              "18": "Pobles de l'Oest", "19": "Pobles del Sud"},
 }
 
 # Cities drawn finer than the general rule (the city-specific layers are built first for these).

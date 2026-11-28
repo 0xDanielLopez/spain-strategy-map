@@ -59,7 +59,7 @@ export function initPedia(data) {
     Yields: () => `
       ${h2("y-production", "⚙️", "Rendimientos")}
       <p>Los rendimientos de los juegos de estrategia, trasladados a medidas reales. Los rendimientos basados en empleo cuentan los <i>residentes</i> ocupados en un sector
-      (donde viven los trabajadores, no donde trabajan). El <b>Oro es el PIB</b>: la producción anual, contada donde se hace el trabajo.</p>
+      (donde viven los trabajadores, no donde trabajan).${data.nation.yields.some((y) => y.key === "gold") ? " El <b>Oro es el PIB</b>: la producción anual, contada donde se hace el trabajo." : ""}</p>
       <table>${data.nation.yields.map((y) => `<tr><td class="ic" style="color:${esc(y.color)}">${glyph(y, 26)}</td><td><b style="color:${esc(y.color)}">${esc(y.label)}${y.key === "gold" ? " (PIB)" : ""}</b><br>${esc(y.description)}</td></tr>`).join("")}</table>
       <h4>Servicios y vivienda</h4>
       <p>Desempleo = parados ÷ población activa. Alquiler ÷ renta = alquiler mensual mediano × 12 ÷ renta mediana del hogar:

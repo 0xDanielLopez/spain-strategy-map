@@ -344,8 +344,8 @@ function paintBeyondGrid(ctx, vp, w, r0, r1, c0, c1) {
   const left = vp.x0 < 0, right = vp.x1 > W, top = vp.y0 < 0, bottom = vp.y1 > H;
   if (!(left || right || top || bottom)) return;
   const land = outsideLandCss(w);
-  // Only water continues as water; land beyond the grid is one flat muted colour (no stripes of cover colours).
-  const fill = (i, x, y, ww, hh) => { ctx.fillStyle = w.water[i] ? w.colors[i] : land; ctx.fillRect(x, y, ww, hh); };
+  // Only sea (water 1 ocean, 2 coast) continues as water: a river or lake that crosses the grid edge ends there; land beyond the grid is one flat muted colour (no stripes of cover colours).
+  const fill = (i, x, y, ww, hh) => { ctx.fillStyle = w.water[i] && w.water[i] < 3 ? w.colors[i] : land; ctx.fillRect(x, y, ww, hh); };
   for (let r = r0; r <= r1; r++) {
     const y = grid.cy(r * cols) - grid.H / 2;
     if (left) { const i = r * cols; fill(i, -big, y, big + grid.cx(i), grid.H + 0.5); }

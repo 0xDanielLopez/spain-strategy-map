@@ -87,6 +87,10 @@ class Names(unittest.TestCase):
         self.assertEqual(scopes.district_abbr({"districts": {}}, "0801003"), "D 3")
         self.assertEqual(scopes.district_abbr(SCOPES["madrid"], "2807921"), "Barajas")
 
+    def test_valencia_districts_are_named(self):
+        self.assertEqual(SCOPES["valencia"]["districts"]["46250"]["11"], "Poblats Marítims")
+        self.assertEqual(scopes.district_abbr(SCOPES["valencia"], "4625001"), "Ciutat Vella")
+
     def test_scope_table(self):
         self.assertEqual(SCOPES["madrid"]["hex_km"], 0.3)
         self.assertEqual(SCOPES["madrid-auf"]["hex_km"], 1.2)
@@ -302,6 +306,31 @@ class BuildScope(unittest.TestCase):
                 self.assertEqual(w["counties"][c]["province"], fips[o])
             else:
                 self.assertEqual(c, -1)
+
+    def test_lone_water_hex_goes_back_to_land_unless_nearly_all_water(self):
+        class Pond(FakeCover):  # one pond of about a hexagon, inside the sections
+            def at(self, lon, lat):
+                return 80 if (lon + 3.68) ** 2 / 0.0030 ** 2 + (lat - 40.41) ** 2 / 0.0023 ** 2 < 1 else 30
+
+        worldcover.read_window = lambda *a, **k: Pond()
+        real, out = city.LONE_WATER_KEEP, Path(self.tmp.name)
+        self.addCleanup(setattr, city, "LONE_WATER_KEEP", real)
+
+        def build():
+            city.build_scope(self.scope, out)
+            return json.loads((out / "t" / "world.json").read_text(encoding="utf-8"))
+
+        city.LONE_WATER_KEEP = 0.0  # rule off: every wet hex stays water
+        w_off = build()
+        city.LONE_WATER_KEEP = real
+        w_on = build()
+        n_off = sum(1 for o in w_off["owner"] if o == -1)
+        n_on = sum(1 for o in w_on["owner"] if o == -1)
+        self.assertGreaterEqual(n_off, 1)  # the pond is there without the rule
+        self.assertLess(n_on, n_off)  # lone water hexes went back to land
+        self.assertTrue(all(wt == 0 for o, wt in zip(w_on["owner"], w_on["water"]) if o != -1))
+        for o, c in zip(w_on["owner"], w_on["county"]):  # a hex given back to land keeps the county rule
+            self.assertTrue(c == -1 if o < 0 else w_on["counties"][c]["province"] == w_on["states"][o]["fips"])
 
     def test_check_flags_a_broken_scope(self):
         out = Path(self.tmp.name)

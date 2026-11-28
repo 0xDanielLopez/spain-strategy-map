@@ -42,6 +42,7 @@ WC_CODES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100]
 WC_INDEX = {c: i for i, c in enumerate(WC_CODES)}
 NC = len(WC_CODES)
 BUILT, WATER_CLASS = WC_INDEX[50], WC_INDEX[80]
+LONE_WATER_KEEP = 0.8  # a lone water hex this full of water is a real (if small) body, not a dot
 WATER_NONE, WATER_OCEAN, WATER_COAST, WATER_LAKE = 0, 1, 2, 3  # as in the national water table
 OWNER_WATER, OWNER_FOREIGN = -1, -2  # as in the national world.json
 ESTIMATE = "Estimación: cada sección censal se reparte entre sus hexágonos según el suelo construido."
@@ -483,19 +484,30 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
 
     wet = lambda h: mostly_water(lat, h)
 
-    for h in range(n):
+    def land_owner(h):  # (owner, county) of a hex that is land: the state with most points, and its dominant section
         v = lat.state_votes.get(h)
-        if v:
-            owner[h] = max(sorted(v), key=lambda s_: v[s_])
-            c = {s_: k for s_, k in sec_hex_pts[h].items() if section_state[s_] == owner[h]}
-            county[h] = max(sorted(c), key=lambda s_: c[s_]) if c else -1
-            if hex_pop[h] <= 0 and wet(h):
-                owner[h], county[h], water[h] = OWNER_WATER, -1, WATER_LAKE
-        elif wet(h):
-            owner[h], water[h] = OWNER_WATER, WATER_LAKE
+        if not v:
+            return OWNER_FOREIGN, -1
+        o = max(sorted(v), key=lambda s_: v[s_])
+        c = {s_: k for s_, k in sec_hex_pts[h].items() if section_state[s_] == o}
+        return o, (max(sorted(c), key=lambda s_: c[s_]) if c else -1)
+
+    for h in range(n):
+        owner[h], county[h] = land_owner(h)
+        if wet(h) and (hex_pop[h] <= 0 or owner[h] == OWNER_FOREIGN):
+            owner[h], county[h], water[h] = OWNER_WATER, -1, WATER_LAKE
+    # A water hex with no water neighbour is a pond or a stray pixel cluster, not a water body: it is drawn as a lone blue dot.
+    # It goes back to land unless it is nearly all water (LONE_WATER_KEEP): then the source water body is at least a hexagon wide
+    # (a reservoir, a lagoon) and stays. Cells on the grid edge stay: their neighbours are outside the grid.
+    edge = lambda h: not 0 < grid.col_row(h)[0] < grid.cols - 1 or not 0 < grid.col_row(h)[1] < grid.rows - 1
+    lone = [h for h in range(n) if owner[h] == OWNER_WATER and not edge(h) and lat.points[h] > 0
+            and (lat.cls[h * NC] + lat.cls[h * NC + WATER_CLASS]) < LONE_WATER_KEEP * lat.points[h]
+            and not any(j >= 0 and owner[j] == OWNER_WATER for j in grid.neighbours(h))]
+    for h in lone:
+        owner[h], county[h] = land_owner(h)
+        water[h] = WATER_NONE
     # Sea = a connected water body that touches the edge of the grid or holds hexes with no-data points (WorldCover has none over
     # open sea and marks the coastal sea as class 80, so the class alone cannot tell sea from lake); the rest stay lakes.
-    edge = lambda h: not 0 < grid.col_row(h)[0] < grid.cols - 1 or not 0 < grid.col_row(h)[1] < grid.rows - 1
     seen, sea = set(), set()
     coastal = sea_possible(population_centre(sections, [st.get('pop') for st in sstats]))  # inland: a river that leaves the grid is not sea
     for h0 in range(n):
