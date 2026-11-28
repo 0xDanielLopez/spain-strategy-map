@@ -3,10 +3,11 @@ import { loadProjection } from '../js/geo/projection.js';
 import { liveUrl } from '../js/ext/live/config.js';
 
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
+const NF3 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', mayor_pay: 'sueldo del alcalde' };
-const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', mayor_pay: 'Sueldo del alcalde' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', mayor_pay: 'sueldo del alcalde' };
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', turnout_2023: 'Participación 2023', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'], age_mean: ['Población más envejecida que', 'Población más joven que'], growth: ['Crece más que', 'Crece menos que'],
@@ -14,6 +15,7 @@ const PHRASE = {
   foreign: ['Más población extranjera que', 'Menos población extranjera que'], household: ['Hogares más grandes que', 'Hogares más pequeños que'],
   poverty: ['Más población bajo el umbral de pobreza que', 'Menos población bajo el umbral de pobreza que'], higher_education: ['Más población con estudios superiores que', 'Menos población con estudios superiores que'],
   unemployment: ['Más paro registrado que', 'Menos paro registrado que'],
+  turnout_2023: ['Más participación que', 'Menos participación que'],
   mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'] };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -120,11 +122,11 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, weather: false, energy: false } };
-const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'weather', 'energy'];
-const PT_KEYS = ['airports', 'ports', 'heritage', 'energy']; // layers drawn as point markers
-const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas']; // one group family per point kind; energy is split per plant type so a group never mixes types
-const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''] };
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, weather: false, energy: false, hospitals: false, fuel: false } };
+const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'weather', 'energy', 'hospitals', 'fuel'];
+const PT_KEYS = ['airports', 'ports', 'heritage', 'energy', 'hospitals']; // layers drawn as point markers
+const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas', 'hospitals']; // one group family per point kind; energy is split per plant type so a group never mixes types
+const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const phone = () => matchMedia('(max-width:760px)').matches;
@@ -186,6 +188,7 @@ function drawTop() {
   if (st.cmp != null && PATHS[st.cmp] && !HS.on) outline(st.cmp, 2.4, css('--ink', '#16211f'), true);
   if (hover != null && hover !== st.sel && hover !== st.cmp && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
+  drawFuel();
   drawTrains();
 }
 /* city labels */
@@ -299,6 +302,94 @@ function energyAttr() {
   const a = EN.data && EN.data.attribution && EN.data.attribution[0];
   return a ? `Centrales eléctricas: ${a.source} (${a.license}), inventario de 2021.` : 'Centrales eléctricas: World Resources Institute, Global Power Plant Database v1.3 (CC BY 4.0), inventario de 2021.';
 }
+/* hospitals layer: Catálogo Nacional de Hospitales (hospitales.json), fetched when the layer is turned on or a municipality is opened */
+const HO = { p: null, data: null, built: false, err: false };
+function hospLoad() {
+  if (!HO.p) HO.p = fetch(new URL('../data/hospitales.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { HO.data = d; HO.err = false; }).catch((e) => { HO.p = null; HO.err = true; throw e; });
+  return HO.p;
+}
+const HO_DEP = { pu: 'público', pr: 'privado', ot: 'otro' };
+function buildHospMarks() {
+  if (HO.built || !HO.data) return; HO.built = true;
+  const types = {}; for (const t of HO.data.types || []) types[t.id] = t;
+  const items = (HO.data.items || []).filter((i) => isNum(i.x) && isNum(i.y)).sort((a, b) => (b.b || 0) - (a.b || 0));
+  for (const p of items) {
+    const t = types[p.d] || { color: '#8a8a8a' }, beds = isNum(p.b) ? p.b : 0, sz = beds >= 400 ? 3 : beds >= 100 ? 2 : 1;
+    const el = document.createElement('div'); el.className = 'mk pt pt-hospitals ho' + sz; el.textContent = '🏥'; el.style.display = 'none'; el.style.borderColor = t.color; el.style.setProperty('--c', t.color);
+    el.tabIndex = -1; el.setAttribute('role', 'img'); el.setAttribute('aria-label', p.n);
+    const bedsTxt = beds ? NF0.format(beds) + (beds === 1 ? ' cama' : ' camas') : '';
+    const m = { kind: 'hospitals', x: p.x, y: p.y, el, name: p.n, beds, html: `<b>${esc(p.n)}</b><span>${[HO_DEP[p.d] || 'otro', bedsTxt, p.f].filter(Boolean).map(esc).join(' · ')}</span>`, tip: '' };
+    const show = () => { const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect(); showTip(m.tip || m.html, r.left - mr.left + 14, r.top - mr.top + 14); };
+    el.addEventListener('mouseenter', show); el.addEventListener('click', (e) => { e.stopPropagation(); show(); });
+    el.addEventListener('mouseleave', () => { tip.hidden = true; });
+    ov.appendChild(el); MARKS.push(m);
+  }
+}
+function setHospitals(on) {
+  st.layers.hospitals = on; HO.err = false;
+  if (on && !HO.built) hospLoad().then(() => { buildHospMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); });
+}
+function hospAttr() {
+  if (!st.layers.hospitals && !(st.sel != null && st.cmp == null && !SC.on && !HS.on && HO.data)) return '';
+  if (HO.err) return 'Hospitales: los datos no llegan ahora.';
+  return (HO.data && HO.data.meta && HO.data.meta.attribution) || 'Origen de los datos: Ministerio de Sanidad, Catálogo Nacional de Hospitales 2025.';
+}
+/* one line in the municipality panel, whether or not the layer is on; the file loads only when a municipality is opened */
+function hospLine(code) {
+  if (!HO.data) {
+    if (!HO.err) hospLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const n = HO.data.nearest && HO.data.nearest[code], items = HO.data.items || [];
+  if (!n || !items[n[1]]) return '';
+  const h = items[n[1]];
+  const txt = n[0] === 0 ? `Tiene hospital general: ${esc(h.n)}` : `Hospital general más cercano: ${esc(h.n)}, a ${esc(NF1.format(n[0]))} km (línea recta)`;
+  return `<p class="cap m-extra m-hosp">🏥 ${txt}</p>`;
+}
+/* PMP (periodo medio de pago a proveedores, Ministerio de Hacienda): one line + 12-month sparkline for the ~106 town halls that report monthly */
+const PM = { p: null, data: null, err: false };
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const monthLabel = (m) => { const a = /^(\d{4})-(\d{2})$/.exec(m || ''); return a ? MESES[+a[2] - 1] + ' de ' + a[1] : String(m || ''); };
+function pmpLoad() {
+  if (!PM.p) PM.p = fetch(new URL('../data/pmp.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { PM.data = d; PM.err = false; }).catch((e) => { PM.p = null; PM.err = true; throw e; });
+  return PM.p;
+}
+const pmpData = () => PM.data || TR.files.pmp || null;
+function pmpLast(s) { for (let i = s.length - 1; i >= 0; i--) if (isNum(s[i])) return i; return -1; }
+function pmpSpark(s, bad) {
+  const a = s.slice(-12), W = 96, H = 22, vs = a.filter(isNum); if (vs.length < 2) return '';
+  const lo = Math.min(0, ...vs), hi = Math.max(30, ...vs) * 1.05, X = (i) => 2 + i * (W - 4) / (a.length - 1), Y = (v) => H - 2 - (v - lo) / (hi - lo) * (H - 4);
+  let d = '', pen = false; a.forEach((v, i) => { if (isNum(v)) { d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; } else pen = false; });
+  const li = a.length - 1 - [...a].reverse().findIndex(isNum);
+  return `<svg class="pm-sp${bad ? ' bad' : ''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Últimos 12 meses, en días; la línea de puntos es el plazo legal de 30"><line x1="0" x2="${W}" y1="${Y(30).toFixed(1)}" y2="${Y(30).toFixed(1)}"/><path d="${d}"/><circle cx="${X(li).toFixed(1)}" cy="${Y(a[li]).toFixed(1)}" r="2"/></svg>`;
+}
+function pmpLine(code) {
+  const d = pmpData();
+  if (!d) {
+    if (!PM.err) pmpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
+  const i = pmpLast(o.s); if (i < 0) return '';
+  const v = o.s[i], lim = (d.meta && d.meta.legal_limit_days) || 30, bad = v > lim, mes = monthLabel(d.months[i]);
+  return `<p class="cap m-extra m-pmp">🧾 Paga a sus proveedores en <b>${esc(NF1.format(v))} días</b> (${esc(mes)}; plazo legal ${esc(lim)})${bad ? ' <span class="pm-badge">Por encima del plazo</span>' : ''}${pmpSpark(o.s.slice(0, i + 1), bad)}</p>`;
+}
+function pmpAttr() {
+  if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
+  const d = PM.data; if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
+  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+}
+function trPmp(d) {
+  const m = d.meta || {}, n = d.months.length - 1, lim = m.legal_limit_days || 30;
+  const rows = (o, name) => Object.entries(o).map(([k, x]) => { const s = Array.isArray(x) ? x : x.s, v = s ? s[n] : null; return { l: name ? name(k, x) : k, v }; });
+  const mk = (list) => list.sort((a, b) => (isNum(b.v) ? b.v : -1) - (isNum(a.v) ? a.v : -1)).map((r) => ({ l: r.l, v: isNum(r.v) ? r.v : 0, t: isNum(r.v) ? NF1.format(r.v) + ' días' : 'Sin dato', c: isNum(r.v) && r.v > lim ? 'bad' : 'hi' }));
+  const ay = rows(d.ayuntamientos, (k, x) => x.n), cc = rows(d.ccaa), over = ay.filter((r) => isNum(r.v) && r.v > lim).length, nAy = ay.filter((r) => isNum(r.v)).length;
+  let h = `<p class="p-sub">Días medios que tardan en pagar a sus proveedores. El plazo legal es de ${esc(lim)} días; en rojo, quien lo supera.</p>`;
+  h += trTiles([['Ayuntamientos', NF0.format(ay.length)], ['Por encima de ' + lim + ' días', nAy ? NF0.format(over) + ' de ' + NF0.format(nAy) : 'Sin dato'], ['Mes', monthLabel(d.months[n]).replace(/^(\S{3})\S* de /, '$1 ')]]);
+  h += '<h3 class="m-lab">Comunidades autónomas</h3>' + trBars(mk(cc));
+  h += '<h3 class="m-lab">Ayuntamientos que informan cada mes</h3>' + trBars(mk(ay));
+  return h + `<p class="cap">Si un ayuntamiento no informó un mes, ese mes sale sin dato.</p>`;
+}
 function showTip(html, x, y) {
   tip.innerHTML = html; tip.hidden = false;
   tip.style.left = Math.max(4, Math.min(x, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(4, Math.min(y, H - tip.offsetHeight - 4)) + 'px';
@@ -306,6 +397,7 @@ function showTip(html, x, y) {
 let MK_SHOWN = [];
 const EN_PLURAL = { nuclear: 'centrales nucleares', hydro: 'centrales hidroeléctricas', gas: 'centrales de gas' };
 function groupTip(kind, ms) {
+  if (kind === 'hospitals') { const beds = ms.reduce((a, m) => a + (m.beds || 0), 0), mo = ms.length > 6 ? ms.length - 5 : 0; return `<b>${ms.length} hospitales · ${NF0.format(beds)} camas</b>${(mo ? ms.slice(0, 5) : ms).map((m) => `<span>${esc(m.name)}${m.beds ? ' · ' + NF0.format(m.beds) + ' camas' : ''}</span>`).join('')}${mo ? `<span>y ${mo} más</span>` : ''}`; }
   const en = kind.startsWith('energy:'), more = ms.length > 6 ? ms.length - 5 : 0;
   const row = (m) => en ? `<span>${esc(m.name)}${m.mw ? ' · ' + NF0.format(Math.round(m.mw)) + ' MW' : ''}</span>` : `<span>${esc(m.name)}</span>`;
   const list = (more ? ms.slice(0, 5) : ms).map(row).join('');
@@ -332,8 +424,8 @@ function placeMarks() {
       for (let i = 0; i < 3 && shown.some((s) => Math.abs(s.x - x) < 2 * MK_R && Math.abs(s.y - y) < 2 * MK_R); i++) x += 2 * MK_R + 2;
       if (x < MK_R || y < MK_R || x > W - MK_R - 4 || y > H - MK_R || overlapsUi(x - MK_R, y - MK_R, x + MK_R, y + MK_R)) continue;
       lead.el.style.display = ''; lead.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-      if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; lead.tip = groupTip(gk, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
-      else { delete lead.el.dataset.n; lead.tip = ''; lead.el.setAttribute('aria-label', lead.name); }
+      if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; if (lead.kind === 'hospitals') lead.el.style.zIndex = 4 + g.ms.length; lead.tip = groupTip(gk, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
+      else { delete lead.el.dataset.n; if (lead.kind === 'hospitals') lead.el.style.zIndex = ''; lead.tip = ''; lead.el.setAttribute('aria-label', lead.name); }
       shown.push({ x, y });
     }
   }
@@ -354,7 +446,7 @@ const cancelledTotal = () => (T.cancelled && !T.cancelled.partial ? T.cancelled.
 const chipOpens = () => !T.err && !T.loading && (cancelledTotal() !== null || Array.isArray(T.alerts));
 function trainChip() {
   const el = $('note');
-  if (!st.layers.trains) { el.hidden = true; return; }
+  if (!st.layers.trains) { fuelChip(); return; }
   el.hidden = false;
   const live = chipOpens();
   if (T.err) el.textContent = 'No llegan los datos de trenes ahora.';
@@ -365,8 +457,13 @@ function trainChip() {
     if (Array.isArray(T.alerts)) parts.push(plural(T.alertsTotal, 'aviso', 'avisos'));
     el.textContent = parts.join(' · ');
   } else el.textContent = `${NF0.format(T.items.length)} trenes ahora · ${HHMM(T.updated)} · Renfe (CC BY 4.0)`;
+  const label = el.textContent;
+  if (st.layers.fuel && !SC.on) {
+    if (FU.err) el.innerHTML = esc(label) + ' · Los precios no llegan ahora.';
+    else if (FU.d && view.k >= FUEL_MIN_K) el.innerHTML = esc(label) + ' · ' + fuelRange();
+  }
   el.classList.toggle('click', live);
-  if (live) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', el.textContent + '. Abrir el detalle.'); }
+  if (live) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', label + '. Abrir el detalle.'); }
   else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); }
   if (T.panel && !live) { T.panel = false; renderPanel(); }
 }
@@ -479,6 +576,95 @@ function trainTip(t) {
   const kind = t.net === 'ld' ? 'Larga distancia' : 'Cercanías', name = t.label || t.trip;
   const d = t.delay, delay = !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`;
   return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(delay)}</span>`;
+}
+/* fuel layer: stations of the relay /fuel (MITECO, CC BY 4.0) drawn on the top canvas (11k points, no DOM markers), coloured by gasóleo A
+   in 5 quantile classes; dots show from zoom 2, below that only the chip with the national mean */
+const FUEL_EVERY = 30 * 60 * 1000, FUEL_MIN_K = 2, FUEL_COLORS = ['#2a9d8f', '#8cb369', '#e9c46a', '#f4a261', '#c1121f'];
+const FU = { items: [], d: null, q: [], min: 0, max: 0, err: false, loading: false, timer: 0, busy: false, zoomed: false };
+const EUR3 = (v) => NF3.format(v);
+const fuelRange = () => `Gasóleo A hoy: <b>${esc(EUR3(FU.min))} – ${esc(EUR3(FU.max))} €/l</b> <span class="fu-sw">${FUEL_COLORS.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+function fuelChip() {
+  const el = $('note');
+  if (SC.on) return; // census sections show no dots: the note belongs to the sections mode
+  if (st.layers.trains) { trainChip(); return; }
+  if (!st.layers.fuel) { if (!HS.on) { el.hidden = true; el.textContent = ''; } return; }
+  el.hidden = false; el.classList.remove('click'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label');
+  if (FU.err) el.textContent = 'Los precios no llegan ahora.';
+  else if (FU.loading || !FU.d) el.textContent = 'Cargando precios…';
+  else if (view.k >= FUEL_MIN_K) el.innerHTML = fuelRange();
+  else { const m = FU.d.nation && FU.d.nation.gasoleoA_mean; el.textContent = isNum(m) ? (phone() ? `Gasóleo A hoy: media ${EUR3(m)} €/l · haz zoom` : `Gasóleo A hoy: media de España ${EUR3(m)} €/l · acerca el mapa para ver las gasolineras`) : 'Acerca el mapa para ver las gasolineras'; }
+}
+async function pollFuel() {
+  FU.timer = 0; if (!st.layers.fuel || document.hidden || FU.busy) return;
+  FU.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
+  try {
+    if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
+    const proj = await PROJ_P;
+    const r = await fetch(`${liveUrl()}/fuel`, { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!Array.isArray(d.stations) || !d.stations.length) throw new Error('bad payload');
+    const out = [], gs = [];
+    for (const s of d.stations) {
+      const [lat, lon, g, p, prov] = s;
+      if (!isNum(lat) || !isNum(lon) || proj.hidden(lon, lat)) continue;
+      const [wx, wy] = proj.project(lon, lat), [x, y] = toBox(wx, wy);
+      if (!isNum(x) || !isNum(y)) continue;
+      out.push({ x, y, g: isNum(g) ? g : null, p: isNum(p) ? p : null }); if (isNum(g)) gs.push(g);
+    }
+    if (!gs.length) throw new Error('no prices');
+    gs.sort((a, b) => a - b);
+    FU.q = [0.2, 0.4, 0.6, 0.8].map((q) => gs[Math.floor(q * gs.length)]); FU.min = gs[0]; FU.max = gs[gs.length - 1];
+    for (const it of out) it.c = it.g == null ? -1 : FU.q.filter((b) => it.g >= b).length;
+    FU.items = out; FU.d = d; FU.err = false;
+  } catch (_) { FU.items = []; FU.d = null; FU.err = true; }
+  finally { clearTimeout(kill); FU.busy = false; FU.loading = false; }
+  fuelChip(); renderAttr(); schedule(true); // full redraw: the chip width changed, labels must be placed again
+  if (st.sel != null && !HS.on && !SC.on) renderPanel();
+  if (st.layers.fuel && !document.hidden && !FU.timer) FU.timer = setTimeout(pollFuel, FUEL_EVERY);
+}
+function setFuel(on) {
+  if (on) scExit();
+  st.layers.fuel = on; clearTimeout(FU.timer); FU.timer = 0; FU.err = false;
+  if (on) { FU.loading = true; FU.items = []; FU.d = null; fuelChip(); pollFuel(); } else { FU.items = []; FU.d = null; fuelChip(); schedule(false); if (st.sel != null && !HS.on && !SC.on) renderPanel(); }
+  renderAttr();
+}
+document.addEventListener('visibilitychange', () => { if (!st.layers.fuel) return; clearTimeout(FU.timer); FU.timer = 0; if (!document.hidden) pollFuel(); });
+function drawFuel() {
+  if (HS.on || !st.layers.fuel || !FU.items.length) return;
+  if ((view.k >= FUEL_MIN_K) !== FU.zoomed) { FU.zoomed = view.k >= FUEL_MIN_K; fuelChip(); }
+  if (view.k < FUEL_MIN_K) return;
+  gT.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lim = phone() ? W + 4 : W - 372, by = [[], [], [], [], [], []];
+  for (const it of FU.items) {
+    const [x, y] = toScreen(it.x, it.y);
+    if (x < -4 || y < -4 || x > lim || y > H + 4) continue;
+    by[it.c + 1].push(x, y);
+  }
+  const r = view.k >= 6 ? 3.2 : 2.4;
+  for (let c = 0; c < 6; c++) {
+    const a = by[c]; if (!a.length) continue;
+    gT.beginPath(); for (let i = 0; i < a.length; i += 2) { gT.moveTo(a[i] + r, a[i + 1]); gT.arc(a[i], a[i + 1], r, 0, 6.2832); }
+    gT.globalAlpha = 0.85; gT.fillStyle = c === 0 ? '#8a8f8d' : FUEL_COLORS[c - 1]; gT.fill();
+  }
+  gT.globalAlpha = 1;
+}
+function fuelAt(px, py) {
+  if (HS.on || !st.layers.fuel || view.k < FUEL_MIN_K || !FU.items.length) return null; let best = null, bd = 25;
+  for (const it of FU.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+const fuelTip = (it) => `<b>${esc(it.g != null ? 'Gasóleo A ' + EUR3(it.g) + ' €/l' : 'Gasóleo A sin precio')}</b><span>${esc(it.p != null ? 'Gasolina 95 ' + EUR3(it.p) + ' €/l' : 'Gasolina 95 sin precio')}</span>`;
+function fuelLine(prov) {
+  if (!st.layers.fuel || !FU.d || !FU.d.by_province) return '';
+  const bp = FU.d.by_province[String(prov).padStart(2, '0')], nm = FU.d.nation && FU.d.nation.gasoleoA_mean;
+  if (!bp || !isNum(bp.gasoleoA_mean)) return '';
+  return `<p class="cap m-extra m-fuel">⛽ Media de su provincia hoy: gasóleo A ${esc(EUR3(bp.gasoleoA_mean))} €/l${isNum(nm) ? ` (España ${esc(EUR3(nm))})` : ''}</p>`;
+}
+function fuelAttr() {
+  if (!st.layers.fuel || SC.on) return '';
+  if (FU.err) return 'Precios de carburantes: los datos no llegan ahora.';
+  return 'Precios: Ministerio para la Transición Ecológica y el Reto Demográfico (CC BY 4.0)' + (FU.d && FU.d.updated ? ', ' + FU.d.updated : '') + '.';
 }
 /* weather layer (AEMET, through the live relay /weather): a forecast chip next to each city label, a chip in the note bar with the
    warnings, and the warnings panel. Only data of the relay; nothing is altered. */
@@ -692,7 +878,8 @@ cvt.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') {
     if (SC.on) { scHover(p); return; }
     if (HS.on) { histHover(p); return; }
-    const tr = trainAt(p[0], p[1]);
+    const fu = fuelAt(p[0], p[1]), tr = trainAt(p[0], p[1]);
+    if (!tr && fu) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
     if (tr) { if (hover != null) { hover = null; schedule(false); } cvt.style.cursor = 'pointer'; showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
@@ -709,7 +896,10 @@ const endp = (e) => {
   if (SC.on) { scTap(p); return; }
   if (HS.on) { histTap(p, e.pointerType); return; }
   const tr = trainAt(p[0], p[1]); if (tr) { showTip(trainTip(tr.t), p[0] + 14, p[1] + 14); return; }
-  const i = hitAt(p[0], p[1]); if (i >= 0) select(CODES[i]);
+  const i = hitAt(p[0], p[1]), fu = fuelAt(p[0], p[1]);
+  // a tap selects the municipality; the station tooltip only when that municipality is already the selected one (or none is under the finger)
+  if (fu && (i < 0 || i === st.sel)) { showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
+  if (i >= 0) select(CODES[i]);
 };
 cvt.addEventListener('pointerup', endp); cvt.addEventListener('pointercancel', endp);
 cvt.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; SC.hov = null; tip.hidden = true; schedule(false); } });
@@ -878,15 +1068,16 @@ function renderPanel() {
   ${pickHTML()}${scButton(code)}
   <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
-  <ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
+  ${panelFacts(code, r[2])}<ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
   ${trendHTML([code])}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
   $('xbtn').onclick = () => select(null); renderAttr();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
+function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
-  const pts = PT_KEYS.some((k) => k !== 'energy' && st.layers[k]);
-  const at = $('attr'), rest = [transpAttr(), energyAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
+  const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'hospitals' && st.layers[k]);
+  const at = $('attr'), rest = [transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -922,7 +1113,7 @@ function writeHash() {
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
-function layerAvail(k) { return k === 'trains' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : hasPoints(k); }
+function layerAvail(k) { return k === 'trains' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
@@ -931,7 +1122,7 @@ function applyHash() {
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
-    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else st.layers[k] = on;
+    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else st.layers[k] = on;
   }
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
@@ -1033,8 +1224,8 @@ $('pbody').addEventListener('click', (e) => {
 });
 /* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
 const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
-const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety']];
-const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety' };
+const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety'], ['p', 'Pago a proveedores', 'pmp']];
+const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety', p: 'pmp' };
 function loadTransp(tab) {
   const n = TR_FILE[tab]; if (!n || TR.files[n] || TR.err[n] === 'loading') return;
   TR.err[n] = 'loading'; delete TR.err[n + '!'];
@@ -1058,7 +1249,7 @@ function trTiles(a) { return `<ul class="tr-t">${a.map((x) => `<li><b>${esc(x[1]
 // rows: [{l, v (bar value), t (text), s (small line)?}]
 function trBars(rows, cls) {
   const mx = Math.max(1, ...rows.map((r) => r.v || 0));
-  return `<div class="bars"><ul>${rows.map((r) => `<li class="sr"><div class="sr-t"><span>${esc(r.l)}</span><b class="row-v">${esc(r.t)}</b></div><div class="track ${cls || 'hi'}"><i style="width:${Math.max(1, (r.v || 0) / mx * 100)}%"></i></div>${r.s ? `<div class="cap">${esc(r.s)}</div>` : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="bars"><ul>${rows.map((r) => `<li class="sr"><div class="sr-t"><span>${esc(r.l)}</span><b class="row-v">${esc(r.t)}</b></div><div class="track ${r.c || cls || 'hi'}"><i style="width:${Math.max(1, (r.v || 0) / mx * 100)}%"></i></div>${r.s ? `<div class="cap">${esc(r.s)}</div>` : ''}</li>`).join('')}</ul></div>`;
 }
 function trYears(ys, tab) { const y = TR.y[tab] && ys.includes(TR.y[tab]) ? TR.y[tab] : ys[ys.length - 1]; return [y, `<div class="seg" role="group" aria-label="Año">${ys.map((x) => `<button type="button" data-ty="${esc(x)}" aria-pressed="${x === y}"${x === y ? ' class="on"' : ''}>${esc(x)}</button>`).join('')}</div>`]; }
 function trContracts(d) {
@@ -1105,13 +1296,14 @@ function transpHTML() {
   h += `<div class="seg" role="group" aria-label="Apartado">${TR_TABS.map((x) => `<button type="button" data-tt="${x[0]}" aria-pressed="${x[0] === TR.tab}"${x[0] === TR.tab ? ' class="on"' : ''}>${esc(x[1])}</button>`).join('')}</div>`;
   const n = TR_FILE[TR.tab], d = TR.files[n];
   if (!d) return h + `<p class="cap">${TR.err[n] === 'err' ? 'No se pudieron cargar estos datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
-  h += TR.tab === 'c' ? trContracts(d) : TR.tab === 'b' ? trBoja(d) : trSafety(d);
+  h += TR.tab === 'c' ? trContracts(d) : TR.tab === 'b' ? trBoja(d) : TR.tab === 'p' ? trPmp(d) : trSafety(d);
   return h + (d.updated ? `<p class="cap">Datos a fecha de ${esc(d.updated)}.</p>` : '');
 }
 function trShort(l) { const m = /Origen de los datos: ([^".]+)/.exec(l || ''); return /CC BY 4\.0|BY 4\.0/.test(l || '') ? 'CC BY 4.0' : m ? 'Origen de los datos: ' + m[1].trim() : ''; }
 function transpAttr() {
   if (!V.on || V.kind !== 'transp' || st.sel != null || T.panel || WX.panel) return '';
-  const d = TR.files[TR_FILE[TR.tab]]; if (!d || !d.attribution) return '';
+  const d = TR.files[TR_FILE[TR.tab]]; if (d && TR.tab === 'p') return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+  if (!d || !d.attribution) return '';
   return d.attribution.map((a) => `${a.source}${trShort(a.license) ? ' (' + trShort(a.license) + ')' : ''}.`).join(' ');
 }
 /* search */
@@ -1161,7 +1353,7 @@ $('bar').addEventListener('click', (e) => {
 });
 $('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
 $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
-$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
+$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
 $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });

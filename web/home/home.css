@@ -110,11 +110,13 @@ button,input{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .pt{pointer-events:auto;cursor:pointer;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);font-size:14px;line-height:23px;text-align:center;box-shadow:0 2px 5px rgba(22,33,31,.2);color:var(--ink)}
 .pt-energy.en1{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:11px;line-height:17px}.pt-energy.en3{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:17px;line-height:29px;border-width:2px}
+.pt-hospitals.ho1{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:11px;line-height:17px}.pt-hospitals.ho3{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:17px;line-height:29px;border-width:2px}
 .pt-ports{border-color:#1d4e89}.pt-heritage{border-color:var(--b)}
 .pt[data-n]::after{content:attr(data-n);position:absolute;right:-8px;top:-8px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
-.pt-ports[data-n]::after{background:#1d4e89}.pt-heritage[data-n]::after{background:var(--b)}
+.pt-hospitals[data-n]::after{background:var(--c,#2b79a6)}.m-hosp{margin-top:6px}.pt-ports[data-n]::after{background:#1d4e89}.pt-heritage[data-n]::after{background:var(--b)}
 .mk-small .pt{width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:15.5px;border-width:1.2px}
 .mk-small .pt-energy.en1{width:14px;height:14px;margin:-7px 0 0 -7px;font-size:8px;line-height:11px}.mk-small .pt-energy.en3{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}
+.mk-small .pt-hospitals.ho1{width:14px;height:14px;margin:-7px 0 0 -7px;font-size:8px;line-height:11px}.mk-small .pt-hospitals.ho3{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}
 .mk-small .pt[data-n]::after{right:-9px;top:-9px;min-width:14px;height:14px;line-height:14px;font-size:9px;padding:0 3px}
 .more{margin-left:0;position:relative}
 .nat+.more{margin-left:0}
@@ -207,6 +209,8 @@ a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 .tr-mu{margin:0 0 12px;padding:0 0 12px;border-top:0}
 .sw-al{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
 .m-extra{margin:6px 0 0}
+.m-facts{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+.m-facts .m-extra:first-child{margin-top:0}
 /* Historia mode (front page): button next to Capas, cut slider in the dock, side panel lists. */
 #hbtn{top:12px;left:112px}
 @media (max-width:760px){#hbtn{top:8px;min-height:36px;padding:0 12px}}
@@ -276,3 +280,7 @@ body.sc .pill,body.sc .wchip,body.sc #wnote{display:none!important}
 .sc-r .m-sent{margin:4px 0 0}.sc-r .cap{margin:4px 0 0}
 .sc-det{margin:10px 0 0;font-size:13px}.sc-det summary{cursor:pointer;color:var(--accent);min-height:28px}
 .sc-kv li span{min-width:0;overflow-wrap:anywhere}
+
+#note .fu-sw{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}#note .fu-sw i{width:12px;height:8px;border-radius:2px;display:block}#note b{color:var(--ink)}
+
+.pm-badge{display:inline-block;margin-left:2px;background:#b42318;color:#fff;border-radius:999px;padding:1px 8px;font:600 11px/1.5 var(--head)}.pm-sp{display:block;margin-top:6px}.pm-sp path{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}.pm-sp circle{fill:var(--accent)}.pm-sp.bad path{stroke:#b42318}.pm-sp.bad circle{fill:#b42318}.pm-sp line{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2;opacity:.7}.track.bad i{background:#b42318}
