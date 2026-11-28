@@ -985,7 +985,7 @@ def privacy_violations(doc, path: str = "") -> list[str]:
 
 # Procurement lenses (town-hall contracts): the published entry may hold ONLY these keys; the strings are fixed texts written
 # in the builder, `values` are numbers or null, `ramp` colours. Nothing about who won a contract can fit in it.
-PROCUREMENT_LENS_TEXT_KEYS = {"id", "group", "name", "icon", "emoji", "unit", "format", "scale", "higher_is", "source", "description", "note"}
+PROCUREMENT_LENS_TEXT_KEYS = {"id", "group", "name", "icon", "emoji", "unit", "format", "scale", "higher_is", "source", "description", "note", "level"}
 PROCUREMENT_LENS_KEYS = PROCUREMENT_LENS_TEXT_KEYS | {"domain", "ramp", "values"}
 
 

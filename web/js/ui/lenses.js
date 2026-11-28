@@ -364,7 +364,23 @@ export function initLensDock(opts) {
     histCache.set(key, counts);
     return counts;
   };
-  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note)}</div>` : "");
+  // "Con dato en N de M hexágonos (X %)" (M = land hexes) plus the lens's short `level` phrase, one muted line under the title.
+  function coverageHtml(l) {
+    const owner = w.raw.owner;
+    if (!l || !l.values || !owner) return "";
+    let have = 0, total = 0;
+    for (let i = 0; i < owner.length; i++) {
+      if (owner[i] < 0) continue;
+      total++;
+      if (l.values[i] != null) have++;
+    }
+    if (!total) return "";
+    const pct = have === total ? "100" : Math.min(99, Math.max(1, Math.round((100 * have) / total))); // never rounds up to "all"
+    const lvl = l.level ? ` · ${l.level}` : "";
+    return `<div class="lg-cov" style="margin:0 0 4px;color:var(--ink-dim);font-size:10.5px;line-height:1.3;opacity:.85">Con dato en ${have.toLocaleString("es-ES")} de ${total.toLocaleString("es-ES")} hexágonos (${pct} %)${esc(lvl)}</div>`;
+  }
+  // The build already appends "Con dato: N de M hexágonos." to the note of sparse lenses; the coverage line says it now.
+  const noteHtml = (l) => (l.note ? `<div class="lg-note">${esc(l.note.replace(/\s*Con dato: [\d.]+ de [\d.]+ hexágonos\.$/, ""))}</div>` : "");
 
   function renderCategoricalLegend(l) {
     const counts = catCounts(l);
@@ -428,6 +444,7 @@ export function initLensDock(opts) {
       <div class="lg-head"><span class="lg-ic">${glyph(l, 18)}</span><span class="title">${esc(l.name)}</span>
         <button class="icon-btn lg-more" aria-expanded="${legendExpanded}" aria-label="Mostrar la leyenda completa" title="Detalles">${legendExpanded ? "−" : "+"}</button>
         <button class="icon-btn lg-close" aria-label="Quitar la lente (volver al terreno)" title="Volver al terreno">${icon("close", "✕", { size: 11 })}</button></div>
+      ${coverageHtml(l)}
       <div class="desc">${esc(l.description || l.unit || "")}</div>
       ${noteHtml(l)}
       <div class="lg-scale" role="slider" tabindex="0" aria-label="Resalta un rango de valores de ${esc(l.name)}. Pasa el ratón o arrastra; las flechas mueven el resalte y Escape lo quita."

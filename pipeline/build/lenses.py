@@ -298,6 +298,20 @@ PROCUREMENT_LENSES = {
 }
 MIN_DEN = {"contracts_single_bid": MIN_LOTS, "contracts_negotiated": MIN_LOTS}
 PROCUREMENT_IDS = tuple(PROCUREMENT_LENSES)
+# Short Spanish phrase (<= 60 chars) the legend shows under its coverage line: the level at which the data exists.
+LEVELS = {
+    "crime": "Solo municipios de más de 20.000 hab.",
+    "burglary": "Solo municipios de más de 20.000 hab.",
+    "higher_education": "Solo municipios de 500 hab. o más",
+    "poverty": "Sin dato en muchos municipios pequeños",
+    "unemployment": "Sin dato donde el SEPE oculta la cifra",
+    "contracts_awarded_pc": "Sin Cataluña, País Vasco, Navarra ni parte de Galicia",
+    "contracts_single_bid": "Sin Cataluña, País Vasco, Navarra ni parte de Galicia",
+    "contracts_negotiated": "Sin Cataluña, País Vasco, Navarra ni parte de Galicia",
+    "hospital_beds": "Cada hospital cuenta en el centro de su municipio",
+    "hospital_distance": "Entre centros de municipio, no por carretera",
+}
+
 INE_SOURCES = {"ine", "ine_housing", "ine_migration", "placsp", "sepe_paro", "sanidad_cnh"}  # municipal data spread over the hexes by area
 
 LAND_LENSES = {
@@ -513,6 +527,8 @@ def build() -> None:
         have = sum(1 for i, v in enumerate(lens["values"]) if v is not None and owner[i] >= 0)
         if have < 0.5 * land_hexes:
             lens["note"] = f"{lens.get('note', '')} Con dato: {have} de {land_hexes} hexágonos.".strip()
+        if lens["id"] in LEVELS:
+            lens["level"] = LEVELS[lens["id"]]
         lens["domain"] = percentile_domain(lens["values"], lens["scale"] == "log")
         lens["description"] += (ALLOC_NOTE if lens["source"] in INE_SOURCES else "") + DOMAIN_NOTE
     groups = [g for g in GROUPS if any(l["group"] == g["id"] for l in lenses)]
