@@ -2,7 +2,7 @@
 
 import unittest
 
-from pipeline.build import simple
+from pipeline.build import simple, simple_series
 
 
 def row(code, pop, **v):
@@ -95,8 +95,6 @@ class Findings(unittest.TestCase):
         self.assertEqual(out[2], "Sur, la más baja: 10.000 €. Norte la multiplica por 2,0.")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class Points(unittest.TestCase):
@@ -109,3 +107,35 @@ class Points(unittest.TestCase):
         self.assertEqual(simple.short_airport_name("Aeropuerto de Málaga-Costa del Sol"), "Málaga-Costa del Sol")
         self.assertEqual(simple.short_airport_name("Aeropuerto de La Palma"), "La Palma")
         self.assertEqual(simple.short_airport_name("Reus"), "Reus")
+
+
+class SimpleSeries(unittest.TestCase):
+    def test_weighted_mean_skips_gaps(self):
+        items = [(40.0, 100, 1.0), (50.0, 300, 3.0), (None, 500, 5.0), (60.0, 0, 1.0)]
+        self.assertAlmostEqual(simple_series.aggregate(items, False), 47.5)
+        self.assertIsNone(simple_series.aggregate([(None, 5, 1.0)], False))
+
+    def test_density_is_population_over_area(self):
+        self.assertEqual(simple_series.aggregate([(None, 100, 1.0), (None, 300, 3.0)], True), 100)
+        self.assertIsNone(simple_series.aggregate([], True))
+
+    def test_density_keeps_area_of_municipalities_without_a_value(self):
+        # 100 people on 1 km2 plus a municipality with no population on 3 km2: 25, not 100
+        self.assertEqual(simple_series.aggregate([(None, 100, 1.0), (None, None, 3.0)], True), 25)
+
+    def test_chain_is_continuous_over_a_coverage_change(self):
+        # last year keeps its full value; the earlier ones move by the panel change only (full means jump, panel +0.2/year)
+        out = simple_series.chain([40.0, 41.0, 41.2], [(40.0, 40.2), (41.0, 41.2)])
+        self.assertAlmostEqual(out[2], 41.2)
+        self.assertAlmostEqual(out[1], 41.0)
+        self.assertAlmostEqual(out[0], 40.8)
+        self.assertEqual(simple_series.chain([1.0, 2.0], [None]), [None, 2.0])
+
+    def test_rounding(self):
+        self.assertEqual(simple_series._round(5400.6, 0), 5401)
+        self.assertEqual(simple_series._round(2.456, 2), 2.46)
+        self.assertIsNone(simple_series._round(None, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

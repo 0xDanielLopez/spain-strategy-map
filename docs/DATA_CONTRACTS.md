@@ -430,6 +430,35 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 - `meta.points_sources`: Spanish attribution for the three point sets (OurAirports, Natural Earth, Wikidata).
 
 
+### simple_series.json (lazy)
+
+Yearly series for the front page year slider, from `pipeline/build/simple_series.py` (REQUIRES `ine_series`, `gisco_lau`,
+`counties.json`, `simple.json`); run `uv run python -m pipeline build simple_series`. About 1.5 MB (`check` fails above 2.0 MB);
+loaded lazily. Income stays in `simple.json` `series`. Source: INE Atlas de distribución de renta de los hogares (table 30832),
+so the years are the Atlas years (2015-2024).
+
+- `years`: ascending integers (`[2015, ..., 2024]`).
+- `keys`: `["age_mean", "elderly", "household", "density"]`, the same keys as the `simple.json` indicators.
+- `munis`: `{code: [series per key, in the order of keys]}`, one entry per municipality of `simple.json`; each series has one value
+  per year, `null` for a gap (never 0). `age_mean` = Atlas "Edad media" (years), `elderly` = "Porcentaje de población de 65 y más
+  años" (0-100), `household` = "Tamaño medio del hogar" (persons), `density` = Atlas population of that year / municipal area in
+  km2 (the area simple.json uses: `land_km2` of counties.json, else GISCO), integer. 
+- `indicators`: `{key: {"nation": [...], "provinces": {code: [...]}}}`, same length as `years`. Density = total Atlas population
+  over the FULL area of all the municipalities of the province or nation, also in years where small municipalities have no Atlas
+  value (2015-2019 lack about 1,400 of them; dropping their area would inflate density by ~7 % and make a false step at 2020).
+  The two municipalities merged into 36902 (36011, 36012, 2015 only, not in `simple.json`) add their people to Pontevedra and
+  the nation. Age, elderly and household = population-weighted means, CHAIN-LINKED from the last year backwards: the last year
+  is the full mean, each earlier year = the next year's value + the change of the mean over the municipalities that have a
+  value in both years. So the 2020 coverage change (small, old municipalities enter) does not read as ageing. Weights of the
+  last year = `simple.json` population when the snapshot has the same year (age, elderly, household: Atlas 2024), so the right
+  end equals the `simple.json` province and nation values (`check` verifies it); earlier years use the Atlas population.
+  age, elderly and household are rounded to 2 decimals like the snapshot, density to an integer. Municipality series are the raw
+  Atlas values (no chaining).
+- `meta`: `{"sources", "snapshot", "built"}`. `snapshot[key]` = `{"year", "source"}` of the LATEST value in `simple.json` for that
+  indicator. IMPORTANT: it can come from another source or year than the last year of the series (the snapshot of age is the
+  Atlas 2024 today, but a Census value of 2026 may replace it), so the UI shows the series years and, at the right end, the
+  snapshot with its own source, and names the source per year in the caption.
+
 ### citizens.json (lazy)
 
 Per city (and nation), three **separate** distributions of residents, built by `pipeline/build/explorer.py` from the INE

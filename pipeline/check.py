@@ -1160,6 +1160,64 @@ def check_simple(r: Report, web_dir: Path) -> None:
     _check_simple_points(r, web_dir, doc)
 
 
+def check_simple_series(r: Report, web_dir: Path) -> None:
+    """simple_series.json (lazy), only when the file exists: size, ascending years, aligned lengths, a series for every
+    municipality of simple.json, Madrid's age and density in a plausible range."""
+    path = web_dir / "simple_series.json"
+    if not path.exists():
+        return
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        r.fail(f"simple_series.json: invalid JSON ({exc})")
+        return
+    size = path.stat().st_size
+    (r.ok if size < 2_000_000 else r.fail)(f"simple_series.json: {size / 1e6:.2f} MB (limit 2.0 MB)")
+    years = doc.get("years") or []
+    keys = doc.get("keys") or []
+    n = len(years)
+    ok = n >= 2 and all(a < b for a, b in zip(years, years[1:]))
+    (r.ok if ok else r.fail)("simple_series.json: years are ascending")
+    ind = doc.get("indicators") or {}
+    munis = doc.get("munis") or {}
+    bad = [k for k in keys if len((ind.get(k) or {}).get("nation") or []) != n
+           or any(len(v) != n for v in ((ind.get(k) or {}).get("provinces") or {}).values())]
+    bad += [c for c, v in munis.items() if len(v) != len(keys) or any(len(a) != n for a in v)]
+    ok = bool(keys) and not bad and bool(ind)
+    (r.ok if ok else r.fail)("simple_series.json: every series has one value per year" + (f" (bad: {bad[:3]})" if bad else ""))
+    simple = _load(r, web_dir, "simple.json", False)
+    if simple:
+        have = {row[0] for row in simple["munis"]["rows"]}
+        (r.ok if set(munis) == have else r.fail)("simple_series.json: one entry per municipality of simple.json")
+    if simple:
+        # The right end must equal the snapshot when it is the same year, and the national series must have no step at a
+        # coverage change (the Atlas adds the small municipalities in 2020).
+        snap = (doc.get("meta") or {}).get("snapshot") or {}
+        nat = {k: simple["nation"][k]["value"] for k in keys if k in simple["nation"]}
+        bad = [k for k in keys if k in nat and (snap.get(k) or {}).get("year") == years[-1]
+               and (ind.get(k) or {}).get("nation", [None])[-1] != nat[k]]
+        provs = {p["code"]: p["values"] for p in simple["provinces"]}
+        bad += [f"{k}/{c}" for k in keys if (snap.get(k) or {}).get("year") == years[-1]
+                for c, ser in ((ind.get(k) or {}).get("provinces") or {}).items()
+                if c in provs and k in provs[c] and ser[-1] != provs[c][k]]
+        (r.ok if not bad else r.fail)("simple_series.json: last year equals the simple.json snapshot when it is the same year"
+                                      + (f" (differs: {bad[:3]})" if bad else ""))
+        steps = []
+        for k, lim in (("density", 0.05), ("age_mean", 0.02), ("elderly", 0.03)):
+            nation = [x for x in (ind.get(k) or {}).get("nation", []) if x is not None]
+            steps += [k for a, b in zip(nation, nation[1:]) if a and abs(b - a) / a > lim]
+        (r.ok if not steps else r.fail)("simple_series.json: national density, age and elderly have no step between years"
+                                        + (f" ({sorted(set(steps))})" if steps else ""))
+    mad = munis.get("28079")
+    if mad and "age_mean" in keys and "density" in keys:
+        age = [x for x in mad[keys.index("age_mean")] if x is not None]
+        dens = [x for x in mad[keys.index("density")] if x is not None]
+        ok = bool(age) and all(40 <= x <= 46 for x in age)
+        (r.ok if ok else r.fail)(f"simple_series.json: Madrid age series is between 40 and 46 ({age[:1]}..{age[-1:]})")
+        ok = bool(dens) and all(5_000 <= x <= 5_700 for x in dens)
+        (r.ok if ok else r.fail)(f"simple_series.json: Madrid density is between 5,000 and 5,700 hab./km2 in every year ({dens[:1]}..{dens[-1:]})")
+
+
 def check_sueldos(r: Report, web_dir: Path, source_ids: set | None = None) -> None:
     """sueldos.json (public-sector pay), only when the file exists: size, every row has a source and the literal text it was
     read from, amounts in a sane range, the legal cap table, and the mayors' indicator of simple.json (coverage and maximum)."""
@@ -1354,6 +1412,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     check_city_scopes(r, web_dir)
     check_lens_series(r, web_dir)
     check_simple(r, web_dir)
+    check_simple_series(r, web_dir)
     check_sueldos(r, web_dir, source_ids)
     return r
 
