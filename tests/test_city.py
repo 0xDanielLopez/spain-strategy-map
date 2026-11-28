@@ -124,8 +124,13 @@ class GeneratedScopes(unittest.TestCase):
     def test_real_scopes_are_unique_and_cover_cities_json(self):
         cities = scopes._load_cities()
         if cities:
-            self.assertEqual(len(SCOPES), len(cities) + 1)
-            self.assertEqual({SCOPES[i]["city"] for i in SCOPES}, {c["id"] for c in cities})
+            self.assertEqual(len(SCOPES), len(cities) + 1 - len(scopes.EXCLUDED_CITIES))
+            self.assertEqual({SCOPES[i]["city"] for i in SCOPES}, {c["id"] for c in cities} - scopes.EXCLUDED_CITIES)
+
+    def test_huesca_has_no_city_scope(self):
+        self.assertNotIn("huesca", SCOPES)
+        out = scopes.generate_scopes(FAKE_CITIES + [{"id": "ES118F", "name": "Huesca", "core": "22125"}])
+        self.assertNotIn("huesca", out)
 
     def test_radius_targets_1_2_hexes_per_section_between_600_and_3000(self):
         self.assertEqual(scopes.target_hexes(100), 600)
@@ -350,28 +355,65 @@ if __name__ == "__main__":
 
 
 class SeaPossibleTest(unittest.TestCase):
-    """An inland city never gets sea cells, however its river leaves the grid (synthetic national map)."""
+    """Sea depends on the real distance from the population centre to the coast, not on the grid (synthetic coast + real data)."""
 
-    def setUp(self):
-        cols, rows = 12, 6
-        water = [0] * (cols * rows)
-        for r in range(rows):
-            water[r * cols] = 1  # sea along the west edge
-        self.world = {"grid": {"radius": 10.0, "cols": cols, "rows": rows}, "water": water}
-        self.cities = [{"id": "COAST", "cell": 2 * cols + 1}, {"id": "INLAND", "cell": 2 * cols + 9}]
+    COAST = [(0.0, 40.0 + k * 0.01) for k in range(100)]  # a meridian coast at lon 0
 
-    def test_coastal_city_can_have_sea(self):
-        self.assertTrue(city.sea_possible({"city": "COAST"}, 5.0, self.world, self.cities))
+    def test_near_the_coast_has_sea(self):
+        self.assertTrue(city.sea_possible((0.05, 40.3), self.COAST))  # about 4 km
 
-    def test_inland_city_cannot(self):
-        self.assertFalse(city.sea_possible({"city": "INLAND"}, 5.0, self.world, self.cities))
+    def test_inland_has_no_sea_however_big_the_grid(self):
+        self.assertFalse(city.sea_possible((0.5, 40.3), self.COAST))  # about 43 km
+        self.assertFalse(city.sea_possible((0.5, 40.3), self.COAST, reach_km=10.0))
 
-    def test_a_large_grid_reaches_further(self):
-        self.assertTrue(city.sea_possible({"city": "INLAND"}, 150.0, self.world, self.cities))
+    def test_reach_is_the_threshold(self):
+        self.assertTrue(city.sea_possible((0.1, 40.3), self.COAST, reach_km=9.0))  # 8.5 km
+        self.assertFalse(city.sea_possible((0.15, 40.3), self.COAST, reach_km=9.0))  # 12.8 km
 
-    def test_unknown_city_keeps_the_old_rule(self):
-        self.assertTrue(city.sea_possible({"city": "NOPE"}, 5.0, self.world, self.cities))
+    def test_population_centre_is_weighted(self):
+        secs = [{"rings": [[(0.0, 0.0), (2.0, 0.0), (2.0, 2.0)]]}, {"rings": [[(10.0, 0.0), (12.0, 0.0), (12.0, 2.0)]]}]
+        lon, lat = city.population_centre(secs, [900, 100])
+        self.assertAlmostEqual(lon, 0.9 * (4 / 3) + 0.1 * (34 / 3))
+        self.assertEqual(city.population_centre(secs, [None, 0]), city.population_centre(secs, [1, 1]))
 
+    def test_real_coast_decisions_for_known_cities(self):
+        try:
+            coast = city.coast_points()
+        except OSError:
+            self.skipTest("Natural Earth not downloaded")
+        cities = {"murcia": (-1.127, 37.98, False), "lorca": (-1.693, 37.667, False), "sevilla": (-5.966, 37.389, False),
+                  "madrid": (-3.683, 40.42, False), "barcelona": (2.166, 41.405, True), "valencia": (-0.374, 39.47, True),
+                  "malaga": (-4.442, 36.719, True), "cadiz": (-6.283, 36.518, True), "las-palmas": (-15.44, 28.108, True)}
+        for name, (lon, lat, sea) in cities.items():
+            self.assertEqual(city.sea_possible((lon, lat), coast), sea, name)
+
+
+class DeraWaterTest(unittest.TestCase):
+    """DERA water polygons complete WorldCover for Andalusian scopes only (synthetic polygons in UTM metres)."""
+
+    def test_only_andalusian_scopes(self):
+        from pipeline.sources import dera_hidrografia as dera
+        self.assertTrue(dera.is_andalusian({}, ["41091", "11012"]))
+        self.assertFalse(dera.is_andalusian({}, ["30030"]))  # Murcia
+        self.assertFalse(dera.is_andalusian({}, ["41091", "28079"]))
+        self.assertFalse(dera.is_andalusian({}, []))
+
+    def test_overlay_marks_water_inside_polygons_and_keeps_the_rest(self):
+        from pipeline.core.geo import Shape
+        from pipeline.core.utm import utm_to_lonlat
+        from pipeline.sources import dera_hidrografia as dera
+
+        class Cover:
+            pixel_m = 40
+
+            def at(self, lon, lat):
+                return 50
+
+        dock = Shape([[(234000, 4140000), (234100, 4140000), (234100, 4141000), (234000, 4141000)]])  # 100 m x 1 km strip
+        ov = dera.WaterOverlay(Cover(), dera.WaterMask([dock]))
+        self.assertEqual(ov.at(*utm_to_lonlat(234050, 4140500)), 80)
+        self.assertEqual(ov.at(*utm_to_lonlat(234200, 4140500)), 50)
+        self.assertEqual(ov.pixel_m, 40)  # the rest of the window passes through
 
 
 class KeepWaterDryTest(unittest.TestCase):

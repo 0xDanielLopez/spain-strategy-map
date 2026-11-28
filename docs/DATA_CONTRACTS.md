@@ -1216,6 +1216,12 @@ The page opens a scope with `?scope=<id>`. Every file has the same contract as i
 * **`index.json`**: `{"scopes": [{"id", "name", "kind": "municipality"|"urban_area", "city": "ES001F", "hex_km", "population", "title"}]}`.
 * **Scopes**: `madrid` (municipality 28079, hex radius 0.3 km, states = 21 districts, CUDIS) and `madrid-auf` (urban area ES001F,
   about 240 municipalities, hex radius 1.2 km, states = municipalities). `counties` are census sections (CUSEC, 10 digits) in both.
+* **Sea**: a scope paints sea (`water` 1/2) only when the real coastline (Natural Earth 1:50m outline of Spain, without land borders) is within
+  10 km of its population centre (`city.sea_possible`); otherwise every water body is a lake (`water` 3), however the river leaves the grid.
+* **Water in Andalusian scopes** (every municipality in INE province 04, 11, 14, 18, 21, 23, 29 or 41): the lattice points inside a polygon of
+  the Junta de Andalucía DERA "Hidrografía" layer 03_02_MasaAgua (CC BY 4.0, IECA) count as WorldCover class 80, so narrow water such as the
+  Sevilla dock stays water. The source (`dera_hidrografia`) and its attribution are added to that scope's `sources.json` and attribution.
+* **Excluded cities**: `pipeline.scopes.EXCLUDED_CITIES` (Huesca) have no scope: not listed in `index.json`, not built.
 * **`world.json`**: the national keys, plus `scope` = `{id, kind, name, title, hex_km, levels: {state: {one, many}, county: {one, many}},
   note, city, population (INE, sum of the sections), hex_population (sum of the hexes), sections, census_year, adrh_year}` and `pop`
   (people allocated to each hex, 2 decimals; `null` outside the scope). `insets` is `[]`, there is no Canarias frame. `owner`: index

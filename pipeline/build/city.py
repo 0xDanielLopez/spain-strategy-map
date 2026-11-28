@@ -12,6 +12,7 @@ municipality are used; nothing about persons.
 
 from __future__ import annotations
 
+import functools
 import re
 import json
 import math
@@ -20,14 +21,15 @@ from collections import Counter, defaultdict
 
 from ..core.geo import Albers, R_EARTH_KM, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
-from ..core.paths import WEB_DATA
+from ..core.paths import RAW, WEB_DATA
 from ..core.store import atomic_write_text
 from ..scopes import LEVELS, SCOPES, district_abbr, district_name, short_label, expected_hexes, fix_name, municipalities, resolve_radius, sections_area_km2, target_hexes
-from ..sources import ine_sections, worldcover
+from ..sources import dera_hidrografia, ine_sections, worldcover
 from .lenses import DOMAIN_NOTE, GROUPS, INE_LENSES, LAND_LENSES, NEW_LENSES, percentile_domain
 from .world import COVER, COVER_NOTE, WATER_TABLE, GROUPS as COVER_GROUPS, IGNORED_CLASSES, PCT, URBAN_ID, URBAN_MIN_PCT
 
 CITY_DIR = WEB_DATA / "city"
+RAW_NE = RAW / "natural_earth"
 LATTICE_DIV = 7  # lattice step = hex radius / 7
 MARGIN_HEXES, MIN_MARGIN_HEXES = 12, 6  # grid margin around the scope, in hex radii (reduced for big scopes)
 MAX_CELLS = 20000
@@ -320,29 +322,83 @@ def _cover_table() -> list[dict]:
     ]
 
 
-def sea_possible(scope: dict, half_diagonal_km: float, world: dict | None = None, cities: list | None = None) -> bool:
-    """True when the national map has sea within reach of the scope's grid (its half diagonal plus one national hex).
+SEA_REACH_KM = 10.0  # a scope has sea only when the real coastline is this close to where its people live
+_COAST_CELL = 0.2  # degrees: bucket of the coast index (>= 17 km at every latitude of Spain, more than SEA_REACH_KM)
+
+
+def _densify(ring, step_deg=0.01):
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        n = max(1, int(max(abs(x1 - x0), abs(y1 - y0)) / step_deg))
+        for k in range(n):
+            yield x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+
+
+@functools.lru_cache(maxsize=1)
+def coast_points() -> tuple:
+    """Points (lon, lat, about 1 km apart) of Spain's real coastline: the 1:50m Natural Earth outline of Spain, without the
+    stretches that are a land border (a point within 0.03 deg of another country is border, not coast)."""
+    from ..core.geo import geojson_rings, load_geojson
+    from ..sources.natural_earth import TAG
+
+    feats = load_geojson(RAW_NE / TAG / "ne_50m_admin_0_countries.geojson")
+    key = lambda x, y: (math.floor(x / 0.03), math.floor(y / 0.03))
+    others = set()
+    for f in feats:
+        if f["properties"].get("ADM0_A3") != "ESP":
+            for ring in geojson_rings(f["geometry"]):
+                for x, y in _densify(ring):
+                    others.add(key(x, y))
+    near = lambda x, y: any((i, j) in others for i in range(key(x, y)[0] - 1, key(x, y)[0] + 2) for j in range(key(x, y)[1] - 1, key(x, y)[1] + 2))
+    out = []
+    for f in feats:
+        if f["properties"].get("ADM0_A3") == "ESP":
+            for ring in geojson_rings(f["geometry"]):
+                out.extend((x, y) for x, y in _densify(ring) if not near(x, y))
+    return tuple(out)
+
+
+def coast_distance_km(points, coast) -> float:
+    """Smallest distance (km, flat approximation) from any (lon, lat) of `points` to any (lon, lat) of `coast`."""
+    buckets: dict[tuple[int, int], list] = defaultdict(list)
+    for x, y in coast:
+        buckets[(math.floor(x / _COAST_CELL), math.floor(y / _COAST_CELL))].append((x, y))
+    best = math.inf
+    for x, y in points:
+        cx, cy = math.floor(x / _COAST_CELL), math.floor(y / _COAST_CELL)
+        kx = 111.195 * math.cos(math.radians(y))
+        for i in range(cx - 1, cx + 2):
+            for j in range(cy - 1, cy + 2):
+                for u, v in buckets.get((i, j), ()):
+                    best = min(best, math.hypot((u - x) * kx, (v - y) * 111.195))
+    return best
+
+
+def population_centre(sections: list[dict], pops: list) -> tuple[float, float]:
+    """(lon, lat) of the population-weighted mean of the section centroids (plain mean when nobody has a population)."""
+    pts = []
+    for s, p in zip(sections, pops):
+        ring = max(s["rings"], key=len)
+        pts.append((sum(x for x, _ in ring) / len(ring), sum(y for _, y in ring) / len(ring), p or 0))
+    tot = sum(w for _, _, w in pts)
+    if tot <= 0:
+        pts, tot = [(x, y, 1) for x, y, _ in pts], len(pts)
+    return sum(x * w for x, _, w in pts) / tot, sum(y * w for _, y, w in pts) / tot
+
+
+def sea_possible(centre, coast=None, reach_km: float = SEA_REACH_KM) -> bool:
+    """True when the real coastline is within `reach_km` of the scope's population centre (`centre` = lon, lat).
 
     A water body that touches the edge of a city grid is taken as sea, which is right on the coast and wrong for a river
-    crossing an inland city. The national map knows where the sea is; without it (or without the city) the old rule stays.
+    crossing an inland city (Murcia, Lorca, Sevilla). The decision depends on the distance from the city to the real coast,
+    never on the size of the grid or its margin, and not on a municipality that merely owns a remote stretch of coast
+    (Lorca's boundary reaches the shore, its people are 40 km away). Without the coast data every scope keeps the old rule
+    (sea possible).
     """
     try:
-        world = world or json.loads((WEB_DATA / "world.json").read_text())
-        cities = cities if cities is not None else json.loads((WEB_DATA / "cities.json").read_text())
-    except (OSError, ValueError):
+        coast = coast_points() if coast is None else coast
+    except (OSError, ValueError, KeyError):
         return True
-    cities = cities.get("cities", []) if isinstance(cities, dict) else cities
-    cell = next((c.get("cell") for c in cities if c.get("id") == scope.get("city")), None)
-    if cell is None:
-        return True
-    g = HexGrid(world["grid"]["radius"], world["grid"]["cols"], world["grid"]["rows"])
-    rings = math.ceil((half_diagonal_km + g.radius) / (SQRT3 * g.radius))
-    seen, front = {cell}, [cell]
-    for _ in range(rings + 1):
-        if any(world["water"][h] in (WATER_OCEAN, WATER_COAST) for h in front):
-            return True
-        front = [j for h in front for j in g.neighbours(h) if j >= 0 and j not in seen and not seen.add(j)]
-    return False
+    return coast_distance_km([centre], coast) <= reach_km
 
 
 def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
@@ -392,6 +448,14 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
     except Exception as exc:  # honest fallback: the ~600 m overview the national map uses
         print(f"    ! fine WorldCover overview not available ({exc}); using the smallest overview (~600 m)")
         cover, fine = worldcover.coarse_window(), False
+    dera = False
+    if dera_hidrografia.is_andalusian(scope, codes):  # narrow water (docks, canals) that WorldCover loses
+        try:
+            cover = dera_hidrografia.overlay(cover, (min(lon_all) - pad_lon, min(lat_all) - pad_lat, max(lon_all) + pad_lon, max(lat_all) + pad_lat))
+            dera = True
+        except Exception as exc:
+            print(f"    ! DERA hydrography not available ({exc}); water comes from WorldCover only")
+    attrib = ATTRIBUTION + [dera_hidrografia.ATTRIBUTION] if dera else ATTRIBUTION
     step = r / LATTICE_DIV
     bbox = (margin - r, margin - r, width - margin + r, height - margin + r)
     lat = classify(grid, mapped, section_state, cover, to_ll, step, bbox)
@@ -433,7 +497,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
     # open sea and marks the coastal sea as class 80, so the class alone cannot tell sea from lake); the rest stay lakes.
     edge = lambda h: not 0 < grid.col_row(h)[0] < grid.cols - 1 or not 0 < grid.col_row(h)[1] < grid.rows - 1
     seen, sea = set(), set()
-    coastal = sea_possible(scope, 0.5 * math.hypot(width, height))  # inland: a river that leaves the grid is not sea
+    coastal = sea_possible(population_centre(sections, [st.get('pop') for st in sstats]))  # inland: a river that leaves the grid is not sea
     for h0 in range(n):
         if not coastal:
             break
@@ -524,7 +588,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
             lens["note"] = f"{lens.get('note', '')} Con dato: {have} de {len(land)} hexágonos.".strip()
     groups = [g for g in GROUPS if any(l["group"] == g["id"] for l in lenses)]
     lens_doc = {"vintage": f"INE: Censo anual de población {census}, Atlas de distribución de renta de los hogares {vint.get('30824') or '?'}, seccionado 2026",
-                "attribution": ATTRIBUTION, "groups": groups, "lenses": lenses}
+                "attribution": attrib, "groups": groups, "lenses": lenses}
 
     # states, counties, banners
     sec_x = {}
@@ -611,7 +675,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
                   "cover": COVER_NOTE},
     }
     world = {
-        "version": 2, "country": scope["title"], "attribution": ATTRIBUTION, "grid": grid.to_dict(), "width": round(width, 1),
+        "version": 2, "country": scope["title"], "attribution": attrib, "grid": grid.to_dict(), "width": round(width, 1),
         "height": round(height, 1), "margin": round(margin, 1), "insets": [], "owner": owner, "county": county,
         "elev": [0] * n, "elev_max": [0] * n, "water": water, "relief": [0] * n, "cover": cover_id, "pct": pct,
         "pop": [round(hex_pop[h], 2) if owner[h] >= 0 else None for h in range(n)], "tables": tables,
@@ -626,7 +690,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
         "nation": {"name": scope["title"], "population": round(ine_pop), "employed": None, "jobs": None, "yields": None,
                    "income_per_person": round(sum(a for a, _ in st_inc) / sum(b for _, b in st_inc)) if sum(b for _, b in st_inc) else None,
                    "median_income": None, "gdp": None, "gdp_year": None, "growth": None, "growth_years": None, "land": land_share(land)},
-        "yields": [], "industries": {}, "industries_full": {}, "attribution": ATTRIBUTION,
+        "yields": [], "industries": {}, "industries_full": {}, "attribution": attrib,
     }
     src = [
         {"id": "ine_sections", "title": "Seccionado censal 2026 (INE)", "publisher": "Instituto Nacional de Estadística (INE)",
@@ -656,6 +720,8 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
                          "con peticiones HTTP por rangos." if fine else
                          "Clases de cobertura del suelo a 10 m. En esta versión se leyó la vista general más pequeña (~600 m): no se pudo leer la fina.")},
     ]
+    if dera:
+        src.append({**dera_hidrografia.INFO.to_dict(), "vintage": "DERA Hidrografía (BTN25, 1:25.000)", "files": [{"file": dera_hidrografia.LAYER, "url": dera_hidrografia.ZIP_URL}]})
     projection = {"r_earth_km": R_EARTH_KM, "min_x": min_x, "max_y": max_y, "margin": margin, "main_albers": params, "insets": []}
 
     files = {"world.json": world, "cities.json": banners, "nation.json": nation, "lenses.json": lens_doc, "states.json": states_doc,

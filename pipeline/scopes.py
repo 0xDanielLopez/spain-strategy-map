@@ -107,8 +107,13 @@ def _municipality_scope(city: dict) -> dict:
             "hex_km": None, "municipalities": [city["core"]], "state_level": "district"}
 
 
+# Cities that stay in the national map but get no city-scale scope: not listed, not built, no web/data/city/<id>/.
+# huesca: no official district names and its WorldCover crop texture reads wrong at city scale (queue 28-11).
+EXCLUDED_CITIES = {"ES118F"}
+
+
 def generate_scopes(cities: list[dict]) -> dict[str, dict]:
-    """madrid and madrid-auf as written, plus one municipality scope per other city (ids must be unique)."""
+    """madrid and madrid-auf as written, plus one municipality scope per other city except EXCLUDED_CITIES (ids must be unique)."""
     out = {
         "madrid": {
             "id": "madrid", "name": "Madrid", "title": "Madrid", "kind": "municipality", "city": "ES001F", "hex_km": 0.3,
@@ -117,7 +122,7 @@ def generate_scopes(cities: list[dict]) -> dict[str, dict]:
     }
     for c in cities:
         sc = municipality_scope(c)
-        if c["id"] == "ES001F":
+        if c["id"] == "ES001F" or c["id"] in EXCLUDED_CITIES:
             continue
         if sc["id"] in out or sc["id"] == "madrid-auf":
             raise ValueError(f"duplicate scope id {sc['id']!r} ({c['id']})")
