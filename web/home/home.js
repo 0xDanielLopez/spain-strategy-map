@@ -487,7 +487,7 @@ function trainChip() { // trains and aircraft share one note; the name stays bec
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  elOff(); scLeave(); T.panel = true; WX.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  elOff(); psOff(); scLeave(); T.panel = true; WX.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -1009,7 +1009,7 @@ function wxNote() {
 }
 function openWxPanel() {
   if (!wxOpens() || !st.layers.weather) return;
-  elOff(); scLeave(); WX.panel = true; T.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  elOff(); psOff(); scLeave(); WX.panel = true; T.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash(); $('pbody').scrollTop = 0;
 }
@@ -1116,7 +1116,7 @@ cvt.addEventListener('pointermove', (e) => {
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
     if (h == null) tip.hidden = true; else {
-      showTip(EL.on && EL.data ? elTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
+      showTip(EL.on && EL.data ? elTip(h) : PS.on && PS.data ? psTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
     }
   }
 });
@@ -1149,12 +1149,13 @@ new ResizeObserver(resize).observe(map);
 function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted = the snapshot
   if (yi == null) { yi = snapIdx(key); stopPlay(); }
   st.key = key; st.yi = hasSeries(key) ? Math.min(yi, snapIdx(key)) : LAST;
-  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel || EL.on); }).catch(() => {});
-  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; EL.on = false; } // the late data load must not close Sueldos / trains
+  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel || EL.on || PS.on); }).catch(() => {});
+  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; EL.on = false; PS.on = false; } // the late data load must not close Sueldos / trains
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
   if (EL.on && EL.data) elPaint();
+  if (PS.on && PS.data) psPaint();
   if (SC.on) scCompute();
   renderBar(); renderLegend(); renderNat(); renderYear(); updateLabels(); renderPanel();
   mapLabel();
@@ -1164,6 +1165,7 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
 function mapLabel() {
   if (SC.on) { cvt.setAttribute('aria-label', `Mapa de ${SC.d.name} por secciones censales: ${IND_BY[SC.key].label}. Pulsa una sección para ver sus datos.`); return; }
   if (EL.on && EL.data) { cvt.setAttribute('aria-label', `Mapa de España por municipios: lista más votada en las municipales de ${EL.year}. Pulsa un municipio para abrir su ficha.`); return; }
+  if (PS.on && PS.data) { cvt.setAttribute('aria-label', 'Mapa de España por municipios: personajes con artículo en Wikipedia nacidos en cada municipio. Pulsa un municipio para abrir su ficha.'); return; }
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
 }
 function renderBar() {
@@ -1173,7 +1175,8 @@ function renderBar() {
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
-  $('legend').classList.toggle('el', !!(EL.on && EL.data && !SC.on && !HS.on));
+  $('legend').classList.toggle('el', !!((EL.on && EL.data || PS.on && PS.data) && !SC.on && !HS.on));
+  if (PS.on && PS.data && !SC.on && !HS.on) { $('legend').innerHTML = psLegendHTML(); return; }
   if (EL.on && EL.data && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
@@ -1191,7 +1194,7 @@ let playT = 0;
 function stopPlay() { const was = playT; clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); }
   if (was) writeHash(); } // setIndicator skips the hash while playing: write the stop it ended on
 function renderYear() {
-  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on || EL.on; if (!on || SC.on) return;
+  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on || EL.on || PS.on; if (!on || SC.on) return;
   const top = snapIdx(st.key); $('yrr').max = String(top);
   $('yrbig').innerHTML = st.yi > LAST ? `${CENSUS}<small>Censo</small>` : esc(YEARS[st.yi]); $('yrr').value = String(st.yi);
 }
@@ -1286,6 +1289,7 @@ function renderPanel() {
   if (WX.panel && st.sel == null && st.layers.weather) { tt.textContent = 'Avisos de AEMET'; body.innerHTML = wxPanelHTML(); $('xbtn').onclick = closeWxPanel; syncCaret(); renderAttr(); return; }
   if (V.on && V.kind === 'transp' && st.sel == null) { tt.textContent = 'Transparencia'; body.innerHTML = transpHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (V.on && st.sel == null) { tt.textContent = 'Sueldos públicos'; body.innerHTML = sueldosHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
+  if (PS.on && st.sel == null) { tt.textContent = 'Personajes'; body.innerHTML = psHTML(); $('xbtn').onclick = closePers; syncCaret(); renderAttr(); return; }
   if (EL.on && st.sel == null) { tt.textContent = 'Municipales'; body.innerHTML = elecHTML(); $('xbtn').onclick = closeElec; syncCaret(); renderAttr(); return; }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
@@ -1313,11 +1317,11 @@ function renderPanel() {
   $('xbtn').onclick = () => select(null); renderAttr();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
-function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
+function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
+  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1350,6 +1354,7 @@ function writeHash() {
   if (hasSeries(st.key) && st.yi !== snapIdx(st.key)) p.set('y', st.yi > LAST ? CENSUS : YEARS[st.yi]);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
   if (V.on) p.set('v', V.kind === 'transp' ? 'transparencia' : 'sueldos');
+  if (PS.on) p.set('v', 'personajes');
   if (EL.on) { p.set('v', 'elecciones'); if (EL.year !== '2023') p.set('ey', EL.year); }
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
@@ -1369,6 +1374,8 @@ function applyHash() {
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   const wantE = p.get('v') === 'elecciones';
   if (wantE) { const ey = p.get('ey') === '2019' ? '2019' : '2023'; if (!EL.on || EL.year !== ey) openElec(ey, true); } else if (EL.on) elOff();
+  const wantP = p.get('v') === 'personajes';
+  if (wantP) { if (!PS.on) openPers(true); } else if (PS.on) psOff();
   renderAttr(); placeMarks(); placeLabels();
   const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
@@ -1388,7 +1395,7 @@ function loadSueldos() {
 }
 function openSueldos() {
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
-  elOff(); scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
+  elOff(); psOff(); scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
@@ -1451,7 +1458,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else if (a.id === 'm-pers') openPers(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -1493,7 +1500,7 @@ function elOff() { if (!EL.on) return; EL.on = false; setIndicator(st.key, st.yi
 function closeElec() { elOff(); renderPanel(); resize(); writeHash(); }
 function openElec(year, fromHash) {
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
-  scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
+  psOff(); scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
   if (EL.data) elPaint();
   renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
@@ -1553,6 +1560,71 @@ $('pbody').addEventListener('click', (e) => {
   const v = e.target.closest('[data-eyv]'); if (v && EL.on && EL.data) { elSetYear(v.dataset.eyv); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
   const m = e.target.closest('[data-eym]'); if (m) { if (EL.on && EL.data) elSetYear(m.dataset.eym); else { EL.my = m.dataset.eym; EL.myCode = st.sel != null ? CODES[st.sel] : null; renderPanel(); } const b = $('pbody').querySelector('[data-eym]'); if (b) b.focus(); }
 });
+/* personajes: famous people born in each municipality (personajes.json, 1.2 MB: fetched once, the first time a municipality or the view is opened) */
+const PS = { on: false, data: null, p: null, err: false, scope: 'nat' };
+function loadPers() {
+  if (PS.data) return Promise.resolve(PS.data);
+  if (!PS.p) PS.p = fetch(new URL('../data/personajes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (PS.data = d)).catch((e) => { PS.p = null; PS.err = true; throw e; });
+  return PS.p;
+}
+const psCls = (n) => (n <= 0 ? 5 : n === 1 ? 0 : n === 2 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4);
+function psPaint() {
+  palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
+  colors = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const m = PS.data.munis[CODES[i]]; colors[i] = psCls(m ? m.length : 0); }
+}
+function psOff() { if (!PS.on) return; PS.on = false; setIndicator(st.key, st.yi, true); }
+function closePers() { psOff(); renderPanel(); resize(); writeHash(); }
+function openPers(fromHash) {
+  const wasH = HS.on; if (wasH) histOff(false);
+  elOff(); scExit(); PS.on = true; V.on = false; T.panel = false; WX.panel = false; hover = null;
+  if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
+  if (PS.data) psPaint();
+  renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  loadPers().then(() => { if (PS.on) { psPaint(); renderLegend(); mapLabel(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (PS.on) renderPanel(); });
+}
+function psTip(i) { const m = PS.data.munis[CODES[i]], n = m ? m.length : 0; return `<b>${esc(ROWS[i][1])}</b><span>${n ? esc(NF0.format(n)) + (n === 1 ? ' personaje nacido aquí' : ' personajes nacidos aquí') : 'sin personajes en el fichero'}</span>`; }
+function psLegendHTML() {
+  const L = ['1', '2', '3 o 4', '5 a 9', '10 o más'];
+  return `<li class="el-lh">Personajes con artículo en Wikipedia nacidos en el municipio:</li>` + L.map((t, k) => `<li><i style="background:${palette[k]}"></i>${esc(t)}</li>`).join('') + `<li><i style="background:var(--nodata)"></i>Ninguno</li>`;
+}
+function psAttr() { return PS.data && (PS.on || (st.sel != null && !SC.on && !HS.on && (PS.data.munis[CODES[st.sel]] || []).length)) ? 'Personajes: Wikidata (CC0).' : ''; }
+function psYears(p, short) { const b = p[2], d = p[3]; if (!isNum(b)) return isNum(d) ? '† ' + d : ''; return isNum(d) ? `${b}-${d}` : (short ? 'n. ' : 'nacido en ') + b; }
+function psName(p) { return p[6] ? `<a href="https://es.wikipedia.org/wiki/${encodeURIComponent(p[6])}" target="_blank" rel="noopener">${esc(p[1])}</a>` : esc(p[1]); }
+function psRow(p, withMuni) {
+  const ix = withMuni && p[7] != null ? IDX[p[7]] : null, where = ix != null ? ` · <button type="button" class="ps-m" data-psm="${esc(CODES[ix])}">${esc(ROWS[ix][1])}</button>` : '';
+  return `<li class="ps-r"><b>${psName(p)}</b> <span class="ps-y">${esc(psYears(p, true))}</span>${p[4] ? `<span class="ps-o">${esc(p[4])}${where}</span>` : where ? `<span class="ps-o">${where.slice(3)}</span>` : ''}</li>`;
+}
+// Compact block in the municipality panel (inside .m-facts): top 3; the file loads when a municipality is opened.
+function persBlock(code) {
+  if (!PS.data) {
+    if (!PS.err) loadPers().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const l = PS.data.munis[code]; if (!l || !l.length) return '';
+  return `<div class="m-pe"><p class="cap m-extra">⭐ Nacidos aquí</p><ul class="ps-l">${l.slice(0, 3).map((p) => psRow(p, false)).join('')}</ul>${l.length > 3 ? `<a class="ps-more" href="municipio.html#m=${esc(code)}">Ver los ${esc(NF0.format(l.length))} en la ficha</a>` : ''}</div>`;
+}
+function psScopeList() {
+  const D2 = PS.data, sc = PS.scope;
+  if (sc.startsWith('p:') && D2.provinces[sc.slice(2)]) return { title: 'Provincia de ' + ((PROV[sc.slice(2)] || {}).name || ''), list: D2.provinces[sc.slice(2)] };
+  if (sc.startsWith('c:') && D2.ccaa[sc.slice(2)]) { const pr = Object.values(PROV).find((x) => x.ccaa === sc.slice(2)); return { title: pr ? pr.ccaa_name : '', list: D2.ccaa[sc.slice(2)] }; }
+  return { title: 'España', list: D2.national.slice(0, 20) };
+}
+function psHTML() {
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">⭐ Personajes</div><h2 class="p-h sw-h">Personajes famosos nacidos en cada municipio</h2>`;
+  if (!PS.data) return h + `<p class="cap">${PS.err ? 'No se pudieron cargar los personajes. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  const pv = Object.entries(PROV).sort((a, b) => a[1].name.localeCompare(b[1].name, 'es')), cc = [], seen = {};
+  for (const [, x] of pv) if (!seen[x.ccaa]) { seen[x.ccaa] = 1; cc.push([x.ccaa, x.ccaa_name]); }
+  cc.sort((a, b) => a[1].localeCompare(b[1], 'es'));
+  const opt = (v, t) => `<option value="${esc(v)}"${PS.scope === v ? ' selected' : ''}>${esc(t)}</option>`;
+  const { title, list } = psScopeList();
+  h += `<p class="p-sub">${esc(PS.data.meta.note)}. El color cuenta cuántos hay por municipio (hasta 10 por municipio en el fichero). Pulsa un municipio del mapa para ver los suyos.</p>`;
+  h += `<label class="ps-sel"><span>Ver los más famosos de</span><select id="ps-scope">${opt('nat', 'España (los 20 primeros)')}<optgroup label="Comunidades">${cc.map(([c, n]) => opt('c:' + c, n)).join('')}</optgroup><optgroup label="Provincias">${pv.map(([c, x]) => opt('p:' + c, x.name)).join('')}</optgroup></select></label>`;
+  h += `<h3 class="m-lab">${esc(title)}</h3><ol class="ps-l ps-top">${list.map((p) => psRow(p, true)).join('')}</ol><p class="cap el-note">Fama = enlaces a sitios de Wikimedia. Fuente: Wikidata (CC0).</p>`;
+  return h;
+}
+$('pbody').addEventListener('click', (e) => { const b = e.target.closest('[data-psm]'); if (b && IDX[b.dataset.psm] != null) select(b.dataset.psm); });
+$('pbody').addEventListener('change', (e) => { if (e.target.id === 'ps-scope' && PS.on) { PS.scope = e.target.value; renderPanel(); const s = $('ps-scope'); if (s) s.focus(); } });
 /* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
 const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
 const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety'], ['p', 'Pago a proveedores', 'pmp']];
@@ -1567,7 +1639,7 @@ function loadTransp(tab) {
 function openTransp() {
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
   const muni = st.sel != null ? CODES[st.sel] : null;
-  elOff(); scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
+  elOff(); psOff(); scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   loadTransp(TR.tab);
@@ -1692,7 +1764,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
+  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec(); else if (PS.on) closePers(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -2032,7 +2104,7 @@ function histBox(on) {
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
 async function histOn(year) {
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
-  const was = HS.on; stopPlay(); T.panel = false; elOff(); scExit(); HS.on = true; histUi(true); hover = null;
+  const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); }
   HS.bw = -1; histBarFit(); if (!HS.fr || HS.bw < 0) histBarBuild();
   histSetCut(histNear(year == null ? HS.start : year), true); histStop(); const bh0 = HS.barH; histBarFit(); if (HS.barH !== bh0) resize(); histWarm();

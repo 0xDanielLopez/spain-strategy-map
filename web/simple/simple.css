@@ -199,3 +199,8 @@ a{color:var(--accent)}
   .row{grid-template-columns:minmax(0,38%) minmax(0,1fr) auto;gap:8px;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.pers{list-style:none;margin:6px 0;padding:0}
+.pers li{padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.pers-o{display:block;font-size:.92em}
+.pers a{color:var(--accent,#0f766e)}

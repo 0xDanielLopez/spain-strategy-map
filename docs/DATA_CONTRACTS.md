@@ -1123,6 +1123,50 @@ centre ids are dropped when the xlsx is read.
   more, no string that looks like a phone or an e-mail, `privacy_violations` clean.
 
 
+### personajes.json (famous people born in each municipality)
+
+Source `wikidata_personajes` (`pipeline/sources/wikidata_personajes.py`, SPARQL service and API of Wikidata, CC0 1.0, one query per
+province and kind, split by the next digit of the INE code when a query times out); builder `pipeline/build/personajes.py` (needs
+`simple.json`). People (instance of human). **Fame = number of WIKIPEDIA articles** of the person: the `*wiki` sitelinks that the
+Wikidata API returns (`wbgetentities`, 50 items per call) minus Commons, Wikispecies, Wikidata, Meta and the like; Wikisource, Wikiquote
+and the rest do not count. The SPARQL `wikibase:sitelinks` (all Wikimedia sites, always >= the Wikipedia count) is only a pre-filter
+of the candidates (2 for the deceased, 30 for the living). Rule: deceased people (they have a date of death, P570) with **2 or more
+Wikipedias** (5 gave 1,786 municipalities with a person and 3 gave 2,665: 2 is the highest threshold that keeps the check of 3,000
+municipalities; at 1 the pre-filter would cut the people with a single link); living people only with
+**30 or more Wikipedias**, and never under 18 (a living person with no known year of birth is dropped). A person with no year of
+death who is not certainly dead by age (born less than 110 years ago, or with no birth year) shows like a living one, so it needs the
+living rules too. Place of birth (P19) is an item with an INE code (P772) of 5 digits, or of 11 digits (an "entidad de población": first
+5 digits = municipality; other lengths, e.g. a province code, are dropped), or, one or two levels up (P131), an item without any code
+(parish, neighbourhood, district, building) located in one that has it (three query kinds: `d` direct, `v` one level, `w` two levels).
+A person with several places of birth in different municipalities is listed in EACH of them (once per province, community and in the
+Spanish list). The main occupation is the first P106 statement (order of the item, read from the API) that has a Spanish label. A year of birth or
+death is read from P569 / P570 only when the date has year precision or better (day, month, year); century and decade dates give
+`null` (and `dead` stays true); a pair with death before birth or a life over 110 years shows neither year. No photos, no exact
+dates, no birthplace text.
+
+Format (`web/data/personajes.json`, about 1.1 MB, built by `python -m pipeline build personajes`):
+
+- `meta`: `source` ("Wikidata"), `license` ("CC0 1.0"), `url`, `query_date`, `thresholds` {`deceased_min_wikipedias`, `living_min_wikipedias`,
+  `living_min_age`}, `counts` {`people` (one per person), `municipalities`, `living`, `via_p131` (primary place through P131, one or two
+  levels), `via_p131_two_levels`, `via_entity_code`, `several_places`, `listed_in_municipalities`, `unknown_code` (born in a code
+  `simple.json` does not know, dropped), `dropped_by_rules`, `provinces`, `ccaa`}, `note` ("Personas con artículo en Wikipedia nacidas en
+  el municipio según Wikidata; los vivos solo si tienen artículo en 30 Wikipedias o más"), `fame`, `fields`, `aggregate_fields`,
+  `eswiki_base`, `via_p131` (how those people were assigned).
+- `munis`: `{INE code: [[qid, name, birth_year | null, death_year | null, occupation | null, sitelinks, eswiki_title | null], ...]}`, up to
+  10 per municipality, by `sitelinks` (ties by QID). **`sitelinks` is the number of Wikipedias** (the name is kept for the front end). `name` = Spanish
+  label, else the first label of es, en, mul, ca, gl, eu, fr. `occupation` = one occupation (P106): the first statement of the item that
+  has a Spanish label (`null` if none). `eswiki_title` is the title of the Spanish Wikipedia article with underscores, not
+  percent-encoded: URL = `meta.eswiki_base` + title; `null` = no Spanish article. A row with `death_year` null and a `birth_year`
+  more than 110 years ago is a deceased person with an unknown (or imprecise) year of death; with a recent `birth_year`, a living one.
+  A municipality with nobody is absent.
+- `provinces` `{2 digits: top 15}`, `ccaa` `{code of simple.json: top 15}`, `national` (top 50): the same 7 fields plus the INE code of the
+  municipality (8th, 5-digit string), one row per person (of several places, the best way of assignment, then the lowest code, inside
+  that province or community; for Spain, over all of them).
+- `check`: `meta.thresholds` equal to the owner's (the checker compares with the constants of the source, never with the file), 3,000 or
+  more municipalities with a person, file under 2 MB, rows of exactly the allowed fields, no living-looking person under 30 Wikipedias,
+  none under 18 or with no birth year, no deceased under 2, no death year before the birth year, lists sorted, sizes within 10 / 15 / 15 / 50,
+  every code in `simple.json`, `privacy_violations` clean.
+
 Every transparency file is built by `pipeline/build/transparency.py` and has `vintage`, `updated`, `note` and
 `attribution` [{data, source, license}]. Only codes, public-body names and numbers (`check.privacy_violations` runs on
 each file before it is written).

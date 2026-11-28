@@ -593,6 +593,7 @@ function showCard(root, code) {
       <button type="button" class="more" id="more" aria-expanded="false" aria-controls="extra"><span id="more-l">Ver ${EXTRA} indicadores más</span> <span id="more-a" aria-hidden="true">▾</span></button>
       <div class="measures extra" id="extra" hidden>${IND.filter((i) => !MEASURES.includes(i.key)).map((i) => measureHTML(i, row)).join('')}</div>
     </section>
+    <section id="pers" aria-labelledby="ph" hidden></section>
     <div class="lower">
       <section class="panel" aria-labelledby="wh">
         <h2 class="h2" id="wh">📍 Dónde está</h2>
@@ -617,6 +618,13 @@ function showCard(root, code) {
     const open = $('extra').hidden; $('extra').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open)); $('more-l').textContent = open ? `Ocultar los ${EXTRA} indicadores` : `Ver ${EXTRA} indicadores más`; $('more-a').textContent = open ? '▴' : '▾';
   });
+  let dead = false;
+  loadPers().then((P) => {
+    const l = P.munis[code], sec = $('pers'); if (dead || !sec || !l || !l.length) return;
+    const yrs = (q) => (!isNum(q[2]) ? '' : isNum(q[3]) ? `${q[2]}-${q[3]}` : `nacido en ${q[2]}`);
+    sec.innerHTML = `<h2 class="h2" id="ph">⭐ Nacidos aquí</h2><ul class="pers">${l.slice(0, 10).map((q) => `<li><b>${q[6] ? `<a href="https://es.wikipedia.org/wiki/${encodeURIComponent(q[6])}" target="_blank" rel="noopener">${esc(q[1])}</a>` : esc(q[1])}</b> <span class="muted">${esc(yrs(q))}</span>${q[4] ? `<span class="muted pers-o">${esc(q[4])}</span>` : ''}</li>`).join('')}</ul><p class="src">${esc(P.meta.note)}. Fuente: Wikidata (CC0).</p>`;
+    sec.hidden = false;
+  }).catch(() => {});
   const map = createMap($('loc'), {
     twoStep: false,
     label: `Mapa de España con la ubicación de ${name}. Toca para elegir otro municipio.`,
@@ -635,8 +643,11 @@ function showCard(root, code) {
     };
     try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)); } catch (_) { done(false); }
   });
-  return { destroy() { map.destroy(); } };
+  return { destroy() { dead = true; map.destroy(); } };
 }
+
+let PERS = null;
+function loadPers() { return PERS || (PERS = fetch(new URL('../data/personajes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
 
 /* ---------- boot ---------- */
 async function boot() {
