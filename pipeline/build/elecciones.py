@@ -16,10 +16,11 @@ import json
 import re
 from pathlib import Path
 
+from ..core.paths import WEB_DATA
 from ..core.store import load_interim, write_web
 from ..sources.interior_municipales import plain
 
-REQUIRES = ["interior_municipales"]
+REQUIRES = ["interior_municipales", "simple.json"]
 PRODUCES = ["elecciones.json"]
 
 MAX_BYTES = 6_000_000
@@ -128,14 +129,38 @@ def classify(name: str, acronym: str, province: str | None = None) -> str:
     return "otros"
 
 
-def short(acronym: str) -> str:
-    acronym = " ".join((acronym or "").split())
+def strip_person(label: str, town: str = "") -> str:
+    """The label without a person's name inside it: from a common given name (GIVEN_NAMES) followed by another word, unless
+    that given name is part of the town's name or of a place ("SAN JUAN", "DON BENITO", "PER MANUEL" where Manuel is the
+    town). "MAS VILLARRASA - EQUIPO <given name> <surname>" -> "MAS VILLARRASA". A label that would be left empty becomes
+    "Candidatura local"."""
+    words = label.split()
+    town_words = set(norm(town).split())
+    for i, w in enumerate(words[:-1]):
+        n = norm(w).strip(":,.-()")
+        nxt = norm(words[i + 1]).strip(":,.-()")
+        if n.upper() not in GIVEN_NAMES or n in town_words or not nxt.isalpha() or len(nxt) < 3:
+            continue
+        if i and norm(words[i - 1]).strip(":,.-()") in PLACE_PREFIX:
+            continue
+        while i and norm(words[i - 1]).strip(":,.-()") in GIVEN_NAMES:  # "MARI CARMEN": the whole given name goes
+            i -= 1
+        cut = re.sub(r"[\s:,.\-–(]*(EQUIPO|EQUIP|CON|AMB|TALDEA|GRUPO)?[\s:,.\-–(]*$", "", " ".join(words[:i]), flags=re.I).strip()
+        return cut or "Candidatura local"
+    return label
+
+
+PLACE_PREFIX = {"SAN", "SANT", "SANTA", "SANTO", "SAO", "DON", "DONA", "VIRGEN", "VERGE", "MARE", "NUESTRA", "SENORA"}
+
+
+def short(acronym: str, town: str = "") -> str:
+    acronym = strip_person(" ".join((acronym or "").split()), town)
     return acronym if len(acronym) <= ACRONYM_MAX else acronym[: ACRONYM_MAX - 1].rstrip() + "…"
 
 
-def election_entry(e: dict, top: int, province: str | None = None) -> dict:
+def election_entry(e: dict, top: int, province: str | None = None, town: str = "") -> dict:
     """The output of one municipality in one election from its interim entry."""
-    lists = [(classify(n, a, province), short(a), v, s) for n, a, v, s in e["lists"]]
+    lists = [(classify(n, a, province), short(a, town), v, s) for n, a, v, s in e["lists"]]
     lists.sort(key=lambda x: (-x[2], -x[3], x[1]))
     electores, votantes = e.get("electores"), e.get("votantes")
     # votantes above electores happens in a few tiny towns of the file (census quirk): no turnout then, never above 100 %
@@ -167,10 +192,12 @@ def build() -> None:
     file_date = max(lms.values()) if lms else None
     when = f"{file_date[8:10]}-{file_date[5:7]}-{file_date[:4]}" if file_date else "fecha desconocida"
     no_data = interior.get("no_data") or {}
+    simple = json.loads((WEB_DATA / "simple.json").read_text(encoding="utf-8"))
+    town_name = {r[0]: r[1] for r in simple["munis"]["rows"]}
     munis: dict[str, dict] = {}
     for eid, towns in interior["munis"].items():
         for code, e in towns.items():
-            munis.setdefault(code, {})[eid] = election_entry(e, TOP[eid], code[:2])
+            munis.setdefault(code, {})[eid] = election_entry(e, TOP[eid], code[:2], town_name.get(code, ""))
     munis = dict(sorted(munis.items()))
     doc = {
         "meta": {
@@ -224,6 +251,7 @@ GUILLERMO CESAR JOSEP JORDI XAVIER JOAN PERE LLUIS ALBERT MARC ORIOL IKER IKER A
 MARIA CARMEN ANA ISABEL LAURA CRISTINA MARTA PILAR DOLORES TERESA ROSA LUCIA ELENA PAULA SARA PATRICIA RAQUEL BEATRIZ SILVIA
 MONICA SUSANA ALICIA ANGELES CONCEPCION MERCEDES JULIA NURIA MONTSERRAT MONTSE ROSARIO INMACULADA ENCARNACION EVA IRENE
 NATALIA LORENA SONIA YOLANDA AMPARO ESTHER INES VICTORIA BEGONA ARANTXA AINHOA AMAIA MAITE MARTINA NEREA ITZIAR
+MARI MAYTE MAMEN CHARO LOLA PACA CONCHA MARIJO PACO PEPE MANOLO JOSEMI JUANMA CHEMA NACHO SANTI TONI QUIQUE
 """.split())
 
 

@@ -409,3 +409,18 @@ class PersonShapedTest(unittest.TestCase):
         self.assertFalse(im.person_shaped("JUAN FICTICIO PRUEBA", "JFP", None))  # no corpus, nothing judged
         lists = [["G TRES CANTOS", "G3C", 3643, 3]]
         self.assertEqual(im.sanitize_lists(lists, None, self.CORPUS), lists)
+
+
+class StripPersonTest(unittest.TestCase):
+    """A list label never carries a person's name (invented names only)."""
+
+    def test_given_name_and_surname_are_cut(self):
+        from pipeline.build import elecciones as el
+        self.assertEqual(el.strip_person("UNIDOS POR VILLAFICTICIA - EQUIPO MARI CARMEN INVENTADA", "Villaficticia"), "UNIDOS POR VILLAFICTICIA")
+        self.assertEqual(el.strip_person("CON JUAN FICTICIO", "Otro"), "Candidatura local")
+
+    def test_places_keep_their_saint_or_town_name(self):
+        from pipeline.build import elecciones as el
+        self.assertEqual(el.strip_person("POR SAN JUAN - PSJA", "San Juan de Aznalfarache"), "POR SAN JUAN - PSJA")
+        self.assertEqual(el.strip_person("COMPROMIS PER MANUEL: ACORD", "Manuel"), "COMPROMIS PER MANUEL: ACORD")
+        self.assertEqual(el.strip_person("UNIDAS POR DON BENITO - PODEMOS", "Don Benito"), "UNIDAS POR DON BENITO - PODEMOS")
