@@ -147,12 +147,26 @@ class MergedMunicipalities(unittest.TestCase):
 
 class YearsToFetch(unittest.TestCase):
     def test_online_picks_this_year_when_served(self):
-        with mock.patch.object(sp.fetch, "url_exists", return_value=True):
+        with mock.patch.object(sp, "year_served", return_value=True):
             self.assertEqual(sp.years_to_fetch(False, [], date(2026, 11, 28)), [2025, 2026])
 
     def test_online_falls_back_to_last_year(self):
-        with mock.patch.object(sp.fetch, "url_exists", return_value=False):
+        with mock.patch.object(sp, "year_served", return_value=False):
             self.assertEqual(sp.years_to_fetch(False, [], date(2027, 1, 3)), [2025, 2026])
+
+    def test_html_answer_is_missing(self):
+        class R:
+            status = 206
+            headers = {"Content-Type": "text/html;charset=UTF-8"}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        with mock.patch.object(sp.fetch, "url_exists", return_value=True), \
+                mock.patch.object(sp.urllib.request, "urlopen", return_value=R()):
+            self.assertFalse(sp.year_served("https://x/y.csv"))
+        R.headers = {"Content-Type": "text/csv"}
+        with mock.patch.object(sp.fetch, "url_exists", return_value=True), \
+                mock.patch.object(sp.urllib.request, "urlopen", return_value=R()):
+            self.assertTrue(sp.year_served("https://x/y.csv"))
 
     def test_offline_uses_the_cache(self):
         self.assertEqual(sp.years_to_fetch(True, [2024, 2026, 2025]), [2025, 2026])

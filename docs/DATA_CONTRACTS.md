@@ -995,8 +995,9 @@ Sources `sepe_paro` (`pipeline/sources/sepe_paro.py`) and `ine_age` (`pipeline/s
   codes.
 - `ine_age`: INE table 68535 (Censo anual de población, municipality x sex x five-year age group x nationality, about 1 GB),
   streamed; only sex Total and nationality Total are kept. Interim `ine_age`: `{"period": "2026", "municipalities": {ine:
-  {"pop", "pop_15_64"}}}` for the latest period. The age groups are five-year groups, so **16-64 cannot be built: the
-  denominator is residents aged 15 to 64** (ten groups, 15-19 to 60-64; `null` if any group is missing). Population is on
+  {"pop", "pop_15_64"}}}` for the latest period. The current table has five-year groups (INE publishes single-year ages by municipality only up to 2022, table
+  33859), so **16-64 cannot be built for the current year: the denominator is residents aged 15 to 64** (a third option
+  beside the spec's 16-64 or total population; understates rates by about 1.7 % relative) (ten groups, 15-19 to 60-64; `null` if any group is missing). Population is on
   1 January of the period, unemployment is of the SEPE month: two dates, as in the tourist lenses.
 - Lens `unemployment` ("Paro registrado", group `prosperity`, icon `l-income`, `pct`, `higher_is: bad`, source `sepe_paro`): hex value =
   sum(f x unemployed) / sum(f x residents 15-64) over the municipalities of the hex with both numbers, null below

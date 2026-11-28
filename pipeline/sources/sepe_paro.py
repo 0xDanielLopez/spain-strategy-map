@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import csv
 import re
+import urllib.error
+import urllib.request
 from datetime import date
 
 from ..core import fetch
@@ -142,6 +144,18 @@ def build_payload(totals: dict, details: dict, labels: dict) -> dict:
     }
 
 
+def year_served(url: str, timeout: int = 30) -> bool:
+    """True if the SEPE serves a data file at `url`. The SEPE answers a missing year with HEAD 404 but a ranged GET 206
+    with a text/html JS redirect page, so `fetch.url_exists` says yes for every year: a text/html answer is "missing"."""
+    if not fetch.url_exists(url, timeout):
+        return False
+    try:
+        with urllib.request.urlopen(fetch._request(url, "GET", {"Range": "bytes=0-0"}), timeout=timeout) as r:
+            return r.status in (200, 206) and "html" not in (r.headers.get("Content-Type") or "").lower()
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
+        return False
+
+
 def years_to_fetch(offline: bool, cached: list[int], today: date | None = None) -> list[int]:
     """[previous year, latest year]. Online: this calendar year if the SEPE already serves it, else last year. Offline:
     the two newest cached years."""
@@ -151,7 +165,7 @@ def years_to_fetch(offline: bool, cached: list[int], today: date | None = None) 
             raise FileNotFoundError("no SEPE paro file cached")
         return ys if len(ys) == 2 else [ys[0] - 1, ys[0]]
     y = (today or date.today()).year
-    if not fetch.url_exists(URL.format(year=y)):
+    if not year_served(URL.format(year=y)):
         y -= 1
     return [y - 1, y]
 

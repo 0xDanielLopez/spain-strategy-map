@@ -215,7 +215,7 @@ NEW_LENSES = {
         "note": "Paro registrado en las oficinas de empleo, no la tasa de paro de la EPA: solo cuenta a quien está apuntado como demandante. "
         "Sin dato donde el SEPE oculta la cifra (1 a 4 personas): ahí no hay un 0.",
         "description": "Personas en paro registrado en {month} (SEPE) sobre los residentes de 15 a 64 años a 1 de enero de {pop_year} (Censo anual de población, tabla 68535, INE). "
-        "El INE no da el grupo de 16 a 64 años, así que el denominador empieza a los 15. Origen de los datos: Servicio Público de Empleo Estatal.",
+        "El INE no publica edades año a año por municipio desde 2022, así que el denominador empieza a los 15. Origen de los datos: Servicio Público de Empleo Estatal.",
     }),
 }
 INE_SOURCES = {"ine", "ine_housing", "ine_migration", "sepe_paro"}  # municipal INE data spread over the hexes by area
