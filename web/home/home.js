@@ -119,9 +119,11 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false } };
-const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains'];
-const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''] };
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, weather: false, energy: false } };
+const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'weather', 'energy'];
+const PT_KEYS = ['airports', 'ports', 'heritage', 'energy']; // layers drawn as point markers
+const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas']; // one group family per point kind; energy is split per plant type so a group never mixes types
+const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const phone = () => matchMedia('(max-width:760px)').matches;
@@ -208,7 +210,7 @@ function updateLabels() {
 function bucketOf(v, b) { if (!isNum(v)) return 5; let k = 0; for (let i = 0; i < 4; i++) if (v >= b[i]) k++; return k; }
 function overlapsUi(x0, y0, x1, y1) {
   const m = map.getBoundingClientRect();
-  for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('layers'), $('hbtn')]) {
+  for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('wnote'), $('layers'), $('hbtn')]) {
     if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     if (x1 > r.left - m.left && x0 < r.right - m.left && y1 > r.top - m.top && y0 < r.bottom - m.top) return true;
   }
@@ -231,16 +233,18 @@ function placeLabels() {
           : [[0, 20], [R, 0], [-R, 0], [0, -46], [0, 46], [R, -26], [-R, -26], [R, 26], [-R, 26]].map(([dx, dy]) => [cx + dx, cy + dy]).find((s) => free(s) && !hitsMark(s[0], s[1], hw))
             || (st.sel === L.i ? top : null);
       }
-      if (at) { placed.push({ x: at[0], y: at[1], hw }); shown++; }
+      if (at) { placed.push({ x: at[0], y: at[1], hw, L }); shown++; }
     }
+    L.at = at;
     L.el.style.display = at ? '' : 'none';
     if (at) L.el.style.transform = `translate(${Math.round(at[0] - L.w / 2)}px,${Math.round(at[1] - 12)}px)`;
   });
+  placeChips(placed);
 }
 /* layers: point markers, grouped per kind when they would overlap on screen (a count badge and one tip for the group) */
 let MK_R = 13, MK_GROUP = 24;
 function buildMarks() {
-  for (const kind of ['airports', 'ports', 'heritage']) {
+  for (const kind of PT_KEYS) {
     if (!hasPoints(kind)) continue;
     for (const p of D.points[kind]) {
       if (!isNum(p.x) || !isNum(p.y)) continue;
@@ -254,23 +258,66 @@ function buildMarks() {
     }
   }
 }
+/* energy layer: power plants from resources.json (WRI GPPD, 2021 inventory), fetched when the layer is first turned on */
+const EN = { p: null, data: null, built: false, err: false };
+function energyLoad() {
+  if (!EN.p) EN.p = fetch(new URL('../data/resources.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { EN.data = d; buildEnergyMarks(); }).catch((e) => { EN.p = null; throw e; });
+  return EN.p;
+}
+/* GPPD names can be company or person names (Michelin, Ence, Jose M Oriol...). The page shows a place when the name has one, else the plain type; "$$" and company suffixes are GPPD noise. */
+const EN_NAME = { 'Cristobal Colon': '', 'Sniace': '', 'Repsol Puertollano': 'Puertollano', 'Papelera Guipuzcoana': '', 'Ence Energia Huelva S.l.u. $$': 'Huelva', 'Neumaticos Michelin-vitoria': 'Vitoria', 'Michelin Valladolid $$': 'Valladolid', 'Tortosa Energia': 'Tortosa', 'Michelin Aranda': 'Aranda de Duero', 'Ence - Pontevedra $$': 'Pontevedra', 'Finsa-santiago': 'Santiago', 'Torraspapel-montananesa': '', 'Guascor': '', 'Salinas Bras del Port S.a.': 'Bras del Port', 'Tioxide Europe S.l.': '', 'Jose M Oriol Grupo 4': '', 'Gabriel y Galan': '', 'Ecocarburantes': '', 'Azuliber': '', 'Cotasa': '', 'Colortex': '', 'Gensabon': '', 'Fertimolina': '', 'Nufri': '', 'Truchas del Cinca': '' };
+function energyName(p, t) {
+  const n = String(p.name || '').trim();
+  if (Object.prototype.hasOwnProperty.call(EN_NAME, n)) return EN_NAME[n] || t.name;
+  return n.replace(/\s*\$\$\s*$/, '').replace(/\s+S\.[la]\.(u\.)?$/i, '') || t.name;
+}
+function buildEnergyMarks() {
+  if (EN.built || !EN.data || !hasTrains()) return; EN.built = true;
+  const f = D.shapes.from_world, types = {}; for (const t of EN.data.types || []) types[t.id] = t;
+  const items = (EN.data.items || []).filter((i) => isNum(i.x) && isNum(i.y) && types[i.type]).sort((a, b) => (b.value || 0) - (a.value || 0));
+  for (const p of items) {
+    const t = types[p.type], mw = isNum(p.value) ? p.value : 0, sz = mw >= 500 ? 3 : mw >= 100 ? 2 : 1;
+    const el = document.createElement('div'); el.className = 'mk pt pt-energy en' + sz; el.textContent = t.emoji; el.style.display = 'none'; el.style.borderColor = t.color;
+    const nm = energyName(p, t);
+    el.tabIndex = -1; el.setAttribute('role', 'img'); el.setAttribute('aria-label', nm);
+    const mwTxt = mw ? NF0.format(Math.round(mw)) + ' MW' : '';
+    const m = { kind: 'energy', gk: 'energy:' + p.type, x: f.s * p.x + f.dx, y: f.s * p.y + f.dy, el, name: nm, mw, html: `<b>${esc(nm)}</b><span>${[esc(t.name), mwTxt, p.detail ? esc(p.detail) : ''].filter(Boolean).join(' · ')}</span>`, tip: '' };
+    const show = () => { const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect(); showTip(m.tip || m.html, r.left - mr.left + 14, r.top - mr.top + 14); };
+    el.addEventListener('mouseenter', show); el.addEventListener('click', (e) => { e.stopPropagation(); show(); });
+    el.addEventListener('mouseleave', () => { tip.hidden = true; });
+    ov.appendChild(el); MARKS.push(m);
+  }
+}
+function setEnergy(on) {
+  st.layers.energy = on; EN.err = false;
+  if (on && !EN.built) energyLoad().then(() => { placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { EN.err = true; renderAttr(); });
+}
+function energyAttr() {
+  if (!st.layers.energy) return '';
+  if (EN.err) return 'Centrales: los datos no llegan ahora.';
+  const a = EN.data && EN.data.attribution && EN.data.attribution[0];
+  return a ? `Centrales eléctricas: ${a.source} (${a.license}), inventario de 2021.` : 'Centrales eléctricas: World Resources Institute, Global Power Plant Database v1.3 (CC BY 4.0), inventario de 2021.';
+}
 function showTip(html, x, y) {
   tip.innerHTML = html; tip.hidden = false;
   tip.style.left = Math.max(4, Math.min(x, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = Math.max(4, Math.min(y, H - tip.offsetHeight - 4)) + 'px';
 }
 let MK_SHOWN = [];
+const EN_PLURAL = { nuclear: 'centrales nucleares', hydro: 'centrales hidroeléctricas', gas: 'centrales de gas' };
 function groupTip(kind, ms) {
-  const names = ms.map((m) => m.name), more = names.length > 6 ? names.length - 5 : 0;
-  const list = (more ? names.slice(0, 5) : names).map((n) => `<span>${esc(n)}</span>`).join('');
-  return `<b>${ms.length} ${esc(LAYER_DEF[kind][1].toLowerCase())}</b>${list}${more ? `<span>y ${more} más</span>` : ''}`;
+  const en = kind.startsWith('energy:'), more = ms.length > 6 ? ms.length - 5 : 0;
+  const row = (m) => en ? `<span>${esc(m.name)}${m.mw ? ' · ' + NF0.format(Math.round(m.mw)) + ' MW' : ''}</span>` : `<span>${esc(m.name)}</span>`;
+  const list = (more ? ms.slice(0, 5) : ms).map(row).join('');
+  const head = en ? `${ms.length} ${EN_PLURAL[kind.slice(7)] || 'centrales'}` : `${ms.length} ${LAYER_DEF[kind][1].toLowerCase()}`;
+  return `<b>${esc(head)}</b>${list}${more ? `<span>y ${more} más</span>` : ''}`;
 }
 function placeMarks() {
   const shown = [], small = view.k < 1.8 || phone();
   ov.classList.toggle('mk-small', small); MK_R = small ? 9 : 13; MK_GROUP = small ? 20 : 24;
-  for (const kind of ['airports', 'ports', 'heritage']) {
-    const groups = [];
+  for (const gk of GROUP_KEYS) {
+    const kind = gk.split(':')[0], groups = [];
     for (const m of MARKS) {
-      if (m.kind !== kind) continue;
+      if ((m.gk || m.kind) !== gk) continue;
       m.el.style.display = 'none';
       if (!st.layers[kind]) continue;
       const [x, y] = toScreen(m.x, m.y);
@@ -284,7 +331,7 @@ function placeMarks() {
       for (let i = 0; i < 3 && shown.some((s) => Math.abs(s.x - x) < 2 * MK_R && Math.abs(s.y - y) < 2 * MK_R); i++) x += 2 * MK_R + 2;
       if (x < MK_R || y < MK_R || x > W - MK_R - 4 || y > H - MK_R || overlapsUi(x - MK_R, y - MK_R, x + MK_R, y + MK_R)) continue;
       lead.el.style.display = ''; lead.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-      if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; lead.tip = groupTip(kind, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
+      if (g.ms.length > 1) { lead.el.dataset.n = g.ms.length; lead.tip = groupTip(gk, g.ms); lead.el.setAttribute('aria-label', g.ms.map((m) => m.name).join(', ')); }
       else { delete lead.el.dataset.n; lead.tip = ''; lead.el.setAttribute('aria-label', lead.name); }
       shown.push({ x, y });
     }
@@ -324,7 +371,7 @@ function trainChip() {
 }
 function openTrainsPanel() {
   if (!chipOpens()) return;
-  scLeave(); T.panel = true; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  scLeave(); T.panel = true; WX.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
   resize(); writeHash();
   $('pbody').scrollTop = 0;
@@ -432,6 +479,175 @@ function trainTip(t) {
   const d = t.delay, delay = !isNum(d) ? 'retraso sin dato' : d < 60 ? 'a su hora' : `${NF0.format(Math.round(d / 60))} min de retraso`;
   return `<b>${esc(name ? kind + ' ' + name : kind)}</b><span>${esc(delay)}</span>`;
 }
+/* weather layer (AEMET, through the live relay /weather): a forecast chip next to each city label, a chip in the note bar with the
+   warnings, and the warnings panel. Only data of the relay; nothing is altered. */
+const WX_EVERY = 30 * 60 * 1000, AEMET_LEGAL = 'https://www.aemet.es/es/nota_legal', AEMET_AVISOS = 'https://www.aemet.es/es/eltiempo/prediccion/avisos';
+const WX = { data: null, err: false, loading: false, timer: 0, busy: false, panel: false, chips: [], tomorrow: false };
+const WX_LEVELS = [['rojo', 'Rojo'], ['naranja', 'Naranja'], ['amarillo', 'Amarillo']];
+const madridDay = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+const madridHour = () => +new Date().toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' });
+// AEMET sky code ("11", "12n", ...) -> emoji; null when unknown
+function wxIcon(code) {
+  if (code == null) return null;
+  const n = Number(String(code).replace(/n$/i, '')); if (!Number.isInteger(n)) return null;
+  if (n === 11) return '☀️'; if (n === 12) return '🌤️'; if (n === 13) return '⛅'; if (n >= 14 && n <= 17) return '☁️';
+  if ((n >= 23 && n <= 26) || (n >= 43 && n <= 46)) return '🌧️'; if (n >= 51 && n <= 64) return '⛈️';
+  if ((n >= 33 && n <= 36) || (n >= 71 && n <= 74)) return '🌨️'; if (n >= 81 && n <= 83) return '🌫️';
+  return null;
+}
+// Day shown on the chip: today, or tomorrow from 20:00 (Madrid time) when the feed has it. A payload older than today shows its first day.
+function wxPick(days) {
+  const list = Array.isArray(days) ? days.filter((d) => d && typeof d === 'object') : [], today = madridDay();
+  let i = list.findIndex((d) => d.date === today); const late = i < 0 && list.length > 0; if (i < 0) i = list.length ? 0 : -1;
+  if (i < 0) return { day: null, next: null, tomorrow: false, late: false };
+  const next = list[i + 1] || null;
+  if (!late && madridHour() >= 20 && next) return { day: next, next: null, tomorrow: true, late: false };
+  return { day: list[i], next, tomorrow: false, late };
+}
+const wxDeg = (n) => `${NF0.format(n)}°`;
+function wxText(d) {
+  if (!d || (!isNum(d.tmax) && !isNum(d.tmin))) return '';
+  return `${isNum(d.tmax) ? wxDeg(d.tmax) : '–'} / ${isNum(d.tmin) ? wxDeg(d.tmin) : '–'}`;
+}
+function wxLine(d) {
+  if (!d) return '';
+  const p = [], t = [];
+  if (d.sky_text) p.push(d.sky_text);
+  if (isNum(d.tmax)) t.push(`máx. ${NF0.format(d.tmax)} °C`); if (isNum(d.tmin)) t.push(`mín. ${NF0.format(d.tmin)} °C`);
+  if (t.length) p.push(t.join(', '));
+  if (isNum(d.rain_prob)) p.push(`lluvia ${NF0.format(d.rain_prob)} %`);
+  if (isNum(d.wind_kmh)) p.push(`viento ${d.wind_dir ? d.wind_dir + ' ' : ''}${NF0.format(d.wind_kmh)} km/h`);
+  return p.join(' · ');
+}
+function wxElaborado(iso) {
+  // AEMET sends a wall-clock time with no offset ("2026-11-28T13:45:10"): print it as is, so it does not depend on the viewer's timezone.
+  const str = String(iso || ''), m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.exec(str);
+  if (m && !m[6]) {
+    const mo = +m[2]; if (mo < 1 || mo > 12 || +m[3] < 1 || +m[3] > 31) return '';
+    const name = new Date(Date.UTC(2000, mo - 1, 1)).toLocaleString('es-ES', { timeZone: 'UTC', month: 'long' });
+    return `${+m[3]} de ${name} a las ${m[4]}:${m[5]}`;
+  }
+  const t = Date.parse(str); if (!Number.isFinite(t)) return '';
+  return new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+function wxTip(name, e, pk) {
+  const rows = [], first = wxLine(pk.day);
+  rows.push(`<b>${esc(name)}</b>`);
+  rows.push(`<span>${pk.tomorrow ? 'Mañana: ' : pk.late && pk.day && pk.day.date ? esc(pk.day.date) + ': ' : ''}${esc(first || 'sin predicción de AEMET')}</span>`);
+  const sec = wxLine(pk.next); if (sec) rows.push(`<span>Mañana: ${esc(sec)}</span>`);
+  const el = wxElaborado(e && e.elaborado); if (el) rows.push(`<span>Predicción de AEMET elaborada el ${esc(el)}</span>`);
+  return rows.join('');
+}
+function wxBuildChips() {
+  WX.chips.forEach((c) => c.el.remove()); WX.chips = []; WX.tomorrow = false;
+  const by = new Map(); for (const e of Object.values((WX.data && WX.data.cities) || {})) if (e && e.ine) by.set(String(e.ine), e);
+  for (const L of LABELS) {
+    const code = CODES[L.i], e = by.get(code); if (!e) continue;
+    const pk = wxPick(e.days), icon = wxIcon(pk.day && pk.day.sky), txt = wxText(pk.day); if (!icon && !txt) continue;
+    if (pk.tomorrow) WX.tomorrow = true;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'wchip'; el.tabIndex = -1; el.style.display = 'none';
+    el.innerHTML = `${icon ? `<i>${icon}</i>` : ''}${esc(txt)}`;
+    el.setAttribute('aria-label', `Tiempo en ${e.name || ROWS[L.i][1]}${pk.tomorrow ? ' mañana' : ''}: ${wxLine(pk.day)}`);
+    const tip1 = wxTip(e.name || ROWS[L.i][1], e, pk);
+    const show = () => { const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect(); showTip(tip1, r.left - mr.left + 10, r.top - mr.top + 26); };
+    el.addEventListener('mouseenter', show); el.addEventListener('mouseleave', () => { tip.hidden = true; });
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); select(code); });
+    ov.appendChild(el); el.style.display = ''; WX.chips.push({ el, L, w: el.offsetWidth }); el.style.display = 'none';
+  }
+}
+// Chips go after the pills are placed: right of the pill, else left; hidden when they would touch another pill, chip, marker or control.
+function placeChips(pills) {
+  const used = [];
+  for (const c of WX.chips) c.el.style.display = 'none';
+  if (!st.layers.weather || !WX.chips.length) return;
+  for (const c of WX.chips) {
+    const L = c.L; if (!L.at) continue;
+    const hw = c.w / 2, [px, py] = L.at, y = py;
+    const free = (x) => x - hw > 2 && x + hw < W - 2 && y > 12 && y < H - 12 && !overlapsUi(x - hw, y - 10, x + hw, y + 10)
+      && !pills.some((q) => q.L !== L && Math.abs(q.x - x) < q.hw + hw + 2 && Math.abs(q.y - y) < 23)
+      && !used.some((q) => Math.abs(q.x - x) < q.hw + hw + 3 && Math.abs(q.y - y) < 22)
+      && !MK_SHOWN.some((s) => Math.abs(s.x - x) < hw + MK_R + 2 && Math.abs(s.y - y) < 10 + MK_R + 2);
+    const x = [px + L.w / 2 + 3 + hw, px - L.w / 2 - 3 - hw].find(free); if (x == null) continue;
+    used.push({ x, y, hw }); c.el.style.display = ''; c.el.style.transform = `translate(${Math.round(x - hw)}px,${Math.round(y - 10)}px)`;
+  }
+}
+const wxTotal = () => { const d = WX.data; return d ? (isNum(d.warnings_total) ? d.warnings_total : Array.isArray(d.warnings) ? d.warnings.length : 0) : 0; };
+const wxOpens = () => !!WX.data && wxTotal() > 0 && Array.isArray(WX.data.warnings) && WX.data.warnings.length > 0;
+function wxNote() {
+  const el = $('wnote');
+  if (!st.layers.weather) { el.hidden = true; return; }
+  el.hidden = false; const live = wxOpens();
+  let t;
+  if (!WX.data) t = WX.err ? 'Los datos de AEMET no llegan ahora' : 'Cargando el tiempo…';
+  else {
+    const n = wxTotal(); t = n > 0 ? `${NF0.format(n)} ${n === 1 ? 'aviso' : 'avisos'} de AEMET` : 'Sin avisos de AEMET';
+    if (WX.err || WX.data.stale) t += ' · sin actualizar';
+    if (WX.tomorrow) t += ' · tiempo de mañana';
+  }
+  el.textContent = t; el.classList.toggle('click', live);
+  if (live) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', t + '. Abrir el detalle.'); }
+  else { el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); }
+  if (WX.panel && !live) { WX.panel = false; renderPanel(); }
+}
+function openWxPanel() {
+  if (!wxOpens() || !st.layers.weather) return;
+  scLeave(); WX.panel = true; T.panel = false; V.on = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; updateLabels(); renderPanel();
+  if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+  resize(); writeHash(); $('pbody').scrollTop = 0;
+}
+function closeWxPanel() { WX.panel = false; renderPanel(); resize(); }
+$('wnote').addEventListener('click', openWxPanel);
+$('wnote').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWxPanel(); } });
+function wxWarnText(w) {
+  let t = String(w.title || '').replace(/^Aviso\.\s*(Nivel\s+\w+\.\s*)?/i, '').trim();
+  const area = w.area ? String(w.area) : '';
+  if (area && t.endsWith(area)) t = t.slice(0, t.length - area.length).replace(/[.\s]+$/, '');
+  return t || String(w.title || 'Aviso');
+}
+function wxMerge(list) { // same level + title + area (different CAP files, no date in the payload) -> one row with a count
+  const m = new Map();
+  for (const w of list) { const k = [w.level, wxWarnText(w), w.area || ''].join('\u0001'); const e = m.get(k); if (e) e[1]++; else m.set(k, [w, 1]); }
+  return [...m.values()];
+}
+function wxPanelHTML() {
+  const d = WX.data, ws = (d && Array.isArray(d.warnings) ? d.warnings : []), total = wxTotal();
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">⛅ Tiempo hoy</div><h2 class="p-h">${esc(plural(total, 'aviso activo', 'avisos activos'))} de AEMET</h2>`;
+  h += `<p class="p-sub">Avisos oficiales por zona, del más grave al menos. Se actualizan solos cada 30 minutos.${d && d.updated ? ' Datos de las ' + esc(HHMM(Date.parse(d.updated))) + '.' : ''}</p>`;
+  const groups = WX_LEVELS.map(([k, n]) => [k, n, ws.filter((w) => w.level === k)]); const rest = ws.filter((w) => !WX_LEVELS.some(([k]) => k === w.level));
+  if (rest.length) groups.push(['otro', 'Sin nivel', rest]);
+  for (const [k, n, list] of groups) {
+    if (!list.length) continue;
+    h += `<h3 class="t-h">${esc(n)} (${esc(NF0.format(list.length))})</h3><ul class="als wxl lv-${k}">${wxMerge(list).map(([w, n]) => {
+      const href = w.link && /^https:\/\/www\.aemet\.es\//.test(w.link) ? (/\.xml(\?|$)|\/cap\//i.test(w.link) ? AEMET_AVISOS : w.link) : null;
+      return `<li><p>${esc(wxWarnText(w))}${n > 1 ? ` <b>×${esc(NF0.format(n))}</b>` : ''}</p><span class="cap">${esc(w.area || 'zona sin indicar')}${href ? ` · <a href="${esc(href)}" target="_blank" rel="noopener">Ver en AEMET</a>` : ''}</span></li>`;
+    }).join('')}</ul>`;
+  }
+  if (total > ws.length) h += `<p class="cap">Se detallan ${esc(NF0.format(ws.length))} de ${esc(NF0.format(total))}; el resto está en <a href="${AEMET_AVISOS}" target="_blank" rel="noopener">aemet.es</a>.</p>`;
+  return h + `<p class="cap t-src">Fuente: <a href="${AEMET_LEGAL}" target="_blank" rel="noopener">© AEMET</a>. Los avisos se muestran como los emite AEMET.</p>`;
+}
+async function pollWeather() {
+  WX.timer = 0; if (!st.layers.weather || document.hidden || WX.busy) return;
+  WX.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
+  try {
+    // Test hook: localStorage.weatherFixture = '<JSON of a /weather response>' replaces the fetch.
+    let fx = null; try { fx = localStorage.getItem('weatherFixture'); } catch (_) { /* storage blocked */ }
+    let d;
+    if (fx) d = JSON.parse(fx);
+    else { const r = await fetch(`${liveUrl()}/weather`, { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json(); }
+    if (!d || typeof d !== 'object' || !d.cities || typeof d.cities !== 'object') throw new Error('bad payload');
+    WX.data = d; WX.err = false;
+  } catch (_) { WX.err = true; } // the last data (if any) stays
+  finally { clearTimeout(kill); WX.busy = false; WX.loading = false; }
+  if (!st.layers.weather) return;
+  wxBuildChips(); wxNote(); if (WX.panel) renderPanel(); schedule(true);
+  if (!document.hidden && !WX.timer) WX.timer = setTimeout(pollWeather, WX_EVERY);
+}
+function setWeather(on) {
+  st.layers.weather = on; clearTimeout(WX.timer); WX.timer = 0;
+  if (on) { WX.loading = true; WX.err = false; wxNote(); pollWeather(); }
+  else { WX.data = null; WX.err = false; WX.chips.forEach((c) => c.el.remove()); WX.chips = []; WX.tomorrow = false; wxNote(); if (WX.panel) { WX.panel = false; renderPanel(); } renderAttr(); schedule(true); }
+}
+document.addEventListener('visibilitychange', () => { if (!st.layers.weather) return; clearTimeout(WX.timer); WX.timer = 0; if (!document.hidden) pollWeather(); });
 function redraw() { if (HS.on) { drawHist(); drawTop(); return; } drawBase(); drawTop(); placeMarks(); placeLabels(); }
 function schedule(full) { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (full) redraw(); else { drawTop(); } }); }
 function resize() {
@@ -507,8 +723,8 @@ new ResizeObserver(resize).observe(map);
 function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted = the snapshot
   if (yi == null) { yi = snapIdx(key); stopPlay(); }
   st.key = key; st.yi = hasSeries(key) ? Math.min(yi, snapIdx(key)) : LAST;
-  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel); }).catch(() => {});
-  if (!keepView) { T.panel = false; V.on = false; } // the late data load must not close Sueldos / trains
+  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel); }).catch(() => {});
+  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; } // the late data load must not close Sueldos / trains
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
@@ -637,6 +853,8 @@ function renderPanel() {
   if (T.panel && st.sel == null && st.layers.trains) {
     tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
   }
+  if (WX.panel && st.sel == null && st.layers.weather) { tt.textContent = 'Avisos de AEMET'; body.innerHTML = wxPanelHTML(); $('xbtn').onclick = closeWxPanel; syncCaret(); renderAttr(); return; }
+  if (V.on && V.kind === 'transp' && st.sel == null) { tt.textContent = 'Transparencia'; body.innerHTML = transpHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (V.on && st.sel == null) { tt.textContent = 'Sueldos públicos'; body.innerHTML = sueldosHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
@@ -666,12 +884,18 @@ function renderPanel() {
 }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
-  const pts = LAYER_KEYS.some((k) => k !== 'trains' && st.layers[k]);
-  $('attr').textContent = [SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
+  const pts = PT_KEYS.some((k) => k !== 'energy' && st.layers[k]);
+  const at = $('attr'), rest = [transpAttr(), energyAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr()].filter(Boolean).join(' ');
+  at.textContent = '';
+  if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
+    const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
+    at.append(document.createTextNode('Tiempo: '), a, document.createTextNode('. Predicción tal como la emite AEMET. '));
+  }
+  at.append(document.createTextNode(rest));
 }
 function select(code) {
   scLeave();
-  st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; V.on = false; }
+  st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; WX.panel = false; V.on = false; }
   if (st.sel == null || st.cmp === st.sel) st.cmp = null;
   if (st.sel == null || !HS.on) { st.pick = false; pickQ = ''; }
   if (st.sel != null) {
@@ -693,11 +917,11 @@ function writeHash() {
   if (st.key !== 'income' || st.sel != null) p.set('i', st.key);
   if (hasSeries(st.key) && st.yi !== snapIdx(st.key)) p.set('y', st.yi > LAST ? CENSUS : YEARS[st.yi]);
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
-  if (V.on) p.set('v', 'sueldos');
+  if (V.on) p.set('v', V.kind === 'transp' ? 'transparencia' : 'sueldos');
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
-function layerAvail(k) { return k === 'trains' ? hasTrains() : hasPoints(k); }
+function layerAvail(k) { return k === 'trains' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
@@ -706,10 +930,10 @@ function applyHash() {
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
-    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else st.layers[k] = on;
+    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else st.layers[k] = on;
   }
-  const wantV = p.get('v') === 'sueldos' && !m;
-  if (wantV && !V.on) openSueldos(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
+  const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
+  if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   renderAttr(); placeMarks(); placeLabels();
   const c = p.get('c'), wantC = m && c && IDX[m] != null && IDX[c] != null && c !== m ? IDX[c] : null;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
@@ -719,7 +943,7 @@ function applyHash() {
 window.addEventListener('hashchange', applyHash);
 
 /* sueldos: the "Sueldos públicos" view (national pay tables from sueldos.json, fetched when first needed) and the mayor's-pay lines of the municipality panel */
-const V = { on: false, g: 0, data: null, p: null, err: false };
+const V = { on: false, kind: 'sueldos', g: 0, data: null, p: null, err: false };
 const GRP_SHORT = { gobierno: 'Gobierno', policia: 'Policía', justicia: 'Justicia', funcionarios: 'Funcionarios', cargos_autonomicos: 'Autonomías', salario_sector: 'Por sector' };
 const fmtEur = (v) => NF0.format(v) + ' €';
 function loadSueldos() {
@@ -728,9 +952,10 @@ function loadSueldos() {
   return V.p;
 }
 function openSueldos() {
-  scExit(); V.on = true; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false;
+  const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
+  scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
-  updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0;
+  updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   if (!V.data) loadSueldos().then(() => { if (V.on) renderPanel(); }).catch(() => { V.err = true; if (V.on) renderPanel(); });
 }
 function closeSueldos() { V.on = false; renderPanel(); resize(); writeHash(); }
@@ -775,7 +1000,7 @@ let capShown = false;
 function sueldosAttr() {
   if (!V.data) return '';
   const ids = new Set();
-  if (V.on && st.sel == null && !T.panel) { sueldosGroup().filas.forEach((f) => ids.add(f.fuente)); ids.add('ispa'); }
+  if (V.on && V.kind === 'sueldos' && st.sel == null && !T.panel) { sueldosGroup().filas.forEach((f) => ids.add(f.fuente)); ids.add('ispa'); }
   else if (st.sel != null && capShown) ids.add('boe_sueldos'); else if (st.sel != null && st.key === 'mayor_pay') ids.add('ispa');
   if (!ids.size) return '';
   const cr = V.data.meta.creditos || [];
@@ -791,13 +1016,103 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
+  if (V.kind === 'transp') {
+    const t = e.target.closest('[data-tt]'), y = e.target.closest('[data-ty]');
+    if (t) { TR.tab = t.dataset.tt; renderPanel(); loadTransp(TR.tab); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
+    if (y) { TR.y[TR.tab] = y.dataset.ty; renderPanel(); const on = $('pbody').querySelectorAll('.seg')[1]?.querySelector('.on'); if (on) on.focus(); return; }
+    if (e.target.closest('#tr-map')) { setIndicator('crime_rate'); if (phone()) { $('panel').classList.remove('open'); syncCaret(); resize(); } }
+    return;
+  }
   const s = e.target.closest('[data-sg]');
   if (s) { V.g = +s.dataset.sg; renderPanel(); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
   if (e.target.closest('#sw-map')) { setIndicator('mayor_pay'); if (phone()) { $('panel').classList.remove('open'); syncCaret(); resize(); } }
 });
+/* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
+const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
+const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety']];
+const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety' };
+function loadTransp(tab) {
+  const n = TR_FILE[tab]; if (!n || TR.files[n] || TR.err[n] === 'loading') return;
+  TR.err[n] = 'loading'; delete TR.err[n + '!'];
+  fetch(new URL('../data/' + n + '.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then((d) => { TR.files[n] = d; delete TR.err[n]; }).catch(() => { TR.err[n] = 'err'; })
+    .finally(() => { if (V.on && V.kind === 'transp') renderPanel(); });
+}
+function openTransp() {
+  const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
+  const muni = st.sel != null ? CODES[st.sel] : null;
+  scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
+  if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+  updateLabels(); renderPanel(); resize(); writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  loadTransp(TR.tab);
+}
+const trN = (v) => (isNum(v) ? NF0.format(v) : 'Sin dato');
+const trEur = (v) => (isNum(v) ? (v >= 1e6 ? NF1.format(v / 1e6) + ' M€' : NF0.format(v) + ' €') : 'Sin dato');
+const trPct = (a, b) => (isNum(a) && isNum(b) && b > 0 ? NF1.format(a / b * 100) + ' %' : 'Sin dato');
+const trChange = (a, b) => (isNum(a) && isNum(b) && b > 0 ? (a >= b ? '+' : '−') + NF1.format(Math.abs(a / b - 1) * 100) + ' %' : 'Sin dato');
+function trTiles(a) { return `<ul class="tr-t">${a.map((x) => `<li><b>${esc(x[1])}</b><span>${esc(x[0])}</span></li>`).join('')}</ul>`; }
+// rows: [{l, v (bar value), t (text), s (small line)?}]
+function trBars(rows, cls) {
+  const mx = Math.max(1, ...rows.map((r) => r.v || 0));
+  return `<div class="bars"><ul>${rows.map((r) => `<li class="sr"><div class="sr-t"><span>${esc(r.l)}</span><b class="row-v">${esc(r.t)}</b></div><div class="track ${cls || 'hi'}"><i style="width:${Math.max(1, (r.v || 0) / mx * 100)}%"></i></div>${r.s ? `<div class="cap">${esc(r.s)}</div>` : ''}</li>`).join('')}</ul></div>`;
+}
+function trYears(ys, tab) { const y = TR.y[tab] && ys.includes(TR.y[tab]) ? TR.y[tab] : ys[ys.length - 1]; return [y, `<div class="seg" role="group" aria-label="Año">${ys.map((x) => `<button type="button" data-ty="${esc(x)}" aria-pressed="${x === y}"${x === y ? ' class="on"' : ''}>${esc(x)}</button>`).join('')}</div>`]; }
+function trContracts(d) {
+  const ys = (d.years || []).map(String); if (!ys.length || !d.provinces) return '<p class="cap">Sin datos de contratos.</p>';
+  const [y, seg] = trYears(ys, 'c');
+  const ps = Object.values(d.provinces).map((p) => ({ name: p.name, ...(p[y] || {}) })).filter((p) => isNum(p.n));
+  const n = ps.reduce((a, p) => a + p.n, 0), amt = ps.reduce((a, p) => a + (p.amount || 0), 0);
+  const sg = ps.reduce((a, p) => a + (p.single_bidder || 0), 0), bk = ps.reduce((a, p) => a + (p.bidders_known || 0), 0);
+  const organs = (d.organs || []).map((o) => ({ name: o.name, ...((o.by_year || {})[y] || {}) })).filter((o) => isNum(o.amount)).sort((a, b) => b.amount - a.amount).slice(0, 5);
+  let h = seg + trTiles([['Contratos menores ' + y, trN(n)], ['Importe adjudicado', trEur(amt)], ['Con un solo licitador', trPct(sg, bk)]]);
+  h += '<h3 class="m-lab">Importe por provincia</h3>' + trBars(ps.sort((a, b) => (b.amount || 0) - (a.amount || 0)).map((p) => ({ l: p.name, v: p.amount, t: trEur(p.amount), s: NF0.format(p.n) + ' contratos' })));
+  if (organs.length) h += '<h3 class="m-lab">Órganos con más importe</h3>' + trBars(organs.map((o) => ({ l: o.name, v: o.amount, t: trEur(o.amount), s: isNum(o.n) ? NF0.format(o.n) + ' contratos' : '' })), 'lo');
+  return h + `<p class="cap">${esc([d.note, d.year_meaning && 'Año: ' + d.year_meaning + '.', d.amount_basis && 'Importes ' + d.amount_basis + '.'].filter(Boolean).join(' '))}</p>`;
+}
+function trBoja(d) {
+  const ys = (d.years || Object.keys(d.by_year_section || {})).map(String); if (!ys.length) return '<p class="cap">Sin datos del BOJA.</p>';
+  const [y, seg] = trYears(ys, 'b'), o = (d.by_year_section || {})[y] || {};
+  const tot = Object.values(o).filter(isNum).reduce((a, b) => a + b, 0);
+  const secs = (d.sections || []).map((s) => ({ l: s.name, v: o[s.id] || 0, t: trN(o[s.id]) })).sort((a, b) => b.v - a.v);
+  const orgs = (d.by_organisation || []).map((g) => ({ l: g.name, v: (g.counts || {})[y], t: trN((g.counts || {})[y]) })).filter((g) => isNum(g.v)).sort((a, b) => b.v - a.v).slice(0, 6);
+  let h = seg + trTiles([['Disposiciones ' + y, trN(tot)], ['Secciones', trN((d.sections || []).length)]]);
+  h += '<h3 class="m-lab">Por sección</h3>' + trBars(secs);
+  if (orgs.length) h += '<h3 class="m-lab">Quién más publica</h3>' + trBars(orgs, 'lo');
+  return h + `<p class="cap">${esc(d.note || '')}${y === ys[ys.length - 1] ? ' El último año puede estar incompleto.' : ''}</p>`;
+}
+function trSafety(d) {
+  const ys = (d.years || []).map(String).sort(), yN = ys[ys.length - 1], yP = ys.length > 1 ? ys[ys.length - 2] : null;
+  if (!yN || !d.national) return '<p class="cap">Sin datos de delitos.</p>';
+  const tot = (o, y) => (o && o[y] && isNum(o[y].total) ? o[y].total : null), rate = (o, y) => (tot(o, y) != null && o.population > 0 ? tot(o, y) / o.population * 1000 : null);
+  const nat = d.national;
+  let h = '';
+  const mu = TR.muni && d.municipalities && d.municipalities[TR.muni];
+  if (mu) h += `<div class="sw-al tr-mu"><p><b>${esc(mu.name)}</b>: ${esc(trN(tot(mu, yN)))} hechos conocidos en ${esc(yN)} (${isNum(rate(mu, yN)) ? esc(NF1.format(rate(mu, yN))) : 'sin dato'} por 1.000 habitantes)${yP ? ', ' + esc(trChange(tot(mu, yN), tot(mu, yP))) + ' frente a ' + esc(yP) : ''}.</p></div>`;
+  h += trTiles([['Hechos conocidos ' + yN, trN(tot(nat, yN))], ['Por 1.000 habitantes', isNum(rate(nat, yN)) ? NF1.format(rate(nat, yN)) : 'Sin dato'], ['Cambio' + (yP ? ' ' + yP + '-' + yN : ''), yP ? trChange(tot(nat, yN), tot(nat, yP)) : 'Sin dato']]);
+  const typ = (d.typologies || []).filter((t) => t.additive && t.key !== 'conventional' && nat[yN] && isNum(nat[yN][t.key])).map((t) => ({ l: t.label, v: nat[yN][t.key], t: NF0.format(nat[yN][t.key]) })).sort((a, b) => b.v - a.v).slice(0, 6);
+  if (typ.length) h += `<h3 class="m-lab">Por tipo de hecho, ${esc(yN)}</h3>` + trBars(typ);
+  const prov = Object.values(d.provinces || {}).map((p) => ({ l: p.name, v: rate(p, yN) })).filter((p) => isNum(p.v)).sort((a, b) => b.v - a.v).slice(0, 8).map((p) => ({ ...p, t: NF1.format(p.v) }));
+  if (prov.length) h += `<h3 class="m-lab">Provincias con más hechos por 1.000 habitantes</h3>` + trBars(prov, 'lo');
+  h += `<p class="cap">${esc(d.note || '')} Es una tasa sobre los residentes: no es un ranking de seguridad.</p><button type="button" class="full" id="tr-map">Ver en el mapa</button>`;
+  return h;
+}
+function transpHTML() {
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🔎 Transparencia</div><h2 class="p-h sw-h">Qué publica y qué registra lo público</h2><p class="p-sub">Solo agregados: recuentos e importes, sin nombres de personas ni de empresas adjudicatarias.</p>`;
+  h += `<div class="seg" role="group" aria-label="Apartado">${TR_TABS.map((x) => `<button type="button" data-tt="${x[0]}" aria-pressed="${x[0] === TR.tab}"${x[0] === TR.tab ? ' class="on"' : ''}>${esc(x[1])}</button>`).join('')}</div>`;
+  const n = TR_FILE[TR.tab], d = TR.files[n];
+  if (!d) return h + `<p class="cap">${TR.err[n] === 'err' ? 'No se pudieron cargar estos datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  h += TR.tab === 'c' ? trContracts(d) : TR.tab === 'b' ? trBoja(d) : trSafety(d);
+  return h + (d.updated ? `<p class="cap">Datos a fecha de ${esc(d.updated)}.</p>` : '');
+}
+function trShort(l) { const m = /Origen de los datos: ([^".]+)/.exec(l || ''); return /CC BY 4\.0|BY 4\.0/.test(l || '') ? 'CC BY 4.0' : m ? 'Origen de los datos: ' + m[1].trim() : ''; }
+function transpAttr() {
+  if (!V.on || V.kind !== 'transp' || st.sel != null || T.panel || WX.panel) return '';
+  const d = TR.files[TR_FILE[TR.tab]]; if (!d || !d.attribution) return '';
+  return d.attribution.map((a) => `${a.source}${trShort(a.license) ? ' (' + trShort(a.license) + ')' : ''}.`).join(' ');
+}
 /* search */
 function search(q) {
   const nq = norm(q.trim()); if (!nq) return []; const out = [];
@@ -845,7 +1160,7 @@ $('bar').addEventListener('click', (e) => {
 });
 $('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
 $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
-$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
+$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
 $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
@@ -853,7 +1168,7 @@ $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (SC.on) scExit(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
+  if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null);
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -1117,7 +1432,7 @@ async function scEnter(code) {
   SC.err = false; SC.loading = code; renderPanel(); let d;
   try { await scIndex(); if (!scListed(code)) throw new Error('not listed'); d = await scLoad(code); } catch (_) { SC.loading = null; SC.err = true; if (st.sel === i && !SC.on) renderPanel(); return; }
   SC.loading = null;
-  if (st.sel !== i || st.cmp != null || HS.on || V.on || T.panel || SC.on) return; // the page moved on while the file loaded
+  if (st.sel !== i || st.cmp != null || HS.on || V.on || T.panel || WX.panel || SC.on) return; // the page moved on while the file loaded
   if (st.layers.trains) { const cb = document.querySelector('#lmenu [data-l="trains"]'); if (cb) cb.checked = false; setTrains(false); }
   st.pick = false; stopPlay(); hover = null; SC.d = d; SC.code = code; SC.sec = null; SC.hov = null; SC.on = true;
   document.body.classList.add('sc'); tip.hidden = true;
