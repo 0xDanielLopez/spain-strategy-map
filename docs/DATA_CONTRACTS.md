@@ -1962,6 +1962,15 @@ The hex city maps live at `estrategia.html?scope=<id>` (the strategy map). The m
   "no tourist dwellings" is a real 0, one under statistical secrecy or absent from the file is `null`. An INE lens is `null` on a hex when the
   sections holding under 90 % of its allocated people lack the value, and on hexes without built-up land (no people). Hexes with no
   people therefore have no data for INE lenses (parks, farmland); `check` measures INE lenses against the populated land hexes.
+  **Sevilla only** (scope whose municipalities are exactly `41091`) adds group `mobility` ("Movilidad") with `bike_lanes` (metres of bike lane
+  per hex) and `bike_parking` (hoops, "aros", of the installed bike stands per hex), sources `ide_sevilla_carril_bici` and
+  `ide_sevilla_aparcabicis` (ide.SEVILLA, Ayuntamiento de Sevilla; attribution "Ayuntamiento de Sevilla, ide.SEVILLA"; layers read with the
+  reusable `pipeline/core/arcgis.py` FeatureServer reader: GeoJSON in EPSG:4326, pages of the server's `maxRecordCount` ordered by object id,
+  each page and the layer description cached under `data/raw/<source>/` with their sha256 and the layer's `editingInfo` dates in the manifest;
+  the number of features read must equal the layer's count). Lane length is real metres (a segment is cut into pieces of at most 2 m, each
+  given to the hex that holds its midpoint, the same `HexGrid.cell_at` the scene uses); every land hex has a value, 0 where there is none.
+  Licences as found on each item page: carril bici CC BY 4.0; aparcabicicletas label "CC BY 4.0" with a link to the CC BY 3.0 deed (both
+  attribution-only, recorded as found). Other scopes have neither lens. The layers are a library of the city scope, not registered sources.
 * **`cities.json`** = banners: districts (scope `madrid`) or municipalities of 50,000 inhabitants or more (`madrid-auf`).
   `id` = CUDIS / CUMUN, `states` = `[index into world.states]`, `counties` = its CUSEC codes, `footprint` = its hexes, `cell` = the
   owned hex nearest to the population-weighted centre (unique). `ranks` = `{"population": rank}`; `peers` = `[]`. Fields of the

@@ -19,12 +19,13 @@ import math
 import time
 from collections import Counter, defaultdict
 
+from ..core import fetch
 from ..core.geo import Albers, R_EARTH_KM, Shape, ShapeIndex
 from ..core.hexgrid import SQRT3, HexGrid
 from ..core.paths import RAW, WEB_DATA
 from ..core.store import atomic_write_text
 from ..scopes import LEVELS, SCOPES, district_abbr, district_name, short_label, expected_hexes, fix_name, municipalities, resolve_radius, sections_area_km2, target_hexes
-from ..sources import dera_hidrografia, ine_sections, worldcover
+from ..sources import dera_hidrografia, ide_sevilla, ine_sections, worldcover
 from .lenses import DOMAIN_NOTE, GROUPS, INE_LENSES, LAND_LENSES, NEW_LENSES, percentile_domain
 from .world import COVER, COVER_NOTE, WATER_TABLE, GROUPS as COVER_GROUPS, IGNORED_CLASSES, PCT, URBAN_ID, URBAN_MIN_PCT
 
@@ -275,6 +276,39 @@ def period_es(period) -> str:
     return f"{MONTHS_ES[int(m.group(2)) - 1]} de {m.group(1)}" if m else "?"
 
 
+def date_es(iso) -> str:
+    """'2026-10-15T08:07:55Z' -> '15 de octubre de 2026'."""
+    m = re.match(r"(\d{4})-(0[1-9]|1[0-2])-(\d{2})", iso or "")
+    return f"{int(m.group(3))} de {MONTHS_ES[int(m.group(2)) - 1]} de {m.group(1)}" if m else "fecha desconocida"
+
+
+MOBILITY_GROUP = {"id": "mobility", "name": "Movilidad"}
+
+
+def bike_lenses(lanes: dict, parking: dict, cell_m: dict, cell_hoops: dict, land: list, n: int) -> list[dict]:
+    """The two Sevilla bike lenses. A land cell without lane or stand is a real 0, so every land cell has a value."""
+    lane_vals, hoop_vals = [None] * n, [None] * n
+    for h in land:
+        lane_vals[h] = round(cell_m.get(h, 0.0))
+        hoop_vals[h] = cell_hoops.get(h, 0)
+    ll, pl = lanes["layer"], parking["layer"]
+    km = round(sum(cell_m.get(h, 0.0) for h in land) / 1000, 1)
+    return [
+        {"id": "bike_lanes", "group": "mobility", "name": "Carril bici", "icon": "l-commute", "emoji": "🚲", "unit": "m de carril bici", "format": "int",
+         "scale": "linear", "higher_is": "neutral", "source": ide_sevilla.LANES_INFO.id, "ramp": ["#0d2a2a", "#145a5a", "#1f8f87", "#5cc4a6", "#b5e8a0", "#f4ffd6"], "values": lane_vals,
+         "note": "Longitud medida sobre los ejes de la red; un tramo bidireccional cuenta una vez. Sin carril vale 0.",
+         "description": (f"Metros de carril bici dentro de cada hexágono: red de vías ciclistas de Sevilla ({len(lanes['lines'])} líneas, {km} km en el mapa; "
+                         f"capa editada por última vez el {date_es(ll['last_edit_date'])}). Fuente: Ayuntamiento de Sevilla, ide.SEVILLA, "
+                         "licencia CC BY 4.0.")},
+        {"id": "bike_parking", "group": "mobility", "name": "Aparcabicicletas", "icon": "l-commute", "emoji": "🅿️", "unit": "aros por hexágono", "format": "int",
+         "scale": "linear", "higher_is": "neutral", "source": ide_sevilla.PARKING_INFO.id, "ramp": ["#1a1230", "#3d2b7a", "#6b4bb0", "#a67fd6", "#dcb4ee", "#fff0fa"], "values": hoop_vals,
+         "note": "Cuenta los aros de los aparcabicicletas instalados. La capa no se edita desde " + str(pl["last_edit_date"] or "?")[:4] + ": los instalados después no salen.",
+         "description": (f"Aros de aparcabicicletas de cada hexágono ({len(parking['points'])} puntos instalados, {sum(p[2] for p in parking['points'])} aros). "
+                         f"Última edición de la capa: {date_es(pl['last_edit_date'])}. Fuente: Ayuntamiento de Sevilla, ide.SEVILLA, "
+                         "licencia CC BY (la ficha dice 4.0 y enlaza la versión 3.0).")},
+    ]
+
+
 def lens_specs(vint: dict) -> list[tuple]:
     """(id, terms(section) -> (num, den) | None, meta) for the section lenses. Years come from the data."""
     adrh, cen = vint.get("30824") or "?", vint.get("65032") or "?"
@@ -478,6 +512,9 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
         except Exception as exc:
             print(f"    ! DERA hydrography not available ({exc}); water comes from WorldCover only")
     attrib = ATTRIBUTION + [dera_hidrografia.ATTRIBUTION] if dera else ATTRIBUTION
+    bike = ide_sevilla.applies(codes)  # Sevilla only: the layers are the city council's own
+    if bike:
+        attrib = attrib + ide_sevilla.ATTRIBUTION
     step = r / LATTICE_DIV
     bbox = (margin - r, margin - r, width - margin + r, height - margin + r)
     lat = classify(grid, mapped, section_state, cover, to_ll, step, bbox)
@@ -612,6 +649,18 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
             continue
         lenses.append({"id": lid, "group": "land", **meta, "unit": "% de la tierra", "format": "pct", "scale": "linear", "higher_is": "neutral",
                        "source": "worldcover", "values": [round(pct[k][h] / 100, 2) if owner[h] >= 0 and cover_id[h] else None for h in range(n)]})
+    if bike:
+        try:
+            lanes, parking = ide_sevilla.read_bike_lanes(), ide_sevilla.read_bike_parking()
+        except Exception as exc:
+            print(f"    ! ide.SEVILLA bike layers not available ({exc}); no bike lenses")
+            bike = False
+        else:
+            to_km = lambda lon, lat: (lambda x, y: (x - min_x + margin, max_y - y + margin))(*alb(lon, lat))
+            lenses += bike_lenses(lanes, parking, ide_sevilla.metres_per_cell(lanes["lines"], to_km, grid.cell_at),
+                                  ide_sevilla.hoops_per_cell(parking["points"], to_km, grid.cell_at), land, n)
+    if not bike:
+        attrib = [a for a in attrib if a not in ide_sevilla.ATTRIBUTION]
     coverage = {}
     for lens in lenses:
         have = sum(1 for h in land if lens["values"][h] is not None)
@@ -620,7 +669,7 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
         lens["description"] += DOMAIN_NOTE
         if have < 0.5 * len(land):
             lens["note"] = f"{lens.get('note', '')} Con dato: {have} de {len(land)} hexágonos.".strip()
-    groups = [g for g in GROUPS if any(l["group"] == g["id"] for l in lenses)]
+    groups = [g for g in GROUPS + [MOBILITY_GROUP] if any(l["group"] == g["id"] for l in lenses)]
     lens_doc = {"vintage": f"INE: Censo anual de población {census}, Atlas de distribución de renta de los hogares {vint.get('30824') or '?'}, seccionado 2026",
                 "attribution": attrib, "groups": groups, "lenses": lenses}
 
@@ -756,6 +805,12 @@ def build_scope(scope: dict, out_dir=None, write_index: bool = True) -> dict:
     ]
     if dera:
         src.append({**dera_hidrografia.INFO.to_dict(), "vintage": "DERA Hidrografía (BTN25, 1:25.000)", "files": [{"file": dera_hidrografia.LAYER, "url": dera_hidrografia.ZIP_URL}]})
+    if bike:
+        for info, res, folder in ((ide_sevilla.LANES_INFO, lanes, "carril_bici"), (ide_sevilla.PARKING_INFO, parking, "aparcabicis")):
+            ly, man = res["layer"], fetch.read_manifest(info.id)
+            names = [f"{folder}/layer.json"] + [pg["file"] for pg in res["pages"]]
+            src.append({**info.to_dict(), "vintage": f"Capa editada por última vez el {date_es(ly['last_edit_date'])}",
+                        "files": [{"file": f, "url": man[f]["url"], "sha256": man[f]["sha256"]} for f in names if f in man]})
     projection = {"r_earth_km": R_EARTH_KM, "min_x": min_x, "max_y": max_y, "margin": margin, "main_albers": params, "insets": []}
 
     files = {"world.json": world, "cities.json": banners, "nation.json": nation, "lenses.json": lens_doc, "states.json": states_doc,

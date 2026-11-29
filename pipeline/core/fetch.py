@@ -273,3 +273,11 @@ def discard(source_id: str, rel_path: str) -> None:
     manifest = read_manifest(source_id)
     if manifest.pop(rel_path, None) is not None:
         atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
+
+
+def annotate(source_id: str, rel_path: str, **extra) -> None:
+    """Add provenance fields (e.g. a layer's last edit date) to the manifest entry of a file that was downloaded."""
+    manifest = read_manifest(source_id)
+    if rel_path in manifest:
+        manifest[rel_path].update(extra)
+        atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))

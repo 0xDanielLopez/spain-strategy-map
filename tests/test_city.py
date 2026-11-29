@@ -73,6 +73,35 @@ class TouristLenses(unittest.TestCase):
         self.assertEqual(city.period_es(None), "?")
 
 
+class BikeLenses(unittest.TestCase):
+    layer = {"last_edit_date": "2026-10-15T08:07:55Z"}
+
+    def lenses(self):
+        lanes = {"lines": [[(0, 0), (1, 1)]] * 3, "layer": self.layer}
+        parking = {"points": [(0, 0, 4), (0, 0, 6)], "layer": {"last_edit_date": "2015-06-25T12:30:15Z"}}
+        return {l["id"]: l for l in city.bike_lenses(lanes, parking, {0: 149.6, 2: 40.2}, {0: 10, 3: 5}, [0, 1, 2], 5)}
+
+    def test_values_zero_on_land_none_elsewhere(self):
+        ls = self.lenses()
+        self.assertEqual(ls["bike_lanes"]["values"], [150, 0, 40, None, None])
+        self.assertEqual(ls["bike_parking"]["values"], [10, 0, 0, None, None])  # cell 3 is not land: its stands are not shown
+
+    def test_text_and_sources(self):
+        ls = self.lenses()
+        self.assertIn("15 de octubre de 2026", ls["bike_lanes"]["description"])
+        self.assertIn("CC BY 4.0", ls["bike_lanes"]["description"])
+        self.assertIn("Ayuntamiento de Sevilla, ide.SEVILLA", ls["bike_parking"]["description"])
+        self.assertIn("25 de junio de 2015", ls["bike_parking"]["description"])
+        self.assertEqual(ls["bike_lanes"]["source"], "ide_sevilla_carril_bici")
+        self.assertEqual({l["group"] for l in ls.values()}, {"mobility"})
+        self.assertEqual(city.date_es(None), "fecha desconocida")
+
+    def test_other_scopes_have_no_bike_lens(self):
+        from pipeline.sources import ide_sevilla
+        self.assertFalse(ide_sevilla.applies(["28079"]))
+        self.assertFalse(ide_sevilla.applies(sorted(["28079", "28005"])))
+
+
 class Names(unittest.TestCase):
     def test_article_moves_first(self):
         self.assertEqual(fix_name("Rozas de Madrid, Las"), "Las Rozas de Madrid")
