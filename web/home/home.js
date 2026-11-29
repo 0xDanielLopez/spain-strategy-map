@@ -1,6 +1,7 @@
 // Front page: full-screen map of real municipal boundaries (canvas), side panel, data chips and optional point and live layers.
 import { loadProjection } from '../js/geo/projection.js';
 import { liveUrl } from '../js/ext/live/config.js';
+import { MESES, monthLabel, trEur, dvDate, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from './facts.js?v=2'; // the fact blocks are shared with the full page (simple.js)
 
 // data files carry the data version of the page (home.js?v=N&d=D -> data/x.json?v=D; home and simple share D so the cache is shared), so a cached older file never meets newer code
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
@@ -143,16 +144,19 @@ const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const MQ = matchMedia('(max-width:760px)'); // one MediaQueryList: phone() runs thousands of times per redraw
 const phone = () => MQ.matches;
+const PR = () => innerWidth <= 1279 ? 324 : 384; // right pad: the side panel (300 px on tablets, 360 px on desktops) plus its margin
+const sheetPx = () => document.body.classList.contains('sheet-peek') ? 68 : 48; // the closed sheet, or the peek
 let PATHS, BBOX, CANARY, colors, palette = [];
 const map = $('map'), cv = $('cv'), cvt = $('cvt'), gB = cv.getContext('2d'), gT = cvt.getContext('2d'), ov = $('ov'), tip = $('tip');
 let W = 0, H = 0, dpr = 1, raf = 0;
 const view = { k: 1, cx: 500, cy: 460 };
 const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
-  if (TE.on) { if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: open ? H * 0.45 - 20 : 48 + 20 + 84 }; } return { l: 0, r: 384, t: 4, b: 12 + 96 + 8 }; }
-  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH + (HS.pobH || 0) }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
-  if (HS.on) return { l: 0, r: 384, t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 + (HS.pobH || 0) }; // the timeline bar and the legend above it
-  return { l: 0, r: 384, t: 4, b: 128 };
+  if (TE.on) { if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: open ? H * 0.45 - 20 : sheetPx() + 20 + 84 }; } return { l: 0, r: PR(), t: 4, b: 12 + 96 + 8 }; }
+  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH + (HS.pobH || 0) }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : sheetPx()) + 110 }; }
+  if (HS.on) return { l: 0, r: PR(), t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 + (HS.pobH || 0) }; // the timeline bar and the legend above it
+  if (EL.on && EL.cards) { if (innerWidth <= 1099) return { l: 0, r: PR(), t: 172, b: 128 }; return { l: innerWidth < 1280 ? 270 : 330, r: PR(), t: 4, b: 128 }; } // the cards sit at the left (column), or in a strip above the map on tablets (761-1099 px)
+  return { l: 0, r: PR(), t: 4, b: 128 };
 }
 function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / VB.w, fh / VB.h) }; }
 const scale = () => frame().s0 * view.k;
@@ -173,12 +177,13 @@ function drawBase() {
   const s = scale(); gB.lineJoin = 'round';
   const groups = palette.map(() => []);
   const fr0 = frame(); for (let i = 0; i < N; i++) if (PATHS[i] && visible(i, fr0)) groups[colors[i]].push(i);
-  const edge = view.k >= 3 ? 'rgba(255,255,255,.75)' : null;
+  const cong = EL.on && elProvMode() && elReady(), edge = view.k >= 3 && !cong ? 'rgba(255,255,255,.75)' : null;
   groups.forEach((list, k) => {
-    gB.fillStyle = palette[k]; gB.strokeStyle = edge || palette[k]; gB.lineWidth = edge ? 0.5 / s : 0.6 / s;
+    gB.fillStyle = EL.on && EL.kind === 'g' && k === palette.length - 1 ? elHatch(s) : palette[k]; gB.strokeStyle = edge || palette[k]; gB.lineWidth = edge ? 0.5 / s : 0.6 / s;
     list.forEach((i) => { gB.fill(PATHS[i]); gB.stroke(PATHS[i]); });
   });
-  gB.fillStyle = 'rgba(255,255,255,.5)'; gB.fillRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]);
+  if (cong) elDrawBorders();
+  if (!EL.on) { gB.fillStyle = 'rgba(255,255,255,.5)'; gB.fillRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]); } // the election views paint the Canary inset in full colour (the veil only marks it as an inset in the other views)
   gB.strokeStyle = css('--muted', '#5b6b68'); gB.lineWidth = 1 / s; gB.strokeRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]);
   gB.fillStyle = css('--muted', '#5b6b68'); gB.font = '600 ' + 11 / s + 'px system-ui, sans-serif'; gB.textBaseline = 'top';
   gB.fillText('Canarias', CANARY[0] + 5 / s, CANARY[1] + 4 / s);
@@ -200,6 +205,8 @@ function outline(i, w, color, dash) {
 function drawTop() {
   gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.clearRect(0, 0, W, H); setT(gT);
   if (SC.on) { drawSecTop(); return; }
+  if (EL.on && elProvMode() && elReady()) { elDrawTop(); return; }
+  if (EL.on && EL.kind === 'g' && elReady()) { if (hover != null && hover !== EL.muni && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f')); if (EL.muni != null && PATHS[EL.muni]) outline(EL.muni, 2.4, css('--b', '#b45309')); return; }
   if (st.cmp != null && PATHS[st.cmp] && !HS.on) outline(st.cmp, 2.4, css('--ink', '#16211f'), true);
   if (hover != null && hover !== st.sel && hover !== st.cmp && PATHS[hover]) outline(hover, 1.4, css('--ink', '#16211f'));
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
@@ -223,7 +230,7 @@ function updateLabels() {
   const key = st.key, b = breaks(key);
   LABELS.forEach((L) => {
     if (PS.on || TE.on || EL.on) { // Personajes / Terrorismo / Municipales: the name only, no value of the indicator (the dot has the colour of the map)
-      L.el.innerHTML = `<i style="background:${palette[(PS.on ? PS.data : TE.on ? TE.data : EL.data) ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
+      L.el.innerHTML = `<i style="background:${palette[(PS.on ? PS.data : TE.on ? TE.data : elReady()) ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
       L.el.style.display = ''; L.w = L.el.offsetWidth; L.el.classList.toggle('on', st.sel === L.i); return;
     }
     const v = val(L.i, key), k = !isNum(v) ? 5 : bucketOf(v, b);
@@ -415,11 +422,7 @@ function nuclearLine(code) {
     if (!NU.err && lazyOk(code)) nuclearLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const n = NU.data.near && NU.data.near[code], it = n && NU.data.items[n[1]];
-  if (!it) return '';
-  const nm = it.name.replace(/^Central nuclear (de |José )?/, (m, a) => (a === 'José ' ? 'José ' : '')), off = it.estado === 'en funcionamiento' ? '' : ` (${it.estado})`;
-  const txt = n[0] === 0 ? `Tiene la central nuclear de ${esc(nm)}${esc(off)}` : `Central nuclear de ${esc(nm)}${esc(off)} a ${esc(NF0.format(Math.round(n[0])))} km`;
-  return `<p class="cap m-extra m-nuc">☢️ ${txt}</p>`;
+  return nuclearHTML(NU.data, code);
 }
 /* hospitals layer: Catálogo Nacional de Hospitales (hospitales.json), fetched when the layer is turned on or a municipality is opened */
 const HO = { p: null, data: null, built: false, err: false };
@@ -459,39 +462,22 @@ function hospLine(code) {
     if (!HO.err && lazyOk(code)) hospLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const n = HO.data.nearest && HO.data.nearest[code], items = HO.data.items || [];
-  if (!n || !items[n[1]]) return '';
-  const h = items[n[1]];
-  const txt = n[0] === 0 ? `Tiene hospital general: ${esc(h.n)}` : `Hospital general más cercano: ${esc(h.n)}, a ${esc(NF1.format(n[0]))} km (línea recta)`;
-  return `<p class="cap m-extra m-hosp">🏥 ${txt}</p>`;
+  return hospHTML(HO.data, code);
 }
 /* PMP (periodo medio de pago a proveedores, Ministerio de Hacienda): one line + 12-month sparkline for the ~106 town halls that report monthly */
 const PM = { p: null, data: null, err: false };
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const monthLabel = (m) => { const a = /^(\d{4})-(\d{2})$/.exec(m || ''); return a ? MESES[+a[2] - 1] + ' de ' + a[1] : String(m || ''); };
 function pmpLoad() {
   if (!PM.p) PM.p = fetch(dataURL('../data/pmp.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { PM.data = d; PM.err = false; }).catch((e) => { PM.p = null; PM.err = true; throw e; });
   return PM.p;
 }
 const pmpData = () => PM.data || TR.files.pmp || null;
-function pmpLast(s) { for (let i = s.length - 1; i >= 0; i--) if (isNum(s[i])) return i; return -1; }
-function pmpSpark(s, bad) {
-  const a = s.slice(-12), W = 96, H = 22, vs = a.filter(isNum); if (vs.length < 2) return '';
-  const lo = Math.min(0, ...vs), hi = Math.max(30, ...vs) * 1.05, X = (i) => 2 + i * (W - 4) / (a.length - 1), Y = (v) => H - 2 - (v - lo) / (hi - lo) * (H - 4);
-  let d = '', pen = false; a.forEach((v, i) => { if (isNum(v)) { d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; } else pen = false; });
-  const li = a.length - 1 - [...a].reverse().findIndex(isNum);
-  return `<svg class="pm-sp${bad ? ' bad' : ''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Últimos 12 meses, en días; la línea de puntos es el plazo legal de 30"><line x1="0" x2="${W}" y1="${Y(30).toFixed(1)}" y2="${Y(30).toFixed(1)}"/><path d="${d}"/><circle cx="${X(li).toFixed(1)}" cy="${Y(a[li]).toFixed(1)}" r="2"/></svg>`;
-}
 function pmpLine(code) {
   const d = pmpData();
   if (!d) {
     if (!PM.err && lazyOk(code)) pmpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
-  const i = pmpLast(o.s); if (i < 0) return '';
-  const v = o.s[i], lim = (d.meta && d.meta.legal_limit_days) || 30, bad = v > lim, mes = monthLabel(d.months[i]);
-  return `<p class="cap m-extra m-pmp">🧾 Paga a sus proveedores en <b>${esc(NF1.format(v))} días</b> (${esc(mes)}; plazo legal ${esc(lim)})${bad ? ' <span class="pm-badge">Por encima del plazo</span>' : ''}${pmpSpark(o.s.slice(0, i + 1), bad)}</p>`;
+  return pmpHTML(d, code);
 }
 function pmpAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
@@ -511,29 +497,18 @@ function trPmp(d) {
 }
 /* Deuda viva (Ministerio de Hacienda): one line + sparkline of the 2021-2025 series; 0 = "Sin deuda" (a real value), missing = "sin dato" */
 const DV = { p: null, data: null, err: false };
-const dvDate = (y) => '31-12-' + y;
 function dvLoad() {
   if (!DV.p) DV.p = fetch(dataURL('../data/deuda_viva.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { DV.data = d; DV.err = false; }).catch((e) => { DV.p = null; DV.err = true; throw e; });
   return DV.p;
 }
 const dvData = () => DV.data || TR.files.deuda_viva || null;
-function dvSpark(s, y0) {
-  const W = 96, H = 22, vs = s.filter(isNum); if (vs.length < 2 || Math.max(...vs) <= 0) return '';
-  const hi = Math.max(...vs) * 1.05, X = (i) => 2 + i * (W - 4) / (s.length - 1), Y = (v) => H - 2 - v / hi * (H - 4);
-  let d = '', pen = false; s.forEach((v, i) => { if (isNum(v)) { d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; } else pen = false; });
-  const li = s.length - 1 - [...s].reverse().findIndex(isNum);
-  return `<svg class="pm-sp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Deuda viva de ${esc(y0)} a ${esc(y0 + s.length - 1)}"><path d="${d}"/><circle cx="${X(li).toFixed(1)}" cy="${Y(s[li]).toFixed(1)}" r="2"/></svg>`;
-}
 function dvLine(code) {
   const d = dvData();
   if (!d) {
     if (!DV.err && lazyOk(code)) dvLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
-  const n = o.s.length - 1, v = o.s[n], when = dvDate(d.years[n]);
-  const txt = !isNum(v) ? '<b>sin dato</b>' : v === 0 ? '<b>Sin deuda</b>' : isNum(o.pc) ? `<b>${esc(NF0.format(Math.round(o.pc)))} € por habitante</b>` : `<b>${esc(trEur(v))}</b>`;
-  return `<p class="cap m-extra m-deuda">💶 Deuda viva: ${txt} (${esc(when)})${dvSpark(o.s, d.years[0])}</p>`;
+  return dvHTML(d, code);
 }
 function dvAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
@@ -553,9 +528,7 @@ function cpLine(code) {
     if (!CP.err && lazyOk(code)) cpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o) return '';
-  const txt = !isNum(o.g) ? '<b>sin dato</b>' : isNum(o.gp) ? `Gastó <b>${esc(NF0.format(Math.round(o.gp)))} € por habitante</b>${isNum(o.ex) ? ' (' + esc(NF0.format(Math.round(o.ex))) + ' % de lo presupuestado)' : ''}` : `Gastó <b>${esc(trEur(o.g))}</b>${isNum(o.ex) ? ' (' + esc(NF0.format(Math.round(o.ex))) + ' % de lo presupuestado)' : ''}`;
-  return `<p class="cap m-extra m-presup">📊 Presupuesto ${esc(d.year)}: ${txt}</p>`;
+  return cpHTML(d, code);
 }
 function cpAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
@@ -1290,7 +1263,7 @@ cvt.addEventListener('pointermove', (e) => {
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
     if (h == null) tip.hidden = true; else {
-      showTip(EL.on && EL.data ? elTip(h) : TE.on && TE.data ? teTip(h) : PS.on && PS.data ? psTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
+      showTip(EL.on && elReady() ? elTip(h) : TE.on && TE.data ? teTip(h) : PS.on && PS.data ? psTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
     }
   }
 });
@@ -1305,6 +1278,8 @@ const endp = (e) => {
   if (HS.on) { histTap(p, e.pointerType); return; }
   const rd = radarAt(p[0], p[1]); if (rd) { setRadarSel(rd.kind, rd.id); tip.hidden = true; return; }
   clearRadarSel();
+  if (EL.on && elProvMode() && elReady()) { const j = hitAt(p[0], p[1]); elPick(j >= 0 ? ROWS[j][2] : null); return; }
+  if (EL.on && EL.kind === 'g' && elReady()) { elPickMuni(hitAt(p[0], p[1])); return; }
   const i = hitAt(p[0], p[1]), fu = fuelAt(p[0], p[1]);
   // a tap selects the municipality; the station tooltip only when that municipality is already the selected one (or none is under the finger)
   if (fu && (i < 0 || i === st.sel)) { showTip(fuelTip(fu), p[0] + 14, p[1] + 14); return; }
@@ -1328,7 +1303,7 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
-  if (EL.on && EL.data) elPaint();
+  if (EL.on && elReady()) elPaint();
   if (PS.on && PS.data) psPaint();
   if (TE.on && TE.data) tePaint();
   if (SC.on) scCompute();
@@ -1339,7 +1314,7 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
 }
 function mapLabel() {
   if (SC.on) { cvt.setAttribute('aria-label', `Mapa de ${SC.d.name} por secciones censales: ${IND_BY[SC.key].label}. Pulsa una sección para ver sus datos.`); return; }
-  if (EL.on && EL.data) { cvt.setAttribute('aria-label', `Mapa de España por municipios: lista más votada en las municipales de ${EL.year}. Pulsa un municipio para abrir su ficha.`); return; }
+  if (EL.on && elReady()) { cvt.setAttribute('aria-label', EL.kind === 'c' ? `Mapa de España por provincias: grupo más votado en el Congreso (${EL.cid}). Pulsa una provincia para ver su resultado.` : EL.kind === 'r' ? `Mapa de España por provincias: diferencia entre el Sí y el No en el referéndum de ${EL.ry}. Pulsa una provincia para ver su resultado.` : EL.kind === 'g' ? `Mapa de España por municipios: categoría del Atlas con más votos en las generales de ${EL.gy}. Pulsa un municipio para ver su resultado.` : `Mapa de España por municipios: lista más votada en las municipales de ${EL.year}. Pulsa un municipio para abrir su ficha.`); return; }
   if (TE.on) { cvt.setAttribute('aria-label', 'Mapa de España por municipios: víctimas mortales del terrorismo por municipio del atentado, todas las autorías. Pulsa un municipio para ver su dato.'); return; }
   if (PS.on && PS.data) { cvt.setAttribute('aria-label', 'Mapa de España por municipios: personajes con artículo en Wikipedia nacidos en cada municipio. Pulsa un municipio para abrir su ficha.'); return; }
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
@@ -1351,10 +1326,10 @@ function renderBar() {
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
-  $('legend').classList.toggle('el', !!((EL.on && EL.data || PS.on && PS.data || TE.on && TE.data) && !SC.on && !HS.on));
+  $('legend').classList.toggle('el', !!((EL.on && elReady() || PS.on && PS.data || TE.on && TE.data) && !SC.on && !HS.on));
   if (TE.on && TE.data && !SC.on && !HS.on) { $('legend').innerHTML = teLegendHTML(); return; }
   if (PS.on && PS.data && !SC.on && !HS.on) { $('legend').innerHTML = psLegendHTML(); return; }
-  if (EL.on && EL.data && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
+  if (EL.on && elReady() && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
@@ -1462,7 +1437,7 @@ function fitBoth() {
 function renderPanel() {
   if (HS.on) { histPanel(); return; }
   if (TE.on) { tePanel(); return; }
-  const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle');
+  const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle'); $('pval').textContent = '';
   if (T.panel && st.sel == null && st.layers.trains) {
     tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
   }
@@ -1470,7 +1445,7 @@ function renderPanel() {
   if (V.on && V.kind === 'transp' && st.sel == null) { tt.textContent = 'Transparencia'; body.innerHTML = transpHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (V.on && st.sel == null) { tt.textContent = 'Sueldos públicos'; body.innerHTML = sueldosHTML(); $('xbtn').onclick = closeSueldos; syncCaret(); renderAttr(); return; }
   if (PS.on && st.sel == null) { tt.textContent = 'Personajes'; body.innerHTML = psHTML(); $('xbtn').onclick = closePers; syncCaret(); renderAttr(); return; }
-  if (EL.on && st.sel == null) { tt.textContent = 'Municipales'; body.innerHTML = elecHTML(); $('xbtn').onclick = closeElec; syncCaret(); renderAttr(); return; }
+  if (EL.on && st.sel == null) { tt.textContent = 'Elecciones'; body.innerHTML = elecHTML(); elCardsPane(); $('xbtn').onclick = closeElec; syncCaret(); renderAttr(); return; }
   if (st.sel == null) {
     tt.textContent = 'España de un vistazo';
     const nv = nationOf(key).value;
@@ -1485,7 +1460,7 @@ function renderPanel() {
   if (SC.on && st.sel != null && st.cmp == null) { scPanel(); return; }
   const r = ROWS[st.sel], code = r[0], p = PROV[r[2]], v = val(st.sel, key), nat = nationOf(key).value;
   if (st.cmp != null) { tt.textContent = r[1] + ' y ' + ROWS[st.cmp][1]; body.innerHTML = compareHTML(); $('xbtn').onclick = () => select(null); $('cmpx').onclick = () => setCompare(null); syncCaret(); renderAttr(); return; }
-  tt.textContent = r[1];
+  tt.textContent = r[1]; $('pval').textContent = isNum(v) ? fmt(v, key) + unitTail(key) : 'sin dato'; // shown in the peek next to the name
   const others = ['income', 'age_mean', 'growth', 'density'].filter((k) => k !== key).slice(0, 2);
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
@@ -1524,26 +1499,45 @@ function lazyWatch() {
 }
 function panelFacts(code, prov) { const lz = !lazyOk(code) && lazyPending() ? `<div class="m-lazy" data-lz="${esc(code)}"></div>` : ''; const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return lz + (h ? `<div class="m-facts">${h}</div>` : ''); }
 function renderAttr() {
+  if (EL.on && st.sel == null && !SC.on) { // the election view credits its own source and the municipal limits (GISCO asks for it on every view of the map)
+    const lim = ((D.meta && D.meta.sources || '').match(/Límites municipales:[^.]*\./) || [''])[0];
+    $('attr').innerHTML = elecAttrHTML() + (lim ? ' ' + esc(lim) : ''); return;
+  }
   if (HS.on) { $('attr').textContent = [HS.data.meta.attribution, ...histTraced(histCut()).map((k) => (HS.data.meta.trazados[k] || {}).credito)].filter(Boolean).join(' '); return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
   const teCredit = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados (PDF de 21-03-2022). Elaboración propia.';
   const limits = ((D.meta && D.meta.sources || '').match(/Límites municipales:[^.]*\./) || [''])[0]; // GISCO credit: the licence asks for it on every view that draws the municipal map
-  const at = $('attr'), rest = (TE.on ? [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', teCredit, energyAttr(), nuclearAttr(), hospAttr(), fuelAttr(), limits] : [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()]).filter(Boolean).filter((a, i, all) => !all.some((b, j) => j !== i && b.includes(a) && (b.length > a.length || j < i))).join(' '); // a credit already inside another one (same sentence from two sources) shows once
+  const at = $('attr'), wasOpen = !!at.querySelector('details[open]');
+  const air = st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', rail = st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '';
+  const indView = !(V.on || T.panel || WX.panel || EL.on || PS.on || TE.on) && IND_BY[st.key];
+  // what the view shows (always visible, with the licence notices) and the rest of the site's sources (a disclosure), so the fixed footer stays short and never covers the panel button
+  const now = (TE.on ? [air, rail, teCredit, energyAttr(), nuclearAttr(), hospAttr(), fuelAttr()] : [air, rail, indView ? 'Fuente: ' + indView.source.replace(/\.$/, '') + '.' : '', PS.on ? psAttr() : '', transpAttr(), st.layers.energy ? energyAttr() : '', st.layers.nuclear ? nuclearAttr() : '', st.layers.hospitals ? hospAttr() : '', st.layers.fuel ? fuelAttr() : '', SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', pts && D.meta && D.meta.points_sources, sueldosAttr()]).filter(Boolean).filter((x, i, all) => !all.some((y, j) => j !== i && y.includes(x) && (y.length > x.length || j < i))).map(esc); // a credit already inside another one (same sentence from two sources) shows once
+  if (!TE.on && EL.on) { const e = elecAttrHTML(); if (e) now.push(e); }
+  if (limits) now.push(esc(limits));
+  const panelCr = TE.on ? [] : [!PS.on && psAttr(), !EL.on && elecAttr(), !st.layers.energy && energyAttr(), !st.layers.nuclear && nuclearAttr(), !st.layers.hospitals && hospAttr(), pmpAttr(), dvAttr(), cpAttr(), !st.layers.fuel && fuelAttr()].filter(Boolean); // credits of blocks inside the municipality panel go in the disclosure
+  const metaSrc = (D.meta && D.meta.sources || '').replace(limits, '');
+  const more = TE.on ? '' : [...panelCr.filter((x) => !metaSrc.replace(/\s+/g, ' ').includes(x.replace(/\s+/g, ' ').trim())), metaSrc].join(' ').replace(/\s+/g, ' ').trim(); // a panel credit already inside the site sources shows once
+  const nMore = more ? more.split(/\.\s+(?=[A-ZÁÉÍÓÚ])/).length : 0;
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
     at.append(document.createTextNode('Tiempo: '), a, document.createTextNode('. Predicción tal como la emite AEMET. '));
   }
-  at.append(document.createTextNode(rest));
+  const nowEl = document.createElement('span'); nowEl.innerHTML = now.join(' '); at.append(nowEl);
+  if (nMore) {
+    const d = document.createElement('details'); d.className = 'src'; d.open = wasOpen;
+    const sm = document.createElement('summary'); sm.textContent = `Fuentes (${nMore})`; d.append(sm, document.createTextNode(more)); at.append(d);
+  }
 }
 function select(code) {
+  if (code != null && !booting && !inApply) wantPush();
   scLeave();
   st.sel = code == null ? null : IDX[code]; hover = null; if (st.sel != null) { T.panel = false; WX.panel = false; V.on = false; }
   if (st.sel == null || st.cmp === st.sel) st.cmp = null;
   if (st.sel == null || !HS.on) { st.pick = false; pickQ = ''; }
   if (st.sel != null) {
     const c = CENT[CODES[st.sel]]; if (c && !HS.on) { view.k = 4; view.cx = c[0]; view.cy = c[1]; clamp(); }
-    if (phone()) { $('panel').classList.add('open'); syncCaret(); }
+    if (phone()) { const pn = $('panel'); if (!pn.classList.contains('open')) pn.classList.add(HS.on || TE.on || PS.on ? 'open' : 'peek'); syncCaret(); } // a municipality starts as a peek (name + value) so the bar and legend stay visible
     if (st.cmp != null) { resize(); fitBoth(); }
   }
   updateLabels(); renderPanel(); resize(); writeHash();
@@ -1553,7 +1547,7 @@ let booting = true;
 function writeHash() {
   if (booting || HS.pending) return;
   const p = new URLSearchParams();
-  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); try { history.replaceState(null, '', location.pathname + location.search + '#' + p.toString().replace(/%2C/gi, ',')); } catch (_) { /* sandboxed frame */ } return; }
+  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); commitHash(p.toString().replace(/%2C/gi, ','), p); return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
   if (SC.on) p.set('sec', '1');
   if (st.sel != null && st.cmp != null) p.set('c', CODES[st.cmp]);
@@ -1563,12 +1557,27 @@ function writeHash() {
   if (V.on) p.set('v', V.kind === 'transp' ? 'transparencia' : 'sueldos');
   if (PS.on) p.set('v', 'personajes');
   if (TE.on) p.set('v', 'terrorismo');
-  if (EL.on) { p.set('v', 'elecciones'); if (EL.year !== '2023') p.set('ey', EL.year); }
-  const h = p.toString().replace(/%2C/gi, ',');
-  try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
+  if (EL.on) { p.set('v', 'elecciones'); if (elSpec() !== '2023') p.set('ey', elSpec()); if (elProvMode() && EL.prov) p.set('ep', EL.prov);  }
+  commitHash(p.toString().replace(/%2C/gi, ','), p);
+}
+/* Back button: opening a municipality, opening a view or entering Historia adds a history entry (pushState); every other change
+   (indicator, year, layers, election, province, closing) rewrites the current one. applyHash never pushes. */
+let inApply = 0, lastHref = location.href, pushUntil = 0;
+const wantPush = () => { pushUntil = Date.now() + 2000; }; // a user action that opens something: its next hash write adds a history entry
+function commitHash(h, p) {
+  const opens = p.has('h') || p.has('v') || p.has('m'), url = location.pathname + location.search + (h ? '#' + h : '');
+  let push = false;
+  if (pushUntil && !inApply) {
+    if (Date.now() > pushUntil) pushUntil = 0;
+    else if (!opens) return; // transitional state while the view switches (the old one closes first): keep the current entry as it is
+    else { push = ('#' + h) !== location.hash; pushUntil = 0; }
+  }
+  try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch (_) { /* sandboxed frame */ }
+  lastHref = location.href;
 }
 function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
-function applyHash() {
+function applyHash() { inApply++; pushUntil = 0; try { applyHash1(); } finally { inApply--; } }
+function applyHash1() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(false); histPobParse(p); histApply(+p.get('h'), m); return; }
   if (HS.on) { histOff(false); redraw(); }
@@ -1581,7 +1590,7 @@ function applyHash() {
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   const wantE = p.get('v') === 'elecciones';
-  if (wantE) { const ey = p.get('ey') === '2019' ? '2019' : '2023'; if (!EL.on || EL.year !== ey) openElec(ey, true); } else if (EL.on) elOff();
+  if (wantE) { const ns = elNorm(p.get('ey')), ep = p.get('ep'), np = (ns[0] === 'c' || ns[0] === 'r') && /^\d\d$/.test(ep || '') ? ep : null; EL.prov = np; if (!EL.on || elSpec() !== ns) openElec(ns, true); else elRefresh(false); if (p.has('lay')) writeHash(); } else if (EL.on) elOff(); // an old &lay=a|b|c link opens the view and loses the parameter
   const wantT = p.get('v') === 'terrorismo';
   if (wantT) { if (!TE.on) openTerr(true); } else teOff(false);
   const wantP = p.get('v') === 'personajes';
@@ -1593,7 +1602,8 @@ function applyHash() {
   if (m && IDX[m] != null && p.get('sec') === '1' && !c && !wantV && !ly.includes('trains') && !ly.includes('planes')) scEnter(m); else if (SC.on) { scExit(); if (st.cmp != null) { fitBoth(); redraw(); } }
   writeHash(); // setIndicator/teOff/elOff rewrote it without the view when the hash carried one: restore what is on screen
 }
-window.addEventListener('hashchange', applyHash);
+function onNav() { if (booting || location.href === lastHref) return; lastHref = location.href; applyHash(); }
+window.addEventListener('hashchange', onNav); window.addEventListener('popstate', onNav);
 
 /* sueldos: the "Sueldos públicos" view (national pay tables from sueldos.json, fetched when first needed) and the mayor's-pay lines of the municipality panel */
 const V = { on: false, kind: 'sueldos', g: 0, data: null, p: null, err: false };
@@ -1739,7 +1749,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec('c2023'); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -1753,16 +1763,38 @@ $('pbody').addEventListener('click', (e) => {
   if (s) { V.g = +s.dataset.sg; renderPanel(); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
   if (e.target.closest('#sw-map')) { setIndicator('mayor_pay'); if (phone()) { $('panel').classList.remove('open'); syncCaret(); resize(); } }
 });
-/* elecciones: municipal elections of 2023 and 2019 (elecciones.json, 3.3 MB: fetched once, the first time a municipality or the view is opened) */
-const EL = { on: false, year: '2023', my: '2023', myCode: null, data: null, p: null, err: false, tally: {} };
-function loadElec() {
-  if (EL.data) return Promise.resolve(EL.data);
-  if (!EL.p) EL.p = fetch(dataURL('../data/elecciones.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (EL.data = d)).catch((e) => { EL.p = null; EL.err = true; throw e; });
-  return EL.p;
+/* elecciones: ONE view over three data sets, each fetched lazily the first time it is needed:
+   Congreso 1977-2023 and referéndums 1976-2005 by province (historia_votos.json), Segunda República 1933/1936 by municipality (Atlas, own licence), municipales 2019/2023 (elecciones.json) and 1979 (elecciones_1979.json) by municipality.
+   Hash: ey=c<id> Congreso (c2023, c2019-11), r<year> referéndum, g<year> Atlas 1933/1936, ey=<year> municipales (2019, 2023, 1979; m<year> also read), ep=<INE2> selected province. The old &lay=a|b|c is ignored. */
+const EL = { kind: 'm', year: '2023', cid: '2023', gy: '1936', ry: '1986', muni: null, cards: '', G: null, prov: null, my: '2023', myCode: null, data: null, d79: null, H: null, p: {}, err: false, tally: {} };
+let elOn = false;
+function elBodyClass() { document.body.classList.toggle('el-on', elOn); }
+Object.defineProperty(EL, 'on', { enumerable: true, get: () => elOn, set: (v) => { elOn = !!v; elBodyClass(); } }); // every view that clears EL.on also clears the body class
+const EL_CIDS = ['1977', '1979', '1982', '1986', '1989', '1993', '1996', '2000', '2004', '2008', '2011', '2015', '2016', '2019-04', '2019-11', '2023'];
+const EL_YEARS = ['1979', '2019', '2023'], EL_REF = ['1976', '1978', '1986', '2005'], EL_GY = ['1933', '1936'];
+const elProvMode = () => EL.kind === 'c' || EL.kind === 'r'; // painted by province
+const elProvs = () => (EL.kind === 'r' ? EL.H.referendums[EL.ry] : elCong());
+const EL_FILES = { data: 'elecciones.json', d79: 'elecciones_1979.json', H: 'historia_votos.json', G: 'historia_elecciones_republica.json' };
+// colour per grupo (the municipal palette where the same party exists); each is label-independent
+const EL_GC = { psoe: '#D7263D', pp: '#1F6FB5', ucd: '#7FB7E6', cds: '#5FA8A0', cd: '#4A86B8', vox: '#5CA83A', cs: '#EE7C1A', upyd: '#E6007E', 'pce-iu': '#8B1E2D', 'podemos-up': '#A3236E', sumar: '#C4467F', 'mas-pais': '#7DBF6A', erc: '#F2A900', ciu: '#1BA7A0', cdc: '#1BA7A0', junts: '#14867F', pdpc: '#5BB9B3', udc: '#5BB9B3', fdc: '#5BB9B3', icv: '#6A9E3C', pnv: '#0B7A3E', hb: '#A8C400', bildu: '#8DAA00', ee: '#B5CC3A', ea: '#7FA83C', nabai: '#3F8F6F', gbai: '#3F8F6F', bng: '#6FA8DC', cg: '#9CC3E6', cc: '#E8C500', nc: '#D9A441', aic: '#D9A441', upc: '#D9A441', upn: '#4B5FB3', 'navarra-suma': '#6C7CC4', pa: '#3E8E4A', par: '#7A8B2E', cha: '#9B4F96', uv: '#C48B2C', compromis: '#C7691B', prc: '#B03A6E', fac: '#4E7DA8', 'teruel-existe': '#3E8E7E', cup: '#E5B800', 'psp-us': '#E27A86', otros: '#B8B8B8' };
+const elGC = (id) => EL_GC[id] || '#8C8C8C';
+const elSpec = () => (EL.kind === 'c' ? 'c' + EL.cid : EL.kind === 'g' ? 'g' + EL.gy : EL.kind === 'r' ? 'r' + EL.ry : EL.year);
+function elNorm(s) { s = String(s || ''); if (/^g(1933|1936)$/.test(s) || /^r(1976|1978|1986|2005)$/.test(s)) return s; const c = /^c(\d{4}(?:-\d{2})?)$/.exec(s); if (c && EL_CIDS.includes(c[1])) return 'c' + c[1]; const m = /^m?(\d{4})$/.exec(s); return m && EL_YEARS.includes(m[1]) ? m[1] : '2023'; }
+function elApply(s) { const n = elNorm(s); if (n[0] === 'g') { EL.kind = 'g'; EL.gy = n.slice(1); } else if (n[0] === 'r') { EL.kind = 'r'; EL.ry = n.slice(1); } else if (n[0] === 'c') { EL.kind = 'c'; EL.cid = n.slice(1); } else { EL.kind = 'm'; EL.year = n; } return n; }
+const elKey = () => (EL.kind === 'c' || EL.kind === 'r' ? 'H' : EL.kind === 'g' ? 'G' : EL.year === '1979' ? 'd79' : 'data');
+const elReady = () => !!EL[elKey()];
+function elLoadKey(k) {
+  if (EL[k]) return Promise.resolve(EL[k]);
+  if (!EL.p[k]) { EL.err = false; EL.p[k] = fetch(dataURL('../data/' + EL_FILES[k])).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (EL[k] = d)).catch((e) => { EL.p[k] = null; EL.err = true; throw e; }); }
+  return EL.p[k];
 }
+const loadElec = () => elLoadKey('data'); // the 2019/2023 file also feeds the municipality panel
+const elLoad = () => elLoadKey(elKey());
+const elD = () => (EL.year === '1979' ? EL.d79 : EL.data); // municipal data set of the current year
+const elCong = () => EL.H.congreso[EL.cid] || EL.H.congreso['2023'];
 function elTally(y) { // totals of the lists published per municipality (top 8 in 2023, top 5 in 2019), by party key
   if (EL.tally[y]) return EL.tally[y];
-  const t = {}, E = EL.data; let n = 0;
+  const t = {}, E = y === '1979' ? EL.d79 : EL.data; let n = 0;
   for (const k in E.parties) t[k] = { votes: 0, seats: 0, won: 0 };
   for (const code in E.munis) {
     const e = E.munis[code][y]; if (!e) continue; n++;
@@ -1771,74 +1803,250 @@ function elTally(y) { // totals of the lists published per municipality (top 8 i
   }
   return (EL.tally[y] = { t, n });
 }
-function elPaint() { // colour the map by the party key of the most-voted list
-  const E = EL.data, keys = Object.keys(E.parties), ix = {}; keys.forEach((k, i) => (ix[k] = i));
+/* Congreso: per province the votes and seats by grupo, in votes order (otros last) */
+function elProvAgg(e, code) {
+  if (!code) return { ...e.total, groups: e.grupos.map((g) => ({ id: g.id, votos: g.votos, escanos: g.escanos || 0 })) };
+  const pr = e.provincias[code]; if (!pr) return null;
+  const sg = {}; for (const p of e.partidos) sg[p.siglas] = p.grupo;
+  const by = {};
+  for (const s in pr.votos) { const g = sg[s] || 'otros'; (by[g] ||= { id: g, votos: 0, escanos: 0 }).votos += pr.votos[s]; }
+  for (const s in pr.escanos) { const g = sg[s] || 'otros'; (by[g] ||= { id: g, votos: 0, escanos: 0 }).escanos += pr.escanos[s]; }
+  const groups = Object.values(by).sort((a, b) => (a.id === 'otros') - (b.id === 'otros') || b.votos - a.votos);
+  return { ...pr, groups };
+}
+const EL_QP = ['#d9a21b', '#7a5ea8', '#2a9d8f', '#c8643b', '#6b8e23', '#8c6d46', '#4a90a4', '#b5547c', '#9aa84a', '#5f6b7a', '#d98cb3', '#3d7a5a', '#a67c00', '#8f9fb3', '#b0603a']; // qualitative, no left/right hues; one per Atlas category in the order of meta.categorias
+const EL_RD = ['#8a3d06', '#c9772b', '#ecc08f', '#f1e6a6', '#9ad0c7', '#3f958a', '#0b4f49'], EL_RE = [-70, -40, -10, 10, 40, 70]; // Sí menos No, 7 classes centred on Sí = No
+const elRefV = (r) => r.si + r.no + r.blanco; // valid votes of a referendum: sí + no + blancos
+const elRefD = (r) => { const v = elRefV(r); return v > 0 ? (r.si - r.no) / v * 100 : null; };
+const elRefC = (d) => { let k = 0; while (k < EL_RE.length && d >= EL_RE[k]) k++; return k; };
+let hatchP = null;
+function elHatch(s) { // 'sin dato' fill: light grey with diagonal lines, 6 css px tile whatever the zoom
+  if (!hatchP) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#ece9e1'; g.fillRect(0, 0, 8, 8); g.strokeStyle = '#bdb8ac'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-1, 9); g.lineTo(9, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(7, 9); g.lineTo(9, 7); g.stroke(); hatchP = gB.createPattern(c, 'repeat'); }
+  try { hatchP.setTransform(new DOMMatrix().scale(1 / s)); } catch (e) {}
+  return hatchP;
+}
+function elPaint() { // colour the map: municipales by the party key of the most-voted list; Congreso by the grupo that won the province; Referéndum by Sí - No; Atlas by the category with most votes
+  hatchP = null;
+  if (EL.kind === 'r') {
+    const P = EL.H.referendums[EL.ry].provincias; palette = EL_RD.concat([css('--nodata', '#d6d2c8')]); colors = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const pr = P[ROWS[i][2]], d = pr ? elRefD(pr) : null; colors[i] = d == null ? EL_RD.length : elRefC(d); }
+    return;
+  }
+  if (EL.kind === 'g') {
+    const e = EL.G.elecciones[EL.gy], all = Object.keys(EL.G.meta.categorias), ix = {}; all.forEach((k, i) => (ix[k] = i));
+    palette = all.map((k, i) => EL_QP[i % EL_QP.length]).concat([css('--nodata', '#d6d2c8')]); colors = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const r = e.municipios[CODES[i]]; colors[i] = r && r[0] > 0 && r[6] != null && ix[e.categorias[r[6]]] != null ? ix[e.categorias[r[6]]] : all.length; }
+    return;
+  }
+  if (EL.kind === 'c') {
+    const e = elCong(), ids = [...new Set(Object.values(e.provincias).map((p) => p.gana))], ix = {}; ids.forEach((k, i) => (ix[k] = i));
+    palette = ids.map(elGC).concat([css('--nodata', '#d6d2c8')]); colors = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const p = e.provincias[ROWS[i][2]]; colors[i] = p && ix[p.gana] != null ? ix[p.gana] : ids.length; }
+    return;
+  }
+  const E = elD(), keys = Object.keys(E.parties), ix = {}; keys.forEach((k, i) => (ix[k] = i));
   palette = keys.map((k) => E.parties[k].color).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N);
   for (let i = 0; i < N; i++) { const m = E.munis[CODES[i]], e = m && m[EL.year], w = e && e.win; colors[i] = w && ix[w] != null ? ix[w] : keys.length; }
 }
+/* province borders: the municipal edges do not match one to one across provinces, so the province map is rasterised once (3 px per map unit, one flat colour per province)
+   and the borders are the pixel boundaries between two different provinces (anti-aliased pixels are skipped); result = vector segments in map units, drawn at any zoom */
+let PB = null;
+function elBorders() {
+  if (PB) return PB;
+  const K = 3, w = Math.ceil(SW * K), h = Math.ceil(SH * K), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', { willReadFrequently: true }), codes = [...new Set(ROWS.map((r) => r[2]))].sort(), idOf = {}; codes.forEach((c, i) => (idOf[c] = i + 1));
+  g.fillStyle = 'rgb(0,255,0)'; g.fillRect(0, 0, w, h); g.setTransform(K, 0, 0, K, 0, 0); g.lineWidth = 0.8; g.lineJoin = 'round';
+  const byId = codes.map(() => []); for (let i = 0; i < N; i++) if (PATHS[i]) byId[idOf[ROWS[i][2]] - 1].push(PATHS[i]);
+  byId.forEach((list, i) => { const c = `rgb(${(i + 1) * 4},${255 - (i + 1) * 4},${((i + 1) * 7) % 256})`; g.fillStyle = c; g.strokeStyle = c; for (const P of list) { g.fill(P); g.stroke(P); } });
+  const px = g.getImageData(0, 0, w, h).data, all = [], by = codes.map(() => []);
+  const add = (a, b, seg) => { if (a && b) all.push(seg); if (a) by[a - 1].push(seg); if (b) by[b - 1].push(seg); };
+  const val = (o) => { const v = px[o]; return v % 4 === 0 && px[o + 1] === 255 - v && px[o + 2] === ((v >> 2) * 7) % 256 && px[o + 3] === 255 ? v >> 2 : -1; }; // -1 = anti-aliased pixel (the three channels must agree)
+  for (let y = 0; y < h; y++) { let prev = -1, pos = 0; for (let x = 0; x < w; x++) { const v = val((y * w + x) * 4); if (v < 0) continue; if (prev >= 0 && v !== prev) add(prev, v, `M${((pos + x) / 2 + 0.5) / K} ${y / K}v${1 / K}`); prev = v; pos = x; } }
+  for (let x = 0; x < w; x++) { let prev = -1, pos = 0; for (let y = 0; y < h; y++) { const v = val((y * w + x) * 4); if (v < 0) continue; if (prev >= 0 && v !== prev) add(prev, v, `M${x / K} ${((pos + y) / 2 + 0.5) / K}h${1 / K}`); prev = v; pos = y; } }
+  const P = {}; codes.forEach((c, i) => (P[c] = new Path2D(by[i].join(''))));
+  return (PB = { all: new Path2D(all.join('')), by: P });
+}
+function elDrawBorders() { // called by drawBase in Congreso mode, municipal strokes already left out
+  const s = scale(), fr = frame();
+  if (EL.prov) { gB.fillStyle = 'rgba(255,255,255,.58)'; for (let i = 0; i < N; i++) if (PATHS[i] && ROWS[i][2] !== EL.prov && visible(i, fr)) gB.fill(PATHS[i]); }
+  gB.lineCap = 'round'; gB.lineJoin = 'round'; gB.strokeStyle = 'rgba(22,33,31,.82)'; gB.lineWidth = 1.15 / s; gB.stroke(elBorders().all);
+}
+function elDrawTop() {
+  const B = elBorders(), s = scale(), hp = hover != null && ROWS[hover] ? ROWS[hover][2] : null;
+  gT.lineJoin = 'round'; gT.lineCap = 'round';
+  if (hp && hp !== EL.prov && B.by[hp]) { gT.lineWidth = 2 / s; gT.strokeStyle = css('--ink', '#16211f'); gT.stroke(B.by[hp]); }
+  if (EL.prov && B.by[EL.prov]) { gT.lineWidth = 4.5 / s; gT.strokeStyle = '#fff'; gT.stroke(B.by[EL.prov]); gT.lineWidth = 2.4 / s; gT.strokeStyle = css('--b', '#b45309'); gT.stroke(B.by[EL.prov]); }
+}
 function elOff() { if (!EL.on) return; EL.on = false; setIndicator(st.key, st.yi, true); } // back to the indicator colours
 function closeElec() { elOff(); renderPanel(); resize(); writeHash(); }
-function openElec(year, fromHash) { teOff(true);
+function elRefresh(hash) { if (!EL.on) return; if (elReady()) elPaint(); renderLegend(); mapLabel(); updateLabels(); renderPanel(); renderAttr(); redraw(); if (hash !== false) writeHash(); }
+function openElec(spec, fromHash) { teOff(true);
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
-  psOff(); scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
+  psOff(); scExit(); EL.on = true; elApply(spec || 'c2023'); EL.muni = null; if (!fromHash || !elProvMode()) EL.prov = null; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
-  if (EL.data) elPaint();
+  if (elReady()) elPaint();
   renderBar(); renderNat(); renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
-  loadElec().then(() => { if (EL.on) { elPaint(); renderLegend(); mapLabel(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (EL.on) renderPanel(); });
+  elLoad().then(() => { if (EL.on) elRefresh(false); }).catch(() => { if (EL.on) renderPanel(); });
 }
-function elSetYear(y) { EL.year = y; elPaint(); renderLegend(); mapLabel(); renderPanel(); redraw(); writeHash(); }
+function elGo(spec) { // the selector, or the 2019/2023 toggle of a municipality panel: another election, same view
+  elApply(spec); EL.prov = null; EL.muni = null; hover = null; if (elReady()) elPaint(); renderLegend(); mapLabel(); renderPanel(); redraw(); writeHash();
+  elLoad().then(() => { if (EL.on) elRefresh(false); }).catch(() => { if (EL.on) renderPanel(); });
+}
+const elSetYear = (y) => elGo(y);
+function elPickMuni(j) { EL.muni = j >= 0 && j !== EL.muni ? j : null; renderPanel(); redraw(); const b = $('pbody'); if (b) b.scrollTop = 0; }
+function elPick(code) { if (EL.kind === 'g') { EL.muni = null; renderPanel(); redraw(); return; } if (!elProvMode() || !EL.H) return; EL.prov = code && code !== EL.prov && elProvs().provincias[code] ? code : null; renderPanel(); redraw(); writeHash(); const b = $('pbody'); if (b) b.scrollTop = 0; }
 const elDot = (c) => `<i class="el-dot" style="background:${esc(c)}"></i>`;
-const elDate = (id) => { const e = EL.data.meta.elections.find((x) => x.id === id), a = e && /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.date); return a ? `${+a[3]} de ${MESES[+a[2] - 1]} de ${a[1]}` : id; };
+const elFecha = (s) => { const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return a ? `${+a[3]} de ${MESES[+a[2] - 1]} de ${a[1]}` : String(s || ''); };
+const elDate = (id) => { const e = elD().meta.elections.find((x) => x.id === id); return e ? elFecha(e.date) : id; };
+const elCidLabel = (id) => { const a = /^(\d{4})-(\d{2})$/.exec(id); return a ? MESES[+a[2] - 1] + ' ' + a[1] : id; };
+/* the group's short name, unless that name did not exist in this election (AP in 1977-1986, PCE in 1977-1982): then the siglas printed that year */
+function elGS(e, id) {
+  const m = (EL.H && EL.H.meta.grupos[id]) || {}, sc = (m.siglas_corta || id).toUpperCase(), ps = (e && e.partidos || []).filter((x) => x.grupo === id);
+  if (!ps.length || ps.some((x) => x.siglas.replace(/\./g, '').toUpperCase().split(/[^A-Z0-9ÁÉÍÓÚÑÇ']+/).includes(sc))) return m.siglas_corta || id;
+  return ps[0].siglas.replace(/\.$/, '');
+}
 function elTip(i) {
-  const m = EL.data.munis[CODES[i]], e = m && m[EL.year], w = e && e.win && EL.data.parties[e.win];
+  if (EL.kind === 'c') {
+    const e = elCong(), code = ROWS[i][2], pr = e.provincias[code], nm = PROV[code] ? PROV[code].name : code;
+    if (!pr) return `<b>${esc(nm)}</b><span>Congreso: sin dato</span>`;
+    const ag = elProvAgg(e, code), g = ag.groups.find((x) => x.id === pr.gana), gm = EL.H.meta.grupos[pr.gana] || {};
+    return `<b>${esc(nm)}</b><span>Más votado: ${esc(elGS(e, pr.gana))}${g && pr.validos ? ' · ' + esc(NF1.format(g.votos / pr.validos * 100)) + ' % de los votos válidos' : ''}</span>`;
+  }
+  if (EL.kind === 'r') { const code = ROWS[i][2], pr = EL.H.referendums[EL.ry].provincias[code], nm = PROV[code] ? PROV[code].name : code, v = pr && elRefV(pr); return `<b>${esc(nm)}</b><span>${pr && v ? `Sí ${esc(NF1.format(pr.si / v * 100))} % · No ${esc(NF1.format(pr.no / v * 100))} % de los votos válidos` : 'sin dato'}</span>`; }
+  if (EL.kind === 'g') { const r = EL.G.elecciones[EL.gy].municipios[CODES[i]], k = r && r[0] > 0 && r[6] != null ? EL.G.elecciones[EL.gy].categorias[r[6]] : null; return `<b>${esc(ROWS[i][1])}</b><span>${k ? esc(EL.G.meta.categorias[k].etiqueta) + ': ' + esc(NF1.format(r[8 + r[6]] / 10)) + ' % de los votos' : 'Sin dato o sin ganador claro'}</span>`; }
+  const E = elD(), m = E.munis[CODES[i]], e = m && m[EL.year], w = e && e.win && E.parties[e.win];
   return `<b>${esc(ROWS[i][1])}</b><span>Municipales ${esc(EL.year)}: ${w ? 'lista más votada ' + esc(w.label) : 'sin dato'}</span>`;
 }
 function elLegendHTML() {
-  const E = EL.data, t = elTally(EL.year).t;
+  if (EL.kind === 'r') { const L = ['No: más de 70', 'No: 40 a 70', 'No: 10 a 40', 'Sí = No (±10)', 'Sí: 10 a 40', 'Sí: 40 a 70', 'Sí: más de 70']; return `<li class="el-lh">Sí menos No, en puntos sobre los votos válidos (sí + no + blancos):</li>` + L.map((t, i) => `<li><i style="background:${EL_RD[i]}"></i>${t}</li>`).join('') + `<li><i style="background:var(--nodata)"></i>${NA}</li>`; }
+  if (EL.kind === 'g') {
+    const e = EL.G.elecciones[EL.gy], all = Object.keys(EL.G.meta.categorias), n = {}; let none = 0;
+    for (const c in e.municipios) { const r = e.municipios[c]; if (r[0] > 0 && r[6] != null) { const k = e.categorias[r[6]]; n[k] = (n[k] || 0) + 1; } else none++; }
+    return `<li class="el-lh">Categoría del Atlas con más votos en el municipio:</li>` + all.filter((k) => n[k]).sort((a, b) => n[b] - n[a]).map((k) => `<li><i style="background:${EL_QP[all.indexOf(k) % EL_QP.length]}"></i>${esc(EL.G.meta.categorias[k].etiqueta)} ${esc(NF0.format(n[k]))}</li>`).join('') + `<li><i class="hatch"></i>Sin dato o sin ganador claro ${esc(NF0.format(none))}</li>`;
+  }
+  if (EL.kind === 'c') {
+    const e = elCong(), n = {}; for (const c in e.provincias) n[e.provincias[c].gana] = (n[e.provincias[c].gana] || 0) + 1;
+    return `<li class="el-lh">Provincias donde fue el grupo más votado:</li>` + Object.keys(n).sort((a, b) => n[b] - n[a]).map((k) => `<li><i style="background:${esc(elGC(k))}"></i>${esc(elGS(e, k))} ${n[k]}</li>`).join('');
+  }
+  const E = elD(), t = elTally(EL.year).t;
   const top = Object.keys(t).filter((k) => t[k].won > 0).sort((a, b) => t[b].won - t[a].won).slice(0, 10);
   return `<li class="el-lh">Municipios donde fue la lista más votada (${EL.year}):</li>` + top.map((k) => `<li><i style="background:${esc(E.parties[k].color)}"></i>${esc(E.parties[k].label)} ${esc(NF0.format(t[k].won))}</li>`).join('') + `<li><i style="background:var(--nodata)"></i>${NA}</li>`;
 }
-function elecAttr() { return EL.data && (EL.on || (st.sel != null && !SC.on && !HS.on)) ? EL.data.meta.attribution : ''; }
+function elecAttrHTML() {
+  if (EL.on && EL.kind === 'g' && elReady()) { const m = EL.G.meta; return `${esc(String(m.cita).replace(m.licencia_url, '').trim())} Licencia <a href="${esc(m.licencia_url)}" target="_blank" rel="noopener">${esc(m.licencia)}</a>. Uso no comercial y con la misma licencia.`; }
+  return esc(elecAttr());
+}
+function elecAttr() {
+  if (EL.on) { if (!elReady()) return ''; return EL.kind === 'c' ? `Congreso: resultados por provincia del Ministerio del Interior (${EL.H.meta.licencia}).` : EL.kind === 'r' ? `Referéndums: resultados por provincia del Ministerio del Interior (${EL.H.meta.licencia}).` : EL.kind === 'g' ? `${EL.G.meta.cita} ${EL.G.meta.licencia}.` : elD().meta.attribution; }
+  return EL.data && st.sel != null && !SC.on && !HS.on ? EL.data.meta.attribution : '';
+}
 // One block in the municipality panel (inside .m-facts), whether or not the view is on; the file loads when a municipality is opened.
 function elecLine(code) {
   if (!EL.data) {
     if (!EL.err && lazyOk(code)) loadElec().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
-  const E = EL.data, ms = E.munis[code] || {}, y = EL.on ? EL.year : (EL.myCode === code ? EL.my : '2023'), e = ms[y], other = y === '2023' ? '2019' : '2023';
-  const tg = ms[other] ? `<button type="button" class="el-tg" data-eym="${other}">${other === '2019' ? 'Ver 2019' : 'Ver 2023'}</button>` : '';
-  if (!e) return `<div class="m-el"><p class="cap m-extra">🗳️ Municipales ${y}: sin datos en el fichero de Interior.</p>${tg}</div>`;
-  const w = e.win && E.parties[e.win], wl = e.lists.find((l) => l[0] === e.win);
-  let t = `🗳️ Municipales ${y}: `;
-  t += w ? `lista más votada ${elDot(w.color)}<b>${esc(w.label)}</b>${wl && isNum(wl[3]) && isNum(e.concejales) ? `, ${wl[3]} concejales de ${e.concejales}` : ''}` : 'sin votos por lista';
-  if (isNum(e.part)) t += `; participación ${esc(NF1.format(e.part))} %`;
-  // top 5 lists plus any further list that won seats; open-list towns (votes do not add up to the valid votes) show votes, not %
-  const shown = e.lists.filter((l, i) => i < 5 || (isNum(l[3]) && l[3] > 0)), sumV = e.lists.reduce((a, l) => a + (l[2] || 0), 0);
-  const open = !e.validos || sumV > e.validos || e.lists.some((l) => l[2] > e.validos);
-  const rows = shown.map((l) => {
-    const c = (E.parties[l[0]] || {}).color || '#b8b8b8', pc = e.validos ? l[2] / e.validos * 100 : null;
-    const nm = String(l[1]).replace(/\s*-\s*EQUIPO\b.*$/i, '');
-    return `<li class="el-r"><span class="el-a">${elDot(c)}${esc(nm)}</span><div class="track"><i style="width:${pc == null ? 0 : Math.max(2, Math.min(100, pc))}%;background:${esc(c)}"></i></div><span class="row-v">${open ? esc(NF0.format(l[2] || 0)) + ' votos · ' : (pc == null ? '' : esc(NF1.format(pc)) + ' % · ')}${isNum(l[3]) ? l[3] : '–'}</span></li>`;
-  }).join('');
-  const seatsShown = shown.reduce((a, l) => a + (l[3] || 0), 0), rest = isNum(e.concejales) ? e.concejales - seatsShown : 0;
-  const more = e.lists.length > shown.length || rest > 0 ? ` Solo se muestran las listas más votadas${rest > 0 ? '; ' + rest + (rest === 1 ? ' concejal queda' : ' concejales quedan') + ' en listas no mostradas' : ''}.` : '';
-  const cap = open ? 'Cada fila: votos de la lista y concejales (lista abierta: los votos pueden no sumar los votos válidos).' : 'Cada fila: % de votos válidos y concejales.';
-  return `<div class="m-el"><p class="cap m-extra">${t}</p><ul class="el-bars" aria-label="Listas más votadas: votos y concejales">${rows}</ul><p class="cap el-note">${cap}${more} La lista más votada no siempre gobierna: la alcaldía depende de los pactos.</p>${tg}</div>`;
+  return muniElecHTML(EL.data, code, EL.on && EL.kind === 'm' && EL.year !== '1979' ? EL.year : (EL.myCode === code ? EL.my : '2023'));
 }
-function elecHTML() {
-  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🗳️ Municipales</div><h2 class="p-h sw-h">Qué lista fue la más votada en cada municipio</h2>`;
-  if (!EL.data) return h + `<p class="cap">${EL.err ? 'No se pudieron cargar las elecciones. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
-  const E = EL.data, { t, n } = elTally(EL.year);
-  h += `<div class="seg" role="group" aria-label="Elecciones">${E.meta.elections.map((x) => `<button type="button" data-eyv="${esc(x.id)}" aria-pressed="${x.id === EL.year}"${x.id === EL.year ? ' class="on"' : ''}>${esc(x.id)}</button>`).join('')}</div>`;
-  h += `<p class="p-sub">Municipales del ${esc(elDate(EL.year))}. El color es el de la lista más votada, no el del alcalde: la alcaldía depende de los pactos. ${esc(NF0.format(n))} municipios con dato; los demás salen en gris.</p>`;
-  const ks = Object.keys(t).filter((k) => t[k].votes > 0 || t[k].seats > 0).sort((a, b) => t[b].votes - t[a].votes), mx = Math.max(1, ...ks.map((k) => t[k].votes));
-  h += `<h3 class="m-lab">Votos y concejales en toda España</h3><ul>${ks.map((k) => `<li class="sr"><div class="sr-t"><span>${elDot(E.parties[k].color)}${esc(E.parties[k].label)}</span><b>${esc(NF0.format(t[k].votes))} votos</b></div><div class="track"><i style="width:${Math.max(1, t[k].votes / mx * 100)}%;background:${esc(E.parties[k].color)}"></i></div><p class="cap">${esc(NF0.format(t[k].seats))} concejales · lista más votada en ${esc(NF0.format(t[k].won))} municipios</p></li>`).join('')}</ul>`;
-  h += `<p class="cap el-note">${E.parties.sumar && E.parties.sumar.note ? esc(E.parties.sumar.note) + ' ' : ''}Suma de las listas publicadas por municipio (las 8 más votadas en 2023 y las 5 en 2019). ${esc(E.meta.notes[0] || '')}</p>`;
+function elSelHTML() {
+  const cur = elSpec(), o = (v, t) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+  return `<label class="el-sel"><span class="sr-only">Elección</span><select id="el-sel" aria-label="Elección"><optgroup label="Congreso de los Diputados">${EL_CIDS.map((id) => o('c' + id, 'Congreso ' + elCidLabel(id))).join('')}</optgroup><optgroup label="Elecciones municipales">${EL_YEARS.map((y) => o(y, 'Municipales ' + y)).join('')}</optgroup><optgroup label="Referéndums">${EL_REF.map((y) => o('r' + y, 'Referéndum ' + y)).join('')}</optgroup><optgroup label="Segunda República">${EL_GY.map((y) => o('g' + y, 'Generales ' + y + ' (Atlas)')).join('')}</optgroup></select></label>`;
+}
+// one party card: siglas + name, big seats figure, % and votes line, thin bar in the party colour
+function elCard(c, sig, nom, big, bigLab, l1, l2, w) {
+  return `<li class="el-card"><div class="el-ct"><span class="el-cs">${elDot(c)}${esc(sig)}</span><span class="el-cn">${esc(nom)}</span><span class="el-cv"><b>${esc(big)}</b>${bigLab ? ' <small>' + esc(bigLab) + '</small>' : ''}</span></div><div class="el-cm"><span>${esc(l1)}</span><span>${esc(l2)}</span></div><div class="track"><i style="width:${Math.max(1, Math.min(100, w))}%;background:${esc(c)}"></i></div></li>`;
+}
+function elHemi(groups, total) {
+  const seats = []; for (const g of groups) for (let i = 0; i < g.escanos; i++) seats.push(g.id);
+  const n = seats.length; if (!n) return '';
+  const R = n > 200 ? 8 : n > 90 ? 6 : n > 30 ? 4 : n > 16 ? 3 : n > 4 ? 2 : 1, r1 = n > 30 ? 94 : 80, sp = R === 1 ? 12 : Math.min(n > 30 ? 8.5 : 20, (r1 - (n > 30 ? 38 : 40)) / (R - 1)), r0 = R === 1 ? r1 : r1 - sp * (R - 1);
+  const radii = Array.from({ length: R }, (_, i) => (R === 1 ? r1 : r0 + sp * i)), sum = radii.reduce((a, b) => a + b, 0); let left = n;
+  const cnt = radii.map((r, i) => { const c = i === R - 1 ? left : Math.round(n * r / sum); left -= c; return c; });
+  // standard parliament chart: every seat position (rows of growing radius), sorted by angle from left to right (ties by radius), then dealt to the groups in order: one contiguous wedge per group
+  const pts = []; radii.forEach((r, i) => { for (let j = 0; j < cnt[i]; j++) pts.push([Math.PI * (1 - (cnt[i] === 1 ? 0.5 : j / (cnt[i] - 1))), r]); });
+  pts.sort((p, q) => (Math.abs(q[0] - p[0]) > 1e-9 ? q[0] - p[0] : p[1] - q[1]));
+  const dot = Math.min(sp * 0.42, 9, cnt[R - 1] > 1 ? Math.PI * r1 / (cnt[R - 1] - 1) * 0.42 : 9, n > 30 ? 7 : 8);
+  const body = pts.map((p, i) => `<circle cx="${(100 + p[1] * Math.cos(p[0])).toFixed(1)}" cy="${(100 - p[1] * Math.sin(p[0])).toFixed(1)}" r="${dot.toFixed(2)}" fill="${esc(elGC(seats[i]))}"/>`).join('');
+  return `<svg class="el-hemi" viewBox="0 0 200 108" role="img" aria-label="Hemiciclo: ${n} escaños">${body}<text x="100" y="94" text-anchor="middle" class="el-ht">${n}</text><text x="100" y="104" text-anchor="middle" class="el-hs">escaños</text></svg>`;
+}
+function elecHead(h2) {
+  return `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🗳️ Elecciones</div>${elSelHTML()}<h2 class="p-h sw-h">${esc(h2)}</h2>`;
+}
+function elecCongHTML() {
+  const e = elCong(), M = EL.H.meta.grupos, code = EL.prov, ag = elProvAgg(e, code), pn = code && PROV[code] ? PROV[code].name : '';
+  let h = elecHead('Congreso ' + elFecha(e.fecha));
+  if (!ag) return h + `<p class="cap">Sin dato de esta provincia.</p>`;
+  const tot = ag.groups.reduce((a, g) => a + g.escanos, 0);
+  h += code ? `<div class="el-scope"><b>${esc(pn)}</b><button type="button" class="el-tg" data-elnat="1">España</button></div>` : `<div class="el-scope"><b>España</b><span class="cap">Pulsa una provincia del mapa para ver su resultado.</span></div>`;
+  h += elHemi(ag.groups, tot);
+  const val = ag.validos, rows = ag.groups.filter((g) => g.id !== 'otros' && (g.escanos > 0 || g.votos / val >= 0.01)), mx = Math.max(0.01, ...rows.map((g) => g.votos / val * 100));
+  h += `<ul class="el-cards" aria-label="Resultado por grupo">${rows.map((g) => { const m = M[g.id] || {}, pc = g.votos / val * 100; return elCard(elGC(g.id), elGS(e, g.id), m.nombre || g.id, g.escanos, 'escaños', NF1.format(pc) + ' %', NF0.format(g.votos) + ' votos', pc / mx * 100); }).join('')}</ul>`;
+  const shown = new Set(rows.map((g) => g.id)), rest = ag.groups.filter((g) => !shown.has(g.id)), rv = rest.reduce((a, g) => a + g.votos, 0), rs = rest.reduce((a, g) => a + g.escanos, 0);
+  if (rv > 0) h += `<p class="cap el-note">Otras candidaturas: ${esc(NF1.format(rv / val * 100))} % de los votos válidos${rs ? ', ' + rs + ' escaños' : ''}.</p>`;
+  if (ag.censo) h += `<p class="cap el-note">Participación ${esc(NF1.format(ag.votantes / ag.censo * 100))} % (${esc(NF0.format(ag.votantes))} de ${esc(NF0.format(ag.censo))} electores). Votos en blanco: ${esc(NF0.format(ag.blancos || 0))}; nulos: ${esc(NF0.format(ag.nulos || 0))}.</p>`;
+  h += `<p class="cap el-note">El % es sobre los votos válidos. Los grupos reúnen las candidaturas del mismo partido y sus federaciones; no son bloques. El color de cada provincia es el del grupo más votado, no el de quien obtuvo más escaños.</p>`;
   return h;
 }
+function elecMuniHTML() {
+  let h = elecHead('Municipales ' + (elReady() ? elDate(EL.year) : EL.year));
+  if (!elReady()) return h + `<p class="cap">${EL.err ? 'No se pudieron cargar las elecciones. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  const E = elD(), { t, n } = elTally(EL.year);
+  h += `<p class="p-sub">El color es el de la lista más votada, no el del alcalde: la alcaldía depende de los pactos. ${esc(NF0.format(n))} municipios con dato; los demás salen en gris.</p>`;
+  const ks = Object.keys(t).filter((k) => t[k].votes > 0 || t[k].seats > 0).sort((a, b) => t[b].votes - t[a].votes), mx = Math.max(1, ...ks.map((k) => t[k].won));
+  h += `<ul class="el-cards" aria-label="Listas por municipios ganados">${ks.map((k) => elCard(E.parties[k].color, E.parties[k].label, '', NF0.format(t[k].seats), 'concejales', NF0.format(t[k].won) + ' municipios', NF0.format(t[k].votes) + ' votos', t[k].won / mx * 100)).join('')}</ul>`;
+  h += `<p class="cap el-note">Municipios: aquellos donde la lista fue la más votada. Votos y concejales: suma de las listas publicadas por municipio (las 8 más votadas en 2023, las 5 en 2019). ${E.parties.sumar && E.parties.sumar.note ? esc(E.parties.sumar.note) + ' ' : ''}${esc(E.meta.notes[0] || '')}</p>`;
+  return h;
+}
+function elecRefHTML() {
+  const R = EL.H.referendums[EL.ry], code = EL.prov, P = R.provincias, pn = code && PROV[code] ? PROV[code].name : '';
+  let h = elecHead('Referéndum ' + elFecha(R.fecha));
+  const a = code ? P[code] : Object.values(P).reduce((t, x) => { for (const k of ['censo', 'votantes', 'si', 'no', 'blanco', 'nulos']) t[k] = (t[k] || 0) + (x[k] || 0); return t; }, {});
+  if (!a) return h + `<p class="cap">Sin dato de esta provincia.</p>`;
+  const v = elRefV(a);
+  h += `<p class="p-sub">${esc(R.consulta)}. ${esc(R.pregunta)}</p>`;
+  h += code ? `<div class="el-scope"><b>${esc(pn)}</b><button type="button" class="el-tg" data-elnat="1">España</button></div>` : `<div class="el-scope"><b>España</b><span class="cap">Pulsa una provincia del mapa para ver su resultado.</span></div>`;
+  const rows = [['Sí', 'Votos a favor', a.si, '#0f766e', v], ['No', 'Votos en contra', a.no, '#b45309', v], ['Blanco', 'Votos en blanco', a.blanco, '#8a96a3', v], ['Nulos', 'Votos nulos', a.nulos, '#b8b8b8', a.votantes]];
+  h += `<ul class="el-cards" aria-label="Resultado del referéndum">${rows.map((r) => { const pc = r[4] ? r[2] / r[4] * 100 : 0; return elCard(r[3], r[0], r[1], NF1.format(pc) + ' %', '', NF0.format(r[2]) + ' votos', r[0] === 'Nulos' ? 'de los votantes' : 'de los válidos', pc); }).join('')}</ul>`;
+  if (a.censo) h += `<p class="cap el-note">Participación ${esc(NF1.format(a.votantes / a.censo * 100))} % (${esc(NF0.format(a.votantes))} de ${esc(NF0.format(a.censo))} electores).</p>`;
+  h += `<p class="cap el-note">El color de cada provincia es la diferencia entre el Sí y el No, en puntos sobre los votos válidos (sí + no + blancos), con el centro en Sí = No. Los nulos se cuentan sobre los votantes.</p>`;
+  return h;
+}
+function elecRepHTML() {
+  const e = EL.G.elecciones[EL.gy], M = EL.G.meta, cat = M.categorias;
+  let h = elecHead('Generales ' + elFecha(e.fecha));
+  const all = Object.keys(cat);
+  if (EL.muni != null) {
+    const code = CODES[EL.muni], r = e.municipios[code];
+    h += `<div class="el-scope"><b>${esc(ROWS[EL.muni][1])}</b><button type="button" class="el-tg" data-elnat="1">Todos</button></div>`;
+    if (!r || !r[0]) return h + `<p class="cap el-note">Sin dato: el Atlas no tiene resultados de este municipio en esta elección${e.parte_de && e.parte_de[code] ? ' (en los años 30 formaba parte de otro municipio)' : ''}.</p>`;
+    const sh = e.categorias.map((k, i) => [k, r[8 + i]]).filter((x) => x[1] != null).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...sh.map((x) => x[1]));
+    h += `<p class="cap el-note">${esc(M.estados[r[0]] || '')}${r[1] > 1 ? '; agrupa ' + r[1] + ' municipios de los años 30' : ''}. Porcentaje sobre el total de votos emitidos (candidaturas, blancos y nulos).</p>`;
+    h += `<ul class="el-cards wide" aria-label="Votos por categoría">${sh.map((x) => elCard(EL_QP[all.indexOf(x[0]) % EL_QP.length], cat[x[0]].etiqueta, '', NF1.format(x[1] / 10) + ' %', '', '', '', x[1] / mx * 100)).join('')}</ul>`;
+    if (r[7]) h += `<p class="cap el-note">${esc(NF1.format(r[7] / 10))} % de los votos no están en ninguna categoría (tablas agregadas de la fuente).</p>`;
+    return h + `<p class="cap el-note">El voto era limitado y los bloques cambian de una circunscripción a otra: no compares porcentajes entre municipios de distintas circunscripciones.</p>`;
+  }
+  const n = {}; let tot = 0; for (const c in e.municipios) { const r = e.municipios[c]; if (r[0] > 0 && r[6] != null) { const k = e.categorias[r[6]]; n[k] = (n[k] || 0) + 1; tot++; } }
+  const cv = (M.cobertura[EL.gy] || {})._total || {}, ks = all.filter((k) => n[k]).sort((a, b) => n[b] - n[a]), mx = Math.max(1, ...ks.map((k) => n[k]));
+  h += `<p class="p-sub">El color es la categoría del Atlas con más votos en cada municipio. No hay escaños ni total nacional: el voto era limitado y los bloques cambian por circunscripción. Pulsa un municipio para ver sus porcentajes.</p>`;
+  h += `<ul class="el-cards wide" aria-label="Categorías por municipios">${ks.map((k) => elCard(EL_QP[all.indexOf(k) % EL_QP.length], cat[k].etiqueta, '', NF0.format(n[k]), 'municipios', NF1.format(n[k] / tot * 100) + ' % de los municipios con ganador', '', n[k] / mx * 100)).join('')}</ul>`;
+  h += `<p class="cap el-note">Cada cifra cuenta los municipios donde esa categoría fue la más votada; no es un porcentaje de voto nacional.</p>`;
+  h += `<p class="cap el-note"><b>Cobertura:</b> ${esc(NF0.format(cv.completo || 0))} municipios con dato completo, ${esc(NF0.format(cv.incompleto || 0))} incompletos y ${esc(NF0.format(cv.sin_dato || 0))} sin dato (de ${esc(NF0.format(cv.municipios || 0))}).${EL.gy === '1933' ? ' Faltan provincias enteras en 1933.' : ''} Sin dato = gris con rayas.</p>`;
+  return h;
+}
+function elecHTML() {
+  if (!elReady()) return elecHead(EL.kind === 'c' ? 'Congreso ' + elCidLabel(EL.cid) : 'Municipales ' + EL.year) + `<p class="cap">${EL.err ? 'No se pudieron cargar las elecciones. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  let h = EL.kind === 'c' ? elecCongHTML() : EL.kind === 'r' ? elecRefHTML() : EL.kind === 'g' ? elecRepHTML() : elecMuniHTML();
+  const m = /<ul class="el-cards"[\s\S]*?<\/ul>/.exec(h); EL.cards = m ? m[0] : ''; if (m) h = h.replace(m[0], ''); // the cards go to the column beside the map
+  return h;
+}
+function elCardsPane() {
+  let n = $('elc'); if (!n) { n = document.createElement('aside'); n.id = 'elc'; n.className = 'elc'; n.setAttribute('aria-label', 'Resultados por candidatura'); $('map').appendChild(n); }
+  n.innerHTML = EL.on ? EL.cards : '';
+}
+$('pbody').addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('#el-sel'); if (s && EL.on) { elGo(s.value); const n = $('el-sel'); if (n) n.focus(); } });
 $('pbody').addEventListener('click', (e) => {
-  const v = e.target.closest('[data-eyv]'); if (v && EL.on && EL.data) { elSetYear(v.dataset.eyv); const on = $('pbody').querySelector('.seg .on'); if (on) on.focus(); return; }
+  if (e.target.closest('[data-elnat]') && EL.on) { elPick(null); return; }
   const m = e.target.closest('[data-eym]'); if (m) { if (EL.on && EL.data) elSetYear(m.dataset.eym); else { EL.my = m.dataset.eym; EL.myCode = st.sel != null ? CODES[st.sel] : null; renderPanel(); } const b = $('pbody').querySelector('[data-eym]'); if (b) b.focus(); }
 });
 /* personajes: famous people born in each municipality (personajes.json, 1.2 MB: fetched once, the first time a municipality or the view is opened) */
@@ -2015,7 +2223,6 @@ function openTransp() { teOff(true);
   loadTransp(TR.tab);
 }
 const trN = (v) => (isNum(v) ? NF0.format(v) : 'Sin dato');
-const trEur = (v) => (isNum(v) ? (v >= 1e6 ? NF1.format(v / 1e6) + ' M€' : NF0.format(v) + ' €') : 'Sin dato');
 const trPct = (a, b) => (isNum(a) && isNum(b) && b > 0 ? NF1.format(a / b * 100) + ' %' : 'Sin dato');
 const trChange = (a, b) => (isNum(a) && isNum(b) && b > 0 ? (a >= b ? '+' : '−') + NF1.format(Math.abs(a / b - 1) * 100) + ' %' : 'Sin dato');
 function trTiles(a) { return `<ul class="tr-t">${a.map((x) => `<li><b>${esc(x[1])}</b><span>${esc(x[0])}</span></li>`).join('')}</ul>`; }
@@ -2175,12 +2382,18 @@ function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
 $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
 $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').setAttribute('aria-expanded', String(!mm.hidden)); });
+$('moreb').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && mm.hidden) { e.preventDefault(); $('moreb').click(); } if (e.key === 'ArrowDown' && !mm.hidden) { e.preventDefault(); mm.querySelector('a').focus(); } });
+mm.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+  const l = [...mm.querySelectorAll('a')], i = l.indexOf(document.activeElement); if (i < 0) return; e.preventDefault();
+  l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   const ae = document.activeElement, inMore = ae && ae.closest && ae.closest('#moremenu'), inL = ae && ae.closest && ae.closest('#lmenu');
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
   if (inMore) $('moreb').focus(); else if (inL) $('layers').focus();
-  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec(); else if (PS.on) closePers(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
+  if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on && (elProvMode() && EL.prov || EL.kind === 'g' && EL.muni != null)) elPick(null); else if (EL.on) closeElec(); else if (PS.on) closePers(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
 });
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
@@ -2190,8 +2403,17 @@ document.addEventListener('click', (e) => {
 });
 $('yrr').addEventListener('input', (e) => { stopPlay(); setYear(+e.target.value); });
 $('play').addEventListener('click', togglePlay);
-function syncCaret() { const o = $('panel').classList.contains('open'); $('phead').setAttribute('aria-expanded', String(o)); $('pcar').textContent = o ? '▾' : '▴'; document.body.classList.toggle('sheet-open', o); }
-$('phead').addEventListener('click', () => { $('panel').classList.toggle('open'); syncCaret(); resize(); });
+function syncCaret() {
+  const pn = $('panel'), o = pn.classList.contains('open');
+  if (o || st.sel == null || st.cmp != null || HS.on || V.on || T.panel || WX.panel || PS.on || TE.on || SC.on) pn.classList.remove('peek');
+  const pk = pn.classList.contains('peek');
+  $('phead').setAttribute('aria-expanded', String(o)); $('pcar').textContent = o ? '▾' : '▴';
+  document.body.classList.toggle('sheet-open', o); document.body.classList.toggle('sheet-peek', pk);
+}
+$('phead').addEventListener('click', () => { if (swallowClick) { swallowClick = false; return; } const pn = $('panel'); if (pn.classList.contains('peek')) { pn.classList.remove('peek'); pn.classList.add('open'); } else pn.classList.toggle('open'); syncCaret(); resize(); });
+let swallowClick = false, dragY = null; // dragging the sheet head up opens a peeking sheet, as a tap does
+$('phead').addEventListener('touchstart', (e) => { dragY = e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
+$('phead').addEventListener('touchend', (e) => { const pn = $('panel'); if (dragY != null && pn.classList.contains('peek') && dragY - e.changedTouches[0].clientY > 24) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 400); pn.classList.remove('peek'); pn.classList.add('open'); syncCaret(); resize(); } dragY = null; }, { passive: true });
 window.addEventListener('resize', () => resize());
 
 /* Historia mode: the peninsula through the cuts of historia.json (entities are SVG paths in the same box as the municipality paths).
@@ -2579,7 +2801,8 @@ function histOff(redo) {
   renderLegend(); renderNat(); renderYear(); renderAttr(); renderPanel();
   if (redo !== false) { redraw(); writeHash(); }
 }
-async function histApply(year, m) {
+async function histApply(year, m) { inApply++; try { await histApply1(year, m); } finally { inApply--; } }
+async function histApply1(year, m) {
   if (!HS.on || !HS.data || histCut().year !== histNear2(year)) { HS.pending = true; try { await histOn(year); } finally { HS.pending = false; } }
   if (!HS.on) return;
   if (m && IDX[m] != null) { if (st.sel !== IDX[m]) select(m); } else if (!m && st.sel != null) { st.sel = null; histPanel(); redraw(); }
@@ -2674,7 +2897,7 @@ function histPobWire(body) {
   const b = body.querySelector('#hpob'); if (!b) return;
   b.onclick = () => { POB.on = !POB.on; POB.dock = ''; if (POB.on) histPobLoad(); histPobRefresh(); };
 }
-$('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else histOn(); });
+$('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else { wantPush(); histOn(); } });
 $('hplay').addEventListener('click', histTogglePlay);
 $('hprev').addEventListener('click', () => histSetCut(HS.ci - 1));
 $('hnext').addEventListener('click', () => histSetCut(HS.ci + 1));
@@ -2884,6 +3107,8 @@ function scPanel() {
   <details class="sc-det"><summary>Cómo se calculan estos datos</summary><p class="cap">${esc(raw.meta.note)}</p></details>${q}`;
   syncCaret(); renderAttr();
 }
+const LOAD_NOTE = 'Cargando el mapa…'; // index.html ships #note with this text so a slow connection shows it before the data arrives
+function loadNoteOff() { const n = $('note'); if (n && n.textContent === LOAD_NOTE) { n.hidden = true; n.textContent = ''; } }
 async function boot() {
   const r = await fetch(dataURL('../data/simple.json')); D = await r.json();
   ROWS = D.munis.rows; N = ROWS.length; D.munis.cols.forEach((c, i) => (COL[c] = i));
@@ -2899,11 +3124,11 @@ async function boot() {
   }
   const a = D.provinces_bbox['35'], b = D.provinces_bbox['38'], pad = 8;
   CANARY = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[2], b[2]) + pad, Math.max(a[3], b[3]) + pad];
-  buildLabels(); buildMarks(); buildLayerMenu(); st.yi = LAST; setIndicator('income'); resize(); scIndex().then(() => { if (st.sel != null && !SC.on) renderPanel(); }).catch(() => {}); applyHash(); booting = false; writeHash();
+  buildLabels(); buildMarks(); buildLayerMenu(); st.yi = LAST; setIndicator('income'); resize(); scIndex().then(() => { if (st.sel != null && !SC.on) renderPanel(); }).catch(() => {}); applyHash(); booting = false; writeHash(); loadNoteOff();
 }
 function buildLayerMenu() {
   const items = LAYER_KEYS.filter(layerAvail);
   $('lmenu').innerHTML = items.map((k) => `<label><input type="checkbox" data-l="${k}"> ${LAYER_DEF[k][0]} ${LAYER_DEF[k][1]}</label>`).join('');
   $('layers').hidden = !items.length;
 }
-boot().catch(() => { document.body.insertAdjacentHTML('beforeend', '<p class="fatal">No se pudieron cargar los datos. Prueba de nuevo en un rato.</p>'); });
+boot().catch(() => { loadNoteOff(); document.body.insertAdjacentHTML('beforeend', '<p class="fatal">No se pudieron cargar los datos. Prueba de nuevo en un rato.</p>'); });

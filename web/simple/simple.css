@@ -148,3 +148,16 @@ a{color:var(--accent)}
 .pers li{padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
 .pers-o{display:block;font-size:.92em}
 .pers a{color:var(--accent,#0f766e)}
+/* Servicios y cuentas: blocks built by home/facts.js, same markup as the front-page panel */
+.facts .cap{margin:8px 0 0;font-size:13px;color:var(--muted)}.facts .cap b{color:var(--ink)}.facts .m-el{margin:8px 0 0}.facts .el-bars{margin:6px 0 4px}.facts .el-note{margin:6px 0 8px}
+.facts .src{margin-top:8px}.facts .src:first-of-type{margin-top:14px}
+.facts .track{height:8px;background:#eef1ef;border-radius:5px;overflow:hidden}.facts .track i{display:block;height:100%;border-radius:5px}
+.facts .row-v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;font-size:12px}
+.el-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 1px;vertical-align:-1px;border:1px solid rgba(22,33,31,.25)}
+.el-r{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr) auto;gap:8px;align-items:center;min-height:26px;font-size:13px}
+.el-a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.el-tg{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+.el-tg:hover{border-color:var(--accent);color:var(--accent)}
+.pm-badge{display:inline-block;margin-left:2px;background:#b42318;color:#fff;border-radius:999px;padding:1px 8px;font:600 11px/1.5 var(--head)}.pm-sp{display:block;margin-top:6px}.pm-sp path{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}.pm-sp circle{fill:var(--accent)}.pm-sp.bad path{stroke:#b42318}.pm-sp.bad circle{fill:#b42318}.pm-sp line{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2;opacity:.7}
+.facts .m-extra{font-size:14px;color:var(--ink)}
+@media (max-width:640px){.el-r{grid-template-columns:minmax(0,110px) minmax(0,1fr) auto}}

@@ -129,12 +129,16 @@ body.hist #note.warn:not([hidden]){display:block!important}
 .top .more .btn{min-height:36px}
 #moremenu{position:fixed;right:12px;top:58px;z-index:70;min-width:230px}
 #moremenu a{display:flex;align-items:center;min-height:38px;padding:0 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
-#moremenu a:hover{background:var(--accent-soft)}
+#moremenu a:hover,#moremenu a:focus-visible{background:var(--accent-soft)}
+#moremenu h5{margin:6px 10px 2px;font:600 11px var(--text,inherit);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#moremenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+#moremenu a.m-noico{padding-left:calc(10px + 1.55em)}
 .lrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;max-width:100%}
 .yr{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:3px 14px 3px 4px}
 .yr button{width:34px;height:34px;border-radius:50%;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;font-size:13px;padding:0}
 .yr input{width:130px;accent-color:var(--accent)}
 .yr b{font:700 22px/1 var(--head);font-variant-numeric:tabular-nums;min-width:50px}
+.attr details.src{margin-top:3px}.attr summary{cursor:pointer;color:var(--accent);font-weight:600}.attr a{color:var(--accent)}
 .attr{margin:0;padding:8px 16px 10px;border-top:1px solid var(--line);font-size:11px;line-height:1.35;color:var(--muted);max-height:96px;overflow-y:auto}
 a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 .fatal{position:fixed;left:16px;right:16px;top:80px;text-align:center;color:var(--muted)}
@@ -413,7 +417,70 @@ body.terr .legend{border-radius:999px}@media (max-width:760px){body.terr .legend
 .h-pl{margin:0 0 10px;font-size:14px}
 .legend i.pc{border-radius:50%;background:rgba(74,96,120,.75);border:1px solid #fff;box-sizing:border-box}
 @media (max-width:760px){.pobrow{width:100%}}
+/* elecciones (one view: card column at the left of the map, hemicycle and selector in the panel) */
+.el-sel{display:block;margin:0 0 10px}
+.el-sel select{width:100%;min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;color:inherit;cursor:pointer}
+.el-sel select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.el-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px;font-size:14px}
+.el-scope .cap{margin:0;flex-basis:100%}
+.el-hemi{display:block;width:100%;max-width:340px;margin:4px auto 10px}
+.el-ht{font-size:21px;font-weight:700;fill:var(--ink,#16211f)}
+.el-hs{font-size:8px;fill:var(--muted,#5b6b68)}
+.el-cards{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.el-card{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 10px}
+.el-ct{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr) auto;gap:8px;align-items:baseline}
+.el-cs{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.el-cn{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.el-cv{text-align:right;white-space:nowrap}.el-cv b{font-size:18px}.el-cv small{font-size:11px;color:var(--muted)}
+.el-cm{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin:2px 0 5px}
+.el-card .track{height:5px}
+.el-on .panel{white-space:normal}
+/* elecciones: wide cards (long category names wrap), cards column of layout C */
+.el-cards.wide .el-cs{white-space:normal;overflow:visible}
+.el-cards.wide .el-ct{grid-template-columns:minmax(0,1fr) auto}
+.el-cards.wide .el-cn{display:none}
+.el-cards.wide .el-cm:empty,.el-cards.wide .el-cm:has(span:empty:only-child){display:none}
+.el-cards.wide .el-cm{margin:0 0 4px}
+.el-sel select option,.el-sel select optgroup{color:var(--ink);background:var(--surface)}
+.elc{display:none}
+body.el-on .elc:not(:empty){display:block;position:absolute;left:12px;top:64px;bottom:150px;width:300px;overflow-y:auto;z-index:21;padding:2px;scrollbar-width:thin}
+body.el-on .elc .el-cards{margin:0}
+body.el-on .elc .el-card{box-shadow:0 2px 8px rgba(22,33,31,.12)}
+@media (min-width:761px) and (max-width:1099px){ /* tablets: the cards go in a strip above the map, left of the panel (a column would leave the map no room) */
+  body.el-on .elc:not(:empty){left:12px;right:336px;top:64px;bottom:auto;width:auto;height:100px;overflow:auto hidden;padding:2px}
+  body.el-on .elc .el-cards{display:flex;gap:8px;height:100%}
+  body.el-on .elc .el-card{flex:none;width:210px}
+}
+@media (min-width:1100px) and (max-width:1279px){body.el-on .elc:not(:empty){width:250px}}
+@media (max-width:760px){
+  body.el-on .elc:not(:empty){left:0;right:0;top:auto;bottom:calc(var(--sheet) + 8px);width:auto;height:112px;overflow:auto hidden;padding:2px 8px}
+  body.el-on .elc .el-cards{display:flex;gap:8px;height:100%}
+  body.el-on .elc .el-card{flex:none;width:210px}
+  body.el-on .dock{bottom:calc(var(--sheet) + 128px)}
+  body.el-on.sheet-open .elc:not(:empty){bottom:calc(45vh + 8px)}
+  body.el-on.sheet-open .dock{bottom:calc(45vh + 128px)}
+}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media (min-width:761px) and (max-width:1279px){.dock>.bar,.dock>.legend,.lrow>.legend{max-width:100%;min-width:0}.dock>.bar{overflow-x:auto;scrollbar-width:none}.dock>.legend,.lrow>.legend{overflow-x:auto;scrollbar-width:none}.search{min-width:200px}}
 @media (max-width:1099px){.nat{display:none}}
+/* B2-C: a municipality opens the phone sheet as a peek (name + value of the indicator); the bar and legend stay above it */
+#pval{display:none}
+@media (max-width:760px){
+body.sheet-peek{--sheet:68px}
+.panel.peek{--sheet:68px;height:var(--sheet)}
+.panel.peek .p-head{min-height:var(--sheet);align-items:flex-start;padding-top:14px;gap:10px}
+.panel.peek .p-head::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
+.panel.peek #ptitle{flex:1;min-width:0;text-align:left;font:700 17px/1.2 var(--head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel.peek #pval{display:block;flex:none;max-width:55%;font:700 15px/1.3 var(--head);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel.peek #pcar{flex:none;line-height:1.3}
+body.el-on.sheet-peek .elc:not(:empty){bottom:calc(68px + 8px)}
+body.el-on.sheet-peek .dock{bottom:calc(68px + 128px)}
+}
+/* B3-C: tablet (761-1279): 300 px side panel, the legend wraps into rows, the indicator bar scrolls inside the map area */
+@media (min-width:761px) and (max-width:1279px){
+.panel{width:300px}.p-body{padding:16px}
+.legend{flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:3px;column-gap:10px;border-radius:14px;overflow:visible}
+.dock{left:calc((100% - 324px)/2);width:max-content;max-width:calc(100% - 444px)} /* 60 px each side: the zoom buttons sit at the bottom left */
+.dock>.bar{max-width:100%;overflow-x:auto;scrollbar-width:none}
+}
 @media (prefers-reduced-motion:reduce){.dock,.panel,.hbar{transition:none}}

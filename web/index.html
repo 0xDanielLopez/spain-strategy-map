@@ -36,9 +36,9 @@
   <meta name="twitter:description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="home/home.css?v=40">
+  <link rel="stylesheet" href="home/home.css?v=47">
   <link rel="preload" href="data/simple.json?v=54" as="fetch" crossorigin>
-  <script type="module" src="home/home.js?v=58&d=54"></script>
+  <script type="module" src="home/home.js?v=70&d=54"></script>
 </head>
 <body>
 <header class="top">
@@ -47,14 +47,17 @@
 <div class="nat" id="nat"></div>
 <div class="more"><button class="btn" id="moreb" aria-expanded="false" aria-controls="moremenu">Más ▾</button></div>
 </header>
-<nav class="menu" id="moremenu" aria-label="Más páginas" hidden>
+<nav class="menu" id="moremenu" aria-label="Más" hidden>
+<h5 id="mg-views">Vistas</h5>
 <a href="#v=sueldos" id="m-sueldos">💶 Sueldos públicos</a>
 <a href="#v=transparencia" id="m-transp">🔎 Transparencia</a>
-<a href="#v=elecciones" id="m-elec">🗳️ Municipales</a>
+<a href="#v=elecciones&ey=c2023" id="m-elec">🗳️ Elecciones</a>
 <a href="#v=personajes" id="m-pers">⭐ Personajes</a>
+<a href="#v=terrorismo" id="m-terr" class="m-noico">Terrorismo</a>
 <a href="#h=722" id="mhist">🏰 Historia de la península</a>
+<hr>
+<h5>Otras páginas</h5>
 <a href="estrategia.html" class="m-strat">🎲 Mapa de estrategia (versión juego)</a>
-<a href="#v=terrorismo" id="m-terr">Terrorismo</a>
 </nav>
 <main class="map" id="map">
 <canvas class="cv" id="cv" aria-hidden="true"></canvas><canvas class="cv" id="cvx" aria-hidden="true"></canvas><canvas class="cv" id="cvt" role="img" aria-label="Mapa de España por municipios"></canvas>
@@ -63,7 +66,7 @@
 <button class="btn fl" id="layers" aria-expanded="false" hidden>Capas ▾</button>
 <div class="menu" id="lmenu" hidden></div>
 <button class="btn fl" id="hbtn" aria-pressed="false" aria-label="Ver la historia de la península">🏰 Historia</button>
-<div class="fl" id="note" hidden></div>
+<div class="fl" id="note">Cargando el mapa…</div>
 <div class="fl" id="wnote" hidden></div>
 <div class="zoom fl"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="reset" aria-label="Toda España" title="Toda España" style="font-size:13px">⤢</button></div>
 <div class="hbar" id="hbar" hidden>
@@ -76,7 +79,7 @@
 <div class="lrow"><div class="yr" id="yr" hidden><button id="play" aria-label="Reproducir los años">▶</button><input type="range" id="yrr" min="0" max="9" step="1" value="9" aria-label="Año"><b id="yrbig">2024</b></div><ul class="legend" id="legend"></ul></div>
 <div class="bar" id="bar"></div>
 </div>
-<aside class="panel" id="panel"><button class="p-head" id="phead" aria-controls="pbody" aria-expanded="false"><span id="ptitle">España de un vistazo</span><span id="pcar">▴</span></button><div class="p-body" id="pbody"></div><p class="attr" id="attr"></p></aside>
+<aside class="panel" id="panel"><button class="p-head" id="phead" aria-controls="pbody" aria-expanded="false"><span id="ptitle">España de un vistazo</span><span id="pval"></span><span id="pcar">▴</span></button><div class="p-body" id="pbody"></div><p class="attr" id="attr"></p></aside>
 </main>
 <div class="menu" id="mmenu" hidden></div>
 </body>

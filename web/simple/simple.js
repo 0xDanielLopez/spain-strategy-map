@@ -4,6 +4,8 @@
 // data files carry the data version of the page (simple.js?v=N&d=D -> data/x.json?v=D; the front page uses the same D so the cache is shared), so a cached older file never meets newer code
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
+import { FACT_FILES, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from '../home/facts.js?v=2'; // the same builders as the front-page panel
+
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
@@ -650,6 +652,7 @@ function showCard(root, code) {
       <div class="measures extra" id="extra" hidden>${IND.filter((i) => !MEASURES.includes(i.key)).map((i) => measureHTML(i, row)).join('')}</div>
     </section>
     <section id="pers" aria-labelledby="ph" hidden></section>
+    <section class="panel facts" id="facts" aria-labelledby="fh" hidden></section>
     <div class="lower">
       <section class="panel" aria-labelledby="wh">
         <h2 class="h2" id="wh">📍 Dónde está</h2>
@@ -675,6 +678,23 @@ function showCard(root, code) {
     $('more').setAttribute('aria-expanded', String(open)); $('more-l').textContent = open ? `Ocultar los ${EXTRA} indicadores` : `Ver ${EXTRA} indicadores más`; $('more-a').textContent = open ? '▴' : '▾';
   });
   let dead = false;
+  // Servicios y cuentas: the same blocks as the front-page panel (built by home/facts.js); each file loads from the shared cache, a missing one just leaves its block out
+  let elYear = '2023';
+  const drawFacts = () => {
+    const sec = $('facts'); if (dead || !sec) return;
+    const F = FACTS, h = (d, f) => (d ? f(d, code) : '');
+    const body = h(F.nuclear, nuclearHTML) + h(F.hosp, hospHTML) + h(F.pmp, pmpHTML) + h(F.deuda, dvHTML) + h(F.conprel, cpHTML) + (F.elec ? muniElecHTML(F.elec, code, elYear) : '');
+    if (!body) return;
+    const att = (k, pre) => { const d = F[k]; return d && d.meta && d.meta.attribution ? (pre || '') + d.meta.attribution : ''; };
+    const srcs = [F.nuclear && F.nuclear.near && F.nuclear.near[code] ? 'Centrales nucleares: MITECO, BOE, Enresa y World Nuclear Association; coordenadas de Wikidata (CC0).' : '', att('hosp'), att('pmp', 'Periodo medio de pago. '), att('deuda', 'Deuda viva. '), att('conprel', 'Presupuesto liquidado. '), att('elec')].filter(Boolean);
+    sec.innerHTML = `<h2 class="h2" id="fh">🏛️ Servicios y cuentas</h2>${body}${srcs.map((x) => `<p class="src">${esc(/[.)]$/.test(x) ? x : x + '.')}</p>`).join('')}`;
+    sec.hidden = false;
+  };
+  Promise.all(Object.keys(FACT_FILES).map(loadFact)).then(drawFacts);
+  $('facts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-eym]'); if (!b) return;
+    elYear = b.dataset.eym; drawFacts(); const nb = $('facts').querySelector('[data-eym]'); if (nb) nb.focus();
+  });
   loadPers().then((P) => {
     const l = P.munis[code], sec = $('pers'); if (dead || !sec || !l || !l.length) return;
     const yrs = (q) => (!isNum(q[2]) ? '' : isNum(q[3]) ? `${q[2]}-${q[3]}` : `nacido en ${q[2]}`);
@@ -702,6 +722,11 @@ function showCard(root, code) {
   return { destroy() { dead = true; map.destroy(); } };
 }
 
+// the shared data files of the fact blocks, loaded together with the shared ?v=<d> so they come from the cache of the front page
+const FACTS = {};
+function loadFact(k) {
+  return fetch(dataURL('../data/' + FACT_FILES[k] + '.json')).then((r) => (r.ok ? r.json() : null)).then((d) => { FACTS[k === 'conprel' ? 'conprel' : k] = d; }).catch(() => {});
+}
 let PERS = null;
 function loadPers() { return PERS || (PERS = fetch(dataURL('../data/personajes.json')).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
 
