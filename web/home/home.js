@@ -1464,7 +1464,7 @@ function renderPanel() {
   const others = ['income', 'age_mean', 'growth', 'density'].filter((k) => k !== key).slice(0, 2);
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
-  ${pickHTML()}${scButton(code)}
+  ${pickHTML()}${scButton(code)}${cityPageLink(code)}
   <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}${povertyLine(st.sel, v)}${balanceLine(st.sel, v)}${employmentLine(st.sel, v)}${giniLine(st.sel, v)}${mixLine(st.sel, v)}${companiesLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
   ${panelFacts(code, r[2])}<ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
@@ -3063,6 +3063,12 @@ function secOutline(i, w, color) {
 function drawSecTop() {
   if (SC.hov != null && SC.hov !== SC.sec) secOutline(SC.hov, 1.4, css('--ink', '#16211f'));
   if (SC.sec != null) secOutline(SC.sec, 2.6, css('--b', '#b45309'));
+}
+// Cities with their own report page (web/ciudad.html#c=<code>); keep in step with data/ciudad/index.json (tests/test_city_links.py checks it).
+const CITY_PAGES = ['41091'];
+function cityPageLink(code) {
+  if (!CITY_PAGES.includes(code)) return '';
+  return `<a class="btn cmp-btn city-btn" href="ciudad.html#c=${esc(code)}" target="_blank" rel="noopener">🏙️ Abrir ${esc(ROWS[IDX[code]][1])} aparte</a>`;
 }
 function scButton(code) {
   if (!scListed(code)) return !SC.list && SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : '';
