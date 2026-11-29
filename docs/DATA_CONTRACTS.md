@@ -538,6 +538,71 @@ the date of the file. NEVER names of candidates or persons (see "People" below).
   between 30 and 100 % (none above 100), national turnout 50 to 80 %, 2023 concejales between 60,000 and 70,000, no person-like
   acronym, `validos` never above `votantes`, every code in `simple.json`.
 
+### elecciones_1979.json
+
+Municipal election of 3 April 1979 in every municipality: parties, votes, seats and turnout only. A SEPARATE file from
+`elecciones.json` (2019 and 2023, which it never reads or writes) with the same per-year entry, so a UI can add it by code and year
+(`"1979"`). Produced by `pipeline/build/elecciones_1979.py` (REQUIRES the interims `interior_municipales_1979`, `mapspainhist_censos`,
+`gisco_lau` and `simple.json`); run `uv run python -m pipeline build elecciones_1979`. About 1.5 MB (`check` fails above 4.0 MB). Source:
+the same two Interior workbooks as 2019/2023 ("Resultados Electorales", CC BY 4.0, "Origen de los datos: Ministerio del Interior" with the
+date of the file); the crosswalk of merged municipalities is Vall Prat (2026), mapSpainHist, CC BY 4.0 (credit in `meta.attribution`).
+NEVER names of candidates or persons.
+
+- `meta`: `{"source", "url", "license", "attribution", "file_date", "elections": [{"id": "1979", "date": "1979-04-03"}], "list_columns":
+  ["party", "acronym", "votes", "seats"], "notes", "party_rules", "tie_rule", "coverage", "crosswalk", "unmatched", "sumados",
+  "sumados_incompletos", "by_name", "totals", "crosswalk_source"}`. `party_rules` is `[{"key", "rule"}]` in the order applied, then
+  `otros`. `totals` = `{key: {"votes", "seats", "won"}}` over the file (`won` = municipalities where the key is `win`).
+  `coverage` = `{"workbook_more_than_250_municipalities": 7870, "workbook_up_to_250_municipalities": 1716, "in_both_workbooks": 1716,
+  "only_in_up_to_250": 0, "municipalities_1979_in_the_files": 7870, "municipalities_1979_with_data", "municipalities_1979_without_data",
+  "present_day_municipalities": 8132, "present_day_with_result", "present_day_breakdown", "same_code", "merged_since_1979",
+  "matched_by_name", "unmatched", "ties", "lists_vs_valid", "provinces_with_gaps"}`. `present_day_breakdown` adds up to 8,132:
+  `with_result`; `row_without_data` (the file has a row, with no list vote or seat and no valid votes; 94 of the 178 have electores above 0, 21,565 in all, with 0 votantes, and are not published); `existed_in_1981_no_row` (the file has no row:
+  116 of the 178 are in Ávila, which has a row for only about half of its municipalities; the file does not say why);
+  `created_later_with_parte_de`; `created_later_parent_without_result`; `no_information`. `provinces_with_gaps` = `{province: [municipalities
+  with a figure in the 1981 census, of them with a 1979 result]}` for the provinces under 97 %.
+- `parties`: `{key: {"label", "color", "note"?}}`: `ucd` (with Centristes de Catalunya), `psoe` (also PSC-PSOE; the PSOE histórico is `otros`),
+  `pce` (PCE, PSUC and the federations PCPV, EPK, PCG, PCIB), `cd` (Coalición Democrática, Alianza Popular), `ciu`, `pnv`, `hb`, `psa`, `erc`,
+  `ee`, `bng` (BNPG), `par`, `prc`, `upn`, `upc`, `ug`, `ort`, `pte` (PTE and its federations), `local` (independent groups, groups of voters,
+  platforms and the independent persons), `otros` (anything else, never guessed). The keys are the 1979 ones, NOT those of `elecciones.json`.
+  `color` is `#rrggbb`: a key that is the same party or the direct lineage of a key of `elecciones.json` has ITS colour (`psoe`, `pnv`, `erc`,
+  `bng`, `par`, `prc`, `upn`, `local`, `otros`; lineage: `cd` = `pp`, `pce` = `sumar`, `hb` = `ehbildu`, `ciu` = `junts`, `ucd` = `cs`); the
+  others (`psa`, `ee`, `upc`, `ug`, `ort`, `pte`) are new. The colours of `elecciones.json` are not changed.
+- `munis`: `{INE code: {"1979": entry}}`, 5-digit codes of TODAY's municipalities (all in `simple.json`). Entry: `{"electores", "votantes",
+  "part", "validos", "blancos", "nulos", "concejales", "win", "lists", "tie"?}`, as in `elecciones.json`, with two differences: `lists` holds
+  ALL the lists with a vote or a seat (sorted by votes, seats, acronym), and `tie` exists only when needed. `win` = party key of the list with
+  the most votes: "la lista más votada", NOT the mayor. Tie rule: if the top vote is shared by lists of different party keys, `win` is `null`
+  and `tie` is the sorted keys; tied lists of the same key give that key; no vote, `null`. `part` = votantes over electores in % (1 decimal),
+  `null` when electores is 0 or votantes is above electores (11 municipalities). Counts are integers; a missing number is `null`, never 0: the 8 Badajoz municipalities whose five counts (electores, votantes, validos, blancos, nulos) are all 0 in the file while their lists have votes (06078, 06079, 06080, 06081, 06091, 06108, 06111, 06115) have those five counts `null`.
+- `parte_de`: `{code: parent code}` for the present-day municipalities created after 1979: the municipality they were part of in the census
+  of 1981 (`mapspainhist_censos` `parents`), only when that municipality has a 1979 result and the code has none of its own. Nothing is split.
+- Codes: Interior's code (province + municipality, padded) is INE's. (1) A current code is the same municipality (7,831). (2) A code that is not
+  current and is in the crosswalk of mapSpainHist with at least 95 % of the polygon points (38 codes, e.g. 09364 Valle de Sedano -> 09905, the
+  merged Oza-Cesuras 15902): its figures are ADDED to the present-day municipality (`meta.sumados` = `{code: [absorbed codes]}`; numbers added,
+  lists of the same party key added, `local` and `otros` lists kept apart, `part` and `win` recomputed; the build checks that the votes of the lists
+  and the valid votes are the sum of the components; `sumados_incompletos` = the sums where a component had no data: 09463, 37131). (3) A code that
+  is not in the crosswalk (Robregordo, Interior 28913, INE 28126): the same exact name, unique in the province (`meta.by_name`). (4) Else
+  `meta.unmatched` (0). Interior's names of the municipalities are not published; 75 differ from today's after ignoring accents, articles and bilingual forms, by spelling or a later rename
+  (e.g. 24036 Candín, today Valle de Ancares): the code decides. One name of the file is wrong (19163, "Luzaga" twice; the code is Luzón).
+- Electores and votantes are the file's, uncorrected. Compared with the population of the census of 1981 the electores of the same code are at a median of 0.82 and the outliers are source quirks or growth: 20080 Zumarraga has 82 electores and 8,452 votantes (its `part` is null), 24111 Pedrosa del Rey (merged into Riaño 24130) has 2,911 electores for 195 votantes, which pulls the turnout of Riaño down. `meta.coverage.turnout_below_35` counts the municipalities under 35 % (small towns with old electoral rolls) and `votantes_above_electores` lists the 11 with `part` null. Rows 19162 and 19163 are both named "Luzaga" in the file but are two municipalities (different figures, not a duplicate); 19163 is Luzón.
+- Votes by list vs valid votes: `validos - blancos` is the votes to candidatures. The lists add up to it in 5,949 municipalities; in 1,615 they add
+  up to less (open lists of the towns of up to 250 inhabitants) and in 97 to more (the source is inconsistent; the codes are in
+  `meta.coverage.lists_vs_valid.above_codes`). They are published as Interior gives them. The CERA vote does not exist in the 1979 rows.
+- Source interim `interior_municipales_1979`: `{"election", "files_last_modified", "munis": {code: {"name", "province", "electores", "votantes",
+  "validos", "blancos", "nulos", "lists": [[name, acronym, votes, seats]]}}, "coverage", "person_rule", "unknown_descriptions"}`. It is the same
+  two workbooks as `interior_municipales` (same sha256), only the rows of 1979-04-03; `pipeline/sources/interior_municipales_1979.py` reuses its
+  parsers and its TLS handling. Interior publishes no checksum, so nothing is pinned by hash (the manifest has the sha256).
+- People: the rule of 2019/2023 (a list is a person if its name sits inside a candidate name of the same town, or has the shape of one) was
+  re-measured on 1979: of 19,358 lists it replaces none (0 in the 1,716 towns with a candidate file, 0 by shape in the other 6,154) and it has
+  ONE false positive, the placeholder: in Escorca (07019) a candidate row has the party name "UNIÓN DE CENTRO DEMOCRÁTICO" as its "name", which
+  would turn the UCD list into "independents". The 1979 source drops a candidate "name" that is also the list of 2 or more rows of the town
+  (`person_rule` in the interim has the counts). Only the acronym field of a list is published, never its name, but Interior's acronym of a short list name can be "NAME - ACRONYM" (96 distinct labels have a " - ", e.g. "PSOE - PSC-PSOE", "FUERZA NUEVA - FN", "INDEPENDIENTES - INDEP/1", "SAN MARC - IND/1"): all 96 were read; they are parties, groups of voters, places and place names, none is a person. `check` reads the labels with the rule above.
+- `check` (builder check): size, `meta` present and its coverage adds up to 8,132, no unmatched code, party keys and `#rrggbb` colours, the keys
+  shared with `elecciones.json` have its colours, concejales = sum of the seats, lists sorted, votos válidos never above votantes, the lists vs valid
+  votes numbers recomputed and equal to the meta (at least 70 % equal, at most 120 above), 24-28 million electores, turnout 55-70 %, 65,000-70,000
+  concejales, `meta.totals` agree with the lists, `win` and `tie` agree with the votes, no person-like acronym (the rule of `elecciones.json`
+  minus 21 reviewed Title Case abbreviations such as "Agr Elec"), no given name and surname in a label, privacy structure, no field other than the
+  documented ones, every code in `simple.json`, every `parte_de` parent has a result.
+
 ### Rent index (IPVA)
 
 Source `ine_ipva` (`pipeline/sources/ine_ipva.py`): INE Índice de Precios de Vivienda en Alquiler, annual, from tax data. Tables
