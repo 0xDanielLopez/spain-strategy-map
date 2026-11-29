@@ -203,7 +203,7 @@ interim `_lens_stats` with the population totals that `check` uses for the conse
 `int|eur|pct|float|minutes|years|category`; `eur` = euros (es-ES). `pct` values are 0..1 fractions (`growth` may be
 negative). Lens ids: `density` (hab./km², log), `growth` (2021-2026), `age`, `elderly`, `foreign`, `household`,
 `income` (eur), `poverty` (higher_is bad), `higher_education`, and the land lenses `forest`, `farmland`, `developed`
-(world.json `pct`). There is no Gini lens: a mean of Ginis is not a Gini. `values[i]` is null on non-Spanish cells.
+(world.json `pct`). There is no Gini lens: a mean of Ginis is not a Gini. (The `gini` indicator of `simple.json` is a different thing: the INE Gini index per municipality, from table 37677, never aggregated to hexagons and never summed; see "Atlas de renta: Gini and sources of income".) `values[i]` is null on non-Spanish cells.
 
 *Allocation by area.* world.py samples every Spanish land hex on the 1 km lattice used for land cover and locates each
 point in a municipality (points under an inset frame only see the municipalities drawn in an inset). Interim `_world`
@@ -309,14 +309,14 @@ each year, not adjusted for inflation, and each municipality is spread over its 
 ### simple.json
 
 Data of the simple interface (`web/simple/`): a map of municipal boundaries and a card per municipality. Produced by
-`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `sepe_paro`, `interior_municipales`, `ine_ipva`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
-`uv run python -m pipeline build simple`. Under 3.0 MB (`check` fails above). Percentages are 0-100, income is an integer in
+`pipeline/build/simple.py` (REQUIRES `gisco_lau`, `ine_series`, `ispa`, `sepe_paro`, `interior_municipales`, `ine_ipva`, `ine`, `ine_balance`, `ine_migration`, `ine_employment`, `ine_dirce`, `ine_gini`, `ine_income_sources`, `counties.json`, `projection.json`, `states.json`, `infrastructure.json`, `wonders.json`); run
+`uv run python -m pipeline build simple`. Under 3.0 MB (`check` fails above; the panel-only `*_more` blocks live in `simple_more.json`). Percentages are 0-100, income is an integer in
 euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE string, province = 2 digits, ccaa = 2 digits.
 
 - `meta`: `{"sources", "years", "shapes_note", "built"}`. `sources` is Spanish (INE, Ministerio del Interior, the ISPA credit "Origen de los datos:
   Ministerio para la Transformación Digital y de la Función Pública" with the date of the last update of the file; ends with "Límites municipales:
   Eurostat GISCO, © EuroGeographics (uso no comercial)."); `built` is the data vintage text, no clock time.
-- `indicators[]`: 18 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
+- `indicators[]`: 25 entries in this order: income, age_mean, growth, density, elderly, foreign, household, poverty,
   higher_education, non_primary (% of dwellings, Census 2021), tourist (% of dwellings, tourist dwellings May 2026),
   born_abroad (% of population, 2026), immigration (arrivals from abroad per 1,000 inhabitants a year, mean 2022-2024),
   crime_rate (criminal offences per 1,000 inhabitants, 2025; only municipalities above 20,000 inhabitants, so most
@@ -329,11 +329,25 @@ euros, `null` is "sin dato" and is never 0. Codes: municipality = 5-digit INE st
   2024, `neutral`: (IPVA index 2024 / IPVA index 2015 - 1) x 100, from the interim `ine_ipva`; the INE Índice de Precios de Vivienda en
   Alquiler is built from tax data, base 2015 = 100, an INDEX and not euros; only the municipalities over 10,000 inhabitants have a value
   (INE table 59060, about 765), the rest are `null`; province values and `nation.value` are INE's own indices (table 59058, and the
-  national row of 59060: +22.9 % for Spain), NOT a mean of the municipal values; see "Rent index (IPVA)"), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
+  national row of 59060: +22.9 % for Spain), NOT a mean of the municipal values; see "Rent index (IPVA)"), single_households ("Hogares de una sola persona", `pct`, 1 decimal, 2024, `neutral`: INE Atlas de renta, table
+  30832, "Porcentaje de hogares unipersonales", from the `ine` interim field `single_hh`; province and nation values are weighted by
+  HOUSEHOLDS (population over the mean household size), never by people and never a mean of rates), under18 ("Menores de 18 años", `pct`,
+  1 decimal, 2024, `neutral`: INE table 30832, "Porcentaje de población menor de 18 años", `pct18`; province and nation values are
+  population-weighted means), interior_balance ("Saldo migratorio con el resto de España", `dec1`, per 1,000 inhabitants a year, mean
+  2022-2024, 2024, `neutral`: arrivals minus departures with the rest of Spain, INE table 69767 "Saldo interior", both sexes, from the
+  interim `ine_balance`; rate = sum of the 2022-2024 balances over sum of the 2022-2024 census populations (interim `ine_migration`), a
+  municipality with a secret or missing year, or without population, is `null`: 8,131 of 8,132 have a value; it can be negative; province
+  values are sum over sum of their municipalities with a value (never a mean of rates); `nation.value` is `0.0`: moves inside Spain
+  cancel out by definition, INE national row 0; see "Migration balance (EMCR)"), census_unemployment ("Tasa de paro del Censo (no es el paro registrado)", `pct`, 1 decimal,
+  2024, `bad`: unemployed over active (employed + unemployed), population aged 16 or more, both sexes, INE Censo anual tables 67078
+  (municipalities of 500 inhabitants or more) and 67080 (50 to 500) from the interim `ine_employment`; 7,563 of 8,132 have a value, the
+  rest (about 570 under 50 inhabitants, never published) are `null` = "sin dato", never 0; province and nation values are sum of the
+  unemployed over sum of the active of the municipalities with a value (never a mean of rates); NOT the SEPE `unemployment`, which is
+  registered unemployment over the 15-64 population; see "Census activity"), gini ("Desigualdad de la renta (índice de Gini)", `dec1`, 2024, `bad`: INE Atlas de renta table 37677 from the interim `ine_gini`, index 0-100, 6,724 of 8,132 have a value, the rest `null` = "sin dato"; province and `nation.value` are the MEDIAN of the municipalities with a value, labelled "mediana de los municipios con dato" in the interface, like mayor_pay: there is no Gini of the pooled population here; see "Atlas de renta: Gini and sources of income"), pensions_income ("Ingresos que vienen de pensiones", `pct`, 1 decimal, 2024, `neutral`: share of the income that comes from pensions, INE table 30825 from the interim `ine_income_sources`, 6,461 of 8,132 have a value, the rest `null`; province and nation values are weighted by the total income of each municipality (`income` times population), not by people, over the municipalities with a value), companies ("Empresas por cada 1.000 habitantes", `dec1`, 2025, `neutral`: companies active on 1 January 2025 over the 2025 census population (interim `ine_series`), times 1,000, INE DIRCE table 4721 from the interim `ine_dirce`; 6,925 of 8,132 have a value, the rest (1,207: INE hides the total of the very small ones, and Viacamp y Litera is not in the table) are `null` = "sin dato", never 0; province and nation values are sum of the companies over sum of the population of the municipalities with a value (never a mean of rates); see "Companies (DIRCE)"), mayor_pay ("Sueldo del alcalde", `eur`, 2024, `neutral`: the total the mayor received in 2024 from the town
   hall, ISPA 2025; 6,934 of the 8,132 municipalities have a value, the other 1,198 are `null`: 1,195 town halls sent nothing
   and ISPA does not list Ceuta, Melilla and Formentera; a `0` is real: a mayor paid nothing, 2,291 of them). The five from non_primary to crime_rate are `neutral` with `pct` / `dec1` formats. Each: `{"key", "label", "unit", "format", "year", "source", "higher_is", "icon"}`. `format` is
   `eur`, `years`, `pct`, `int` or `dec1`; `higher_is` is `better`, `neutral` or `bad`.
-- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 18 indicator keys (cols 5..22).
+- `munis`: `{"cols", "rows", "mayor_ded"}`; columns `code, name, province, ccaa, population` plus the 25 indicator keys (cols 5..29).
   `mayor_ded` is a string with ONE CHARACTER PER ROW, in row order: the mayor's dedication regime, `e` exclusiva, `p` parcial,
   `s` sin dedicación, `-` no data. It is a parallel string (8 kB) and not a column because the rows are numbers only and a
   per-code object in sueldos.json would go over its 60 kB limit.
@@ -439,6 +453,33 @@ a `check(web_dir)` (see Pipeline conventions). Shared rules:
 - `meta.points_sources`: Spanish attribution for the three point sets (OurAirports, Natural Earth, Wikidata).
 
 
+### simple_more.json
+
+Panel-only detail blocks of `simple.json`, moved out of it so the front page does not download them at start (simple.json went from 3.46 to
+under 3.0 MB). Produced by the same builder (`pipeline/build/simple.py`, `PRODUCES` lists both files), under 1 MB (`check` fails above, and fails
+if one of the six keys is missing or still inside `simple.json`). Keys: `poverty_more`, `balance_more`, `employment_more`, `companies_more`,
+`gini_more`, `income_mix_more`. Every per-municipality array lines up with `simple.json` `munis.rows`, so the two files are published together.
+`web/home/home.js` fetches it the first time a municipality panel needs one of the blocks (the panel is drawn without those lines first and
+again when the file arrives; on error the lines are left out) and `web/simple/simple.js` (municipio.html) loads it right after `simple.json`.
+
+- `poverty_more`: two panel lines next to `poverty`, not indicators: `{"year": 2024, "rich", "severe", "nation", "provinces"}`. `rich` and
+  `severe` are arrays with one value per `munis.rows` row, in row order: % of people with income per consumption unit above 200 % /
+  below 40 % of the median (INE Atlas de renta, table 30829, sex Total; ~6,500 municipalities have a value, the rest are `null` =
+  "sin dato", never 0). `nation` = `[rich, severe]` and `provinces` = `{code: [rich, severe]}` are population-weighted means over the
+  municipalities with a value. Shown under "Población bajo el umbral de pobreza" in the panel and the card.
+- `balance_more`: panel line next to `interior_balance`, not an indicator: `{"years": [2022, 2024], "total", "foreign", "interior", "nation"}`.
+  `total`, `foreign` (INE "Saldo exterior") and `interior` are arrays with one value per `munis.rows` row, in row order: balance per 1,000
+  inhabitants a year, mean 2022-2024 (INE table 69767), `null` = "sin dato", never 0; `interior` equals the `interior_balance` column.
+  `nation` is the national total balance per 1,000 inhabitants (about 13.8): for Spain only the total is shown, because the interior
+  balance is 0 by definition. Shown under "Saldo migratorio con el resto de España" in the panel and the card.
+- `employment_more`: panel line next to `census_unemployment`, not an indicator: `{"year": 2024, "rate", "nation"}`. `rate` has one value
+  per `munis.rows` row, in row order: employment rate = employed over the population aged 16 or more, in % with 1 decimal (INE tables
+  67078 and 67080), `null` = "sin dato" for exactly the municipalities that have no `census_unemployment`; `nation` is sum over sum (about
+  49 %). Shown under "Tasa de paro del Censo" in the panel and the card.
+- `companies_more`: panel lines next to `companies`, not indicators: `{"year": 2025, "keys", "count", "rate", "nation", "outside_map"}`. `keys` = `["commerce", "industry", "construction"]` (INE groups "Comercio, transporte y hostelería", "Industria", "F Construcción"). `count` has one value per `munis.rows` row: the number of companies (`null` where `companies` is `null`). `rate[key]` has one value per row: the share of the group in the municipality's total in % with 1 decimal, `null` = "sin dato", never 0: INE gives no breakdown for municipalities under about 1,000 inhabitants (blank `""` cells: 3,777 of the 6,925 with a total have all three shares `null`; 3,142 have a commerce share, 2,966 industry, 2,991 construction), and `.` is statistical secrecy, or the total is missing; `nation[key]` is the sum of the group over the sum of the total of the municipalities that have both. `outside_map` is the number of DIRCE codes dropped because they are not one of the 8,132 municipalities (5, see below).
+- `gini_more`: panel line next to `gini`, not an indicator: `{"year": 2024, "p80p20", "nation"}`. `p80p20` has one value per `munis.rows` row, in row order: the ratio of the income at the 80th percentile to the income at the 20th percentile (a percentile ratio, NOT a quintile-share ratio S80/S20, which would be about 1.75x larger; INE table 37677, 2 decimals), `null` = "sin dato" for exactly the municipalities that have no `gini`; `nation` is the median of the municipalities with a value (about 2.3). Shown as "La renta que abre el 20 % más rico es X veces la que cierra el 20 % más pobre".
+- `income_mix_more`: panel lines next to `pensions_income`, not indicators: `{"year": 2024, "keys", "rate", "nation"}`. `keys` = `[salary, pensions, unemployment, benefits, other]` (salarios, pensiones, prestaciones por desempleo, otras prestaciones, otros ingresos); `rate[key]` has one value per `munis.rows` row (% of the income, 1 decimal, `null` = "sin dato", never 0; `rate.pensions` equals the `pensions_income` column); `nation[key]` is weighted by total income over the municipalities with a value.
+
 ### elecciones.json
 
 Municipal elections of 28 May 2023 and 26 May 2019 in every municipality: parties, votes, seats and turnout only. Produced by
@@ -509,6 +550,59 @@ a secret or missing value is `null`. `process` fails below 700 municipalities. L
 the source ("Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. El INE no participa, patrocina ni apoya esta
 reutilización."). `check` verifies 700-800 municipalities with `rent_change`, all between -30 and +150 %, and a national value of
 10-40 %. The year slider (`simple_series.json`) does not carry `rent_change` yet.
+
+### Migration balance (EMCR)
+
+Source `ine_balance` (`pipeline/sources/ine_balance.py`): INE Estadística de Migraciones y Cambios de Residencia, table 69767 ("Saldo
+migratorio por municipios": Saldo total, Saldo exterior = with abroad, Saldo interior = with the rest of Spain), bulk CSV (about 23 MB) from
+`https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/69767.csv`, read line by line, both sexes only, years 2021-2024. Interim `ine_balance`:
+`{"years", "tables", "national": {kind: {year: n}}, "municipalities": {ine: {"total"|"foreign"|"interior": {year: n|null}}}, "coverage"}`;
+a secret or missing value is `null`. `process` fails below 8,000 municipalities. National interior balance is 0 in every year. Licence: INE
+reuse allowed, also commercial, citing the source. `check` verifies at least 8,000 municipalities with `interior_balance`, values between
+-1,000 and 1,000, a national value of 0, province values that cancel out, and a national total balance of 5 to 25 per 1,000. The year
+slider (`simple_series.json`) does not carry `interior_balance`.
+
+### Census activity
+
+Source `ine_employment` (`pipeline/sources/ine_employment.py`): INE Censo anual de población, relación con la actividad, tables 67078
+(municipalities of 500 inhabitants or more, all ages: only sex Total and "16 y más años" are kept, about 158 MB) and 67080 (50 to 500
+inhabitants, 16 or more, about 7.5 MB), bulk CSVs from `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/<table>.csv`, read line by line,
+year 2024. Interim `ine_employment`: `{"year", "tables", "municipalities": {ine: {"total", "employed", "unemployed", "inactive"}},
+"coverage"}`; a secret or blank value is `null`. `process` fails below 7,000 municipalities. Municipalities under 50 inhabitants are not in
+the tables (no data). Licence: INE reuse allowed, also commercial, citing the source. `check` verifies at least 7,000 municipalities with
+`census_unemployment`, values between 0 and 100, a national value of 5 to 20 %, and an employment rate of 35 to 65 % on the same
+municipalities. The year slider (`simple_series.json`) does not carry `census_unemployment`.
+
+### Atlas de renta: Gini and sources of income
+
+Sources `ine_gini` and `ine_income_sources` (`pipeline/sources/ine_atlas_extra.py`): INE Atlas de distribución de renta de los hogares, table
+37677 (indicators "Índice de Gini" and "Distribución de la renta P80/P20", about 120 MB) and table 30825 ("Distribución por fuente de ingresos":
+salario, pensiones, prestaciones por desempleo, otras prestaciones, otros ingresos, about 326 MB), bulk CSVs from
+`https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/<table>.csv`, read line by line; only municipal rows (no district or section) of 2024. Interims:
+`{"year", "tables", "municipalities": {ine: {"gini", "p80p20"} | {"salary", "pensions", "unemployment", "benefits", "other"}}, "coverage"}`;
+a secret or blank value is `null`. In 2024 6,724 municipalities have a Gini and a P80/P20, 6,461 have all five sources (6,713 have salary and
+other only). `process` fails below 6,000 municipalities. This Gini is the INE's own per-municipality figure: it is NOT a hexagon Gini lens
+(see "lenses.json": a mean of Ginis is not a Gini), so province and nation values of `gini` are medians of the municipalities and say so.
+Licence: INE reuse allowed, also commercial, citing the source. `check` verifies at least 6,000 municipalities for each indicator, plausible
+ranges, that `gini_more` and `income_mix_more` (in `simple_more.json`) line up with the columns, and that the five sources add up to 100 %. The year slider
+(`simple_series.json`) carries neither.
+
+### Companies (DIRCE)
+
+Source `ine_dirce` (`pipeline/sources/ine_dirce.py`): INE Directorio Central de Empresas, table 4721 (companies by municipality and CNAE
+group, about 104 MB), bulk CSV from `https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/4721.csv`, read line by line, year 2025 (stock on 1 January).
+Only the rows Total, Industria, F Construcción and Comercio, transporte y hostelería are kept. Interim `ine_dirce`: `{"year", "tables",
+"municipalities": {ine: {"total", "industry", "construction", "commerce"}}, "official": {"national", "provinces"}, "extra_codes", "coverage"}`;
+a blank, `""` or `.` cell is `null` (sin dato), never 0. `.` is INE statistical secrecy; `""` in a group row mostly means no breakdown is offered (INE methodology: "para municipios menores de 1.000 habitantes, se ofrece solamente el número total de empresas activas"). `process` fails below 6,000 municipalities with a total.
+Where a company is counted (INE DIRCE methodology, t3730200, 3.6.3): by the postal address of its head office (sede social), not by where its
+local units are, so a company with shops or plants in several towns counts once, in the town of its head office. The Total covers all
+activities except agriculture and fishing, the administrative services of the Administration, owners' associations and domestic service.
+The file has 8,136 codes: 5 are old codes of merged municipalities (15026 Cesuras, 15063 Oza dos Ríos, 17122 Palmerola, 36011 Cerdedo,
+36012 Cotobade), all empty and not in the map, so the build drops them and prints the count; 22247 Viacamp y Litera is in the map but not in
+the file. 6,925 municipalities have a total (the INE publishes none below 4 companies); their sum is 3,308,949 of the national 3,310,824.
+Licence: INE reuse allowed, also commercial, citing the source. `check` verifies at least 6,000 municipalities with `companies`, a national
+value of 40 to 100 per 1,000, shares between 0 and 100 that line up with the rows, and the 5 dropped codes. The year slider
+(`simple_series.json`) does not carry `companies`.
 
 ### simple_series.json (lazy)
 

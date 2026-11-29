@@ -49,9 +49,13 @@ ADRH_FIELDS = {
     "pct65": (DEMOGRAPHIC_TABLE, "Porcentaje de población de 65 y más años", 100),
     "pct_spanish": (DEMOGRAPHIC_TABLE, "Porcentaje de población española", 100),
     "hh_size": (DEMOGRAPHIC_TABLE, "Tamaño medio del hogar", 1),
+    "single_hh": (DEMOGRAPHIC_TABLE, "Porcentaje de hogares unipersonales", 100),
+    "pct18": (DEMOGRAPHIC_TABLE, "Porcentaje de población menor de 18 años", 100),
+    "below40": (RELATIVE_TABLE, "Población con ingresos por unidad de consumo por debajo 40% de la mediana", 100),
+    "above200": (RELATIVE_TABLE, "Población con ingresos por unidad de consumo por encima 200% de la mediana", 100),
 }
 INT_FIELDS = {"pop", "pop_2021", "pop15", "higher_ed"}
-FIELDS = ["pop", "pop_2021", "income_pp", "below60", "age_mean", "pct65", "pct_spanish", "hh_size", "pop15", "higher_ed", "gini"]
+FIELDS = ["pop", "pop_2021", "income_pp", "below60", "age_mean", "pct65", "pct_spanish", "hh_size", "single_hh", "pct18", "below40", "above200", "pop15", "higher_ed", "gini"]
 
 CODE_RE = re.compile(r"^(\d{5})\s")
 
@@ -190,7 +194,7 @@ class Ine(Source):
         "sitio web del INE: www.ine.es. El INE no participa, patrocina ni apoya esta reutilización.",
         description="Datos municipales del INE: población del Censo anual (2021 y la última cifra), Atlas de distribución "
         "de renta de los hogares (renta neta por persona, población bajo el 60 % de la mediana, edad media, mayores de 65, "
-        "población española, tamaño del hogar) y nivel de estudios del Censo (municipios de 500 habitantes o más).",
+        "población española, menores de 18 años, tamaño del hogar, hogares de una sola persona, renta alta y pobreza severa) y nivel de estudios del Censo (municipios de 500 habitantes o más).",
         used_for=["Mapa: capas de población, renta, edad y estudios", "Búsqueda de municipios", "Ficha de cada municipio"],
     )
     tables = [POP_TABLE, INCOME_TABLE, RELATIVE_TABLE, DEMOGRAPHIC_TABLE, EDUCATION_TABLE]
@@ -248,8 +252,8 @@ class Ine(Source):
         tables = {
             POP_TABLE: per_of("pop", "pop_2021"),
             INCOME_TABLE: per_of("income_pp"),
-            RELATIVE_TABLE: per_of("below60"),
-            DEMOGRAPHIC_TABLE: per_of("age_mean", "pct65", "pct_spanish", "hh_size"),
+            RELATIVE_TABLE: per_of("below60", "below40", "above200"),
+            DEMOGRAPHIC_TABLE: per_of("age_mean", "pct65", "pct_spanish", "hh_size", "single_hh", "pct18"),
             EDUCATION_TABLE: per_of("pop15", "higher_ed"),
         }
         return {

@@ -62,7 +62,7 @@ class SimpleIndicator(unittest.TestCase):
         self.assertEqual(n, 22.9)
 
     def test_indicator_sits_before_mayor_pay(self):
-        self.assertEqual(simple.KEYS[-2:], ["rent_change", "mayor_pay"])
+        self.assertEqual(simple.KEYS[-9:], ["rent_change", "single_households", "under18", "interior_balance", "census_unemployment", "gini", "pensions_income", "companies", "mayor_pay"])
 
 
 if __name__ == "__main__":

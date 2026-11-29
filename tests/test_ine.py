@@ -73,6 +73,17 @@ class AdrhTest(unittest.TestCase):
         data, _ = ine.collect(rows(text, ine.RELATIVE_TABLE), ine.RELATIVE_TABLE, {ine.BELOW60_LABEL: "below60"})
         self.assertEqual(data["below60"], {"01001": {"2024": 11.7}})
 
+    def test_new_atlas_labels_exist_in_their_tables(self):
+        self.assertEqual(ine.ADRH_FIELDS["single_hh"][:3], (ine.DEMOGRAPHIC_TABLE, "Porcentaje de hogares unipersonales", 100))
+        self.assertEqual(ine.ADRH_FIELDS["pct18"][1], "Porcentaje de población menor de 18 años")
+        self.assertIn("encima 200%", ine.ADRH_FIELDS["above200"][1])
+        self.assertIn("debajo 40%", ine.ADRH_FIELDS["below40"][1])
+        text = ("Municipios;Distritos;Secciones;Sexo;Distribución de la renta por unidad de consumo;Periodo;Total\n"
+                f"01001 A;;;Total;{ine.ADRH_FIELDS['above200'][1]};2024;14,5\n"
+                f"01001 A;;;Mujeres;{ine.ADRH_FIELDS['above200'][1]};2024;1,0\n")
+        data, _ = ine.collect(rows(text, ine.RELATIVE_TABLE), ine.RELATIVE_TABLE, {ine.ADRH_FIELDS["above200"][1]: "above200"})
+        self.assertEqual(data["above200"], {"01001": {"2024": 14.5}})
+
     def test_percent_to_fraction(self):
         label, div = ine.ADRH_FIELDS["pct65"][1], ine.ADRH_FIELDS["pct65"][2]
         self.assertEqual(div, 100)

@@ -31,6 +31,32 @@ class Numbers(unittest.TestCase):
         self.assertAlmostEqual(simple.weighted_mean(rows, "income"), 17.5)
         self.assertIsNone(simple.weighted_mean([row("01003", 50)], "income"))
 
+    def test_single_households_weighted_by_households_not_people(self):
+        # 100 people at 4 per home = 25 homes with 10 % single; 100 people at 1.0 per home = 100 homes with 50 % single
+        rows = [row("01001", 100, single_households=10.0), row("01002", 100, single_households=50.0), row("01003", 100)]
+        hh = {"01001": 25.0, "01002": 100.0, "01003": 40.0}
+        self.assertAlmostEqual(simple.aggregate(rows, "single_households", {}, None, hh), (25 * 10 + 100 * 50) / 125)  # 42, not the mean 30
+        self.assertIsNone(simple.aggregate([rows[2]], "single_households", {}, None, hh))  # no value: sin dato, not 0
+
+    def test_atlas_extras_scale_and_skip_missing(self):
+        ine = {"municipalities": {"01001": {"single_hh": 0.263, "pct18": 0.1449, "above200": None, "below40": 0.045},
+                                  "01002": {"single_hh": None, "pct18": None}}}
+        single, u18, rich, severe = simple.atlas_extras(ine)
+        self.assertEqual((single, u18, rich, severe), ({"01001": 26.3}, {"01001": 14.5}, {}, {"01001": 4.5}))
+
+    def test_households_need_population_and_size(self):
+        ine = {"municipalities": {"01001": {"hh_size": 2.5}, "01002": {"hh_size": None}, "01003": {"hh_size": 2.0}}}
+        self.assertEqual(simple.households_by_code(ine, {"01001": 100, "01002": 50, "01003": None}), {"01001": 40.0})
+
+    def test_poverty_more_is_weighted_and_keeps_gaps(self):
+        rows = [row("01001", 100), row("01002", 300), row("02001", 50)]
+        out = simple.poverty_more(rows, {"01001": 10.0, "01002": 20.0}, {"01001": 2.0})
+        self.assertEqual(out["rich"], [10.0, 20.0, None])
+        self.assertEqual(out["severe"], [2.0, None, None])
+        self.assertEqual(out["provinces"]["01"], [17.5, 2.0])
+        self.assertEqual(out["provinces"]["02"], [None, None])
+        self.assertEqual(out["nation"], [17.5, 2.0])
+
     def test_density_uses_area(self):
         rows = [row("01001", 100), row("01002", 300)]
         self.assertEqual(simple.aggregate(rows, "density", {"01001": 1, "01002": 3}), 100)
@@ -57,7 +83,7 @@ class GrowthAndNewIndicators(unittest.TestCase):
         self.assertIsNone(simple.growth_pct([(5, None)]))
 
     def test_new_indicators_keep_nulls_and_scale(self):
-        self.assertEqual(simple.KEYS[9:], ["non_primary", "tourist", "born_abroad", "immigration", "crime_rate", "unemployment", "turnout_2023", "rent_change", "mayor_pay"])
+        self.assertEqual(simple.KEYS[9:], ["non_primary", "tourist", "born_abroad", "immigration", "crime_rate", "unemployment", "turnout_2023", "rent_change", "single_households", "under18", "interior_balance", "census_unemployment", "gini", "pensions_income", "companies", "mayor_pay"])
         self.assertEqual(simple.to_value("tourist", 0.0123), 1.23)
         self.assertEqual(simple.to_value("crime_rate", 45.6), 45.6)
         self.assertIsNone(simple.to_value("crime_rate", None))

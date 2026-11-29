@@ -5,7 +5,7 @@ const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGroupi
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
 // Short noun phrase per indicator for headings; unknown keys fall back to the lower-cased label.
-const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', rent_change: 'subida del alquiler desde 2015', mayor_pay: 'sueldo del alcalde' };
+const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', rent_change: 'subida del alquiler desde 2015', single_households: 'hogares de una sola persona', under18: 'menores de 18 años', interior_balance: 'saldo migratorio con el resto de España', census_unemployment: 'tasa de paro del Censo (no es el paro registrado)', gini: 'desigualdad de la renta (índice de Gini)', pensions_income: 'ingresos que vienen de pensiones', companies: 'empresas', mayor_pay: 'sueldo del alcalde' };
 const nounOf = (ind) => NOUN[ind.key] || String(ind.label).toLowerCase();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -20,7 +20,7 @@ function fmt(v, key, f) {
   else if (f === 'pct') s = NF1.format(v) + ' %';
   else if (f === 'int') s = NF0.format(v);
   else s = NF1.format(v);
-  if (key === 'growth' && v > 0) s = '+' + s;
+  if ((key === 'growth' || key === 'interior_balance') && v > 0) s = '+' + s;
   if (key === 'density') s += ' hab./km²';
   if (key === 'household') s += ' personas';
   return s;
@@ -28,6 +28,7 @@ function fmt(v, key, f) {
 const signed = (n) => (n >= 0 ? '+' : '−') + NF0.format(Math.abs(n));
 
 /* ---------- data ---------- */
+let MORE = {}; // simple_more.json: the panel-only detail blocks (poverty_more, ...); {} if it fails to load, the lines are then left out
 let D, ROWS, N, COL = {}, IND = [], IND_BY = {}, PROV = {}, CODES = [], IDX = {}, CENT, SW, SH, YEARS, LAST;
 const cache = { vals: {}, sorted: {}, breaks: {}, z: null };
 
@@ -66,7 +67,8 @@ function popCoverage(key) {
 }
 const isPartial = (key) => popCoverage(key) < 0.9;
 const nWithData = (key) => ROWS.reduce((n, r) => n + (isNum(r[COL[key]]) ? 1 : 0), 0);
-const natWord = (key) => (isPartial(key) ? `media de los ${NF0.format(nWithData(key))} municipios con dato` : 'media de España');
+const isMedian = (key) => !!(IND_BY[key] && IND_BY[key].aggregate === 'median');
+const natWord = (key) => (isMedian(key) ? 'mediana de los municipios con dato' : isPartial(key) ? `media de los ${NF0.format(nWithData(key))} municipios con dato` : 'media de España');
 const NatWord = (key) => { const s = natWord(key); return s[0].toUpperCase() + s.slice(1); };
 // Rates per 1,000 inhabitants carry no unit in fmt(): add it where a bare number would be unclear.
 const unitTail = (key) => { const i = IND_BY[key]; return i && i.format === 'dec1' && key !== 'household' && i.unit ? ' ' + i.unit : ''; };
@@ -466,6 +468,13 @@ const PHRASE = {
   unemployment: ['Más paro registrado que', 'Menos paro registrado que'],
   turnout_2023: ['Más participación que', 'Menos participación que'],
   rent_change: ['Más subida del alquiler que', 'Menos subida del alquiler que'],
+  single_households: ['Más hogares de una sola persona que', 'Menos hogares de una sola persona que'],
+  under18: ['Más menores de 18 años que', 'Menos menores de 18 años que'],
+  interior_balance: ['Gana más habitantes del resto de España que', 'Gana menos habitantes del resto de España que'],
+  census_unemployment: ['Más paro (Censo) que', 'Menos paro (Censo) que'],
+  gini: ['Más desigualdad de renta que', 'Menos desigualdad de renta que'],
+  pensions_income: ['Más ingresos por pensiones que', 'Menos ingresos por pensiones que'],
+  companies: ['Más empresas por habitante que', 'Menos empresas por habitante que'],
   mayor_pay: ['Su alcalde cobra más que en', 'Su alcalde cobra menos que en'],
   age_mean: ['Población más envejecida que', 'Población más joven que'],
   growth: ['Crece más que', 'Crece menos que'],
@@ -497,6 +506,61 @@ function stripHTML(key, v, name) {
     <span class="med" style="left:${pos(q[2])}%"></span>
     <span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
+// Two more lines of INE table 30829 under the poverty measure (sin dato = "sin dato", never 0).
+function povertyMore(row) {
+  const m = MORE.poverty_more, i = IDX[row[0]];
+  if (!m) return '';
+  const li = (label, arr) => `<li><span>${label}</span><b>${isNum(arr[i]) ? fmt(arr[i], 'poverty') : NA}</b></li>`;
+  return `<ul class="m-bench">${li('Con ingresos de más del doble de la mediana', m.rich)}${li('Bajo el 40 % de la mediana (pobreza severa)', m.severe)}</ul>
+    <p class="m-yr">Ingresos por unidad de consumo, ${m.year} (INE, tabla 30829). España: ${fmt(m.nation[0], 'poverty')} y ${fmt(m.nation[1], 'poverty')}.</p>`;
+}
+
+// Total balance and its two parts under the interior balance (INE table 69767; sin dato = "sin dato", never 0).
+function balanceMore(row) {
+  const m = MORE.balance_more, i = IDX[row[0]];
+  if (!m) return '';
+  const s = (x) => (isNum(x) ? (x > 0 ? '+' : '') + NF1.format(x) : NA);
+  const li = (label, arr) => `<li><span>${label}</span><b>${s(arr[i])}</b></li>`;
+  return `<ul class="m-bench">${li('Saldo total', m.total)}${li('Con el extranjero', m.foreign)}${li('Con el resto de España', m.interior)}</ul>
+    <p class="m-yr">Por 1.000 habitantes al año, media ${m.years[0]}-${m.years[1]} (INE, tabla 69767). España: saldo total ${s(m.nation)}; con el resto de España es 0 por definición.</p>`;
+}
+
+// Employment rate under the census unemployment (INE tables 67078 and 67080; sin dato = "sin dato", never 0).
+function employmentMore(row) {
+  const m = MORE.employment_more, x = m && m.rate[IDX[row[0]]];
+  if (!m) return '';
+  return `<ul class="m-bench"><li><span>Tasa de empleo</span><b>${isNum(x) ? NF1.format(x) + ' %' : NA}</b></li></ul>
+    <p class="m-yr">Censo ${m.year}, personas de 16 años o más. Tasa de empleo = ocupados entre población de 16 años o más (España: ${NF1.format(m.nation)} %). No es el paro registrado del SEPE (INE, tablas 67078 y 67080).</p>`;
+}
+
+// P80/P20 under the Gini index (INE table 37677; sin dato = "sin dato", never 0).
+function giniMore(row) {
+  const m = MORE.gini_more, x = m && m.p80p20[IDX[row[0]]];
+  if (!m) return '';
+  return `<ul class="m-bench"><li><span>${isNum(x) ? `La renta que abre el 20 % más rico es <b>${NF1.format(x)} veces</b> la que cierra el 20 % más pobre` : 'Renta del 20 % más rico frente al 20 % más pobre'}</span>${isNum(x) ? '' : `<b>${NA}</b>`}</li></ul>
+    <p class="m-yr">Renta de los hogares por unidad de consumo, ${m.year} (INE, tabla 37677). España: mediana de los municipios con dato, ${NF1.format(m.nation)} veces.</p>`;
+}
+
+// Split of the income among its five sources under the pensions share (INE table 30825; sin dato = "sin dato", never 0).
+const MIX_LABELS = { salary: 'Salarios', pensions: 'Pensiones', unemployment: 'Prestaciones por desempleo', benefits: 'Otras prestaciones', other: 'Otros ingresos' };
+function mixMore(row) {
+  const m = MORE.income_mix_more, i = IDX[row[0]];
+  if (!m) return '';
+  const li = (k) => `<li><span>${MIX_LABELS[k]}</span><b>${isNum(m.rate[k][i]) ? NF1.format(m.rate[k][i]) + ' %' : NA}</b></li>`;
+  return `<ul class="m-bench">${m.keys.map(li).join('')}</ul>
+    <p class="m-yr">De dónde viene la renta de los hogares, ${m.year} (INE, tabla 30825). España: media ponderada por la renta total de cada municipio.</p>`;
+}
+
+// Number of companies and weight of three groups under the companies per 1,000 (INE table 4721, DIRCE; sin dato = "sin dato", never 0).
+const DIRCE_LABELS = { commerce: 'Comercio, transporte y hostelería', industry: 'Industria', construction: 'Construcción' };
+function companiesMore(row) {
+  const m = MORE.companies_more, i = IDX[row[0]];
+  if (!m) return '';
+  const n = m.count[i], li = (k) => `<li><span>${DIRCE_LABELS[k]} (% de las empresas)</span><b>${isNum(m.rate[k][i]) ? NF1.format(m.rate[k][i]) + ' %' : NA}</b></li>`;
+  return `<ul class="m-bench"><li><span>Empresas</span><b>${isNum(n) ? NF0.format(n) : NA}</b></li>${m.keys.map(li).join('')}</ul>
+    <p class="m-yr">Empresas activas a 1 de enero de ${m.year}. Cada empresa cuenta en el municipio de su sede, no donde tiene sus locales. No incluye agricultura ni pesca, administración pública, comunidades de propietarios ni servicio doméstico. Los grupos solo se publican en municipios de unos 1.000 habitantes o más: en los demás, o si el INE oculta la cifra, sale sin dato. Por 1.000 habitantes: empresas entre habitantes de 2025. España: ${(NF1.format(m.nation.commerce))} % comercio, transporte y hostelería, ${(NF1.format(m.nation.industry))} % industria, ${(NF1.format(m.nation.construction))} % construcción. INE, tabla 4721.</p>`;
+}
+
 function measureHTML(ind, row) {
   const key = ind.key, v = row[COL[key]], p = PROV[row[2]], nat = D.nation[key];
   const pv = p ? p.values[key] : null;
@@ -507,7 +571,8 @@ function measureHTML(ind, row) {
     <div class="m-yr">${yr}</div>
     <p class="m-sent">${esc(sentenceFor(key, v))}</p>
     ${stripHTML(key, v)}
-    <ul class="m-bench"><li><span>${NatWord(key)}</span><b>${fmt(nat.value, key)}</b></li>${isPartial(key) ? '' : `<li><span>Media de la provincia de ${esc(p ? p.name : '')}</span><b>${fmt(pv, key)}</b></li>`}</ul>
+    ${key === 'poverty' ? povertyMore(row) : ''}${key === 'interior_balance' ? balanceMore(row) : ''}${key === 'census_unemployment' ? employmentMore(row) : ''}${key === 'gini' ? giniMore(row) : ''}${key === 'pensions_income' ? mixMore(row) : ''}${key === 'companies' ? companiesMore(row) : ''}
+    <ul class="m-bench"><li><span>${NatWord(key)}</span><b>${fmt(nat.value, key)}</b></li>${isPartial(key) ? '' : `<li><span>${isMedian(key) ? 'Mediana' : 'Media'} de la provincia de ${esc(p ? p.name : '')}</span><b>${fmt(pv, key)}</b></li>`}</ul>
   </article>`;
 }
 
@@ -656,6 +721,10 @@ async function boot() {
     const res = await fetch(new URL('../data/simple.json', import.meta.url)); // next to this script's folder, wherever the page lives
     if (!res.ok) throw new Error('http ' + res.status);
     prepare(await res.json());
+    try { // one municipality per page: load the detail blocks alongside; on error just leave those lines out
+      const rm = await fetch(new URL('../data/simple_more.json', import.meta.url));
+      if (rm.ok) MORE = await rm.json();
+    } catch (e) { MORE = {}; }
   } catch (err) {
     app.innerHTML = '<p class="loading">No se han podido cargar los datos. Recarga la página.</p>';
     return;

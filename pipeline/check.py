@@ -1190,10 +1190,26 @@ def check_simple(r: Report, web_dir: Path) -> None:
         return
     size = path.stat().st_size
     (r.ok if size < 3_000_000 else r.fail)(f"simple.json: {size / 1e6:.2f} MB (limit 3.0 MB)")
+    mpath = web_dir / "simple_more.json"
+    more: dict = {}
+    if not mpath.exists():
+        r.fail("simple.json: simple_more.json is missing")
+    else:
+        try:
+            more = json.loads(mpath.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            r.fail(f"simple_more.json: invalid JSON ({exc})")
+        msize = mpath.stat().st_size
+        (r.ok if msize < 1_000_000 else r.fail)(f"simple_more.json: {msize / 1e6:.2f} MB (limit 1.0 MB)")
+        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more"]
+        miss = [k for k in want if not more.get(k)]
+        (r.ok if not miss else r.fail)("simple_more.json: has the six panel blocks" + (f" (missing: {miss})" if miss else ""))
+        stray = [k for k in want if k in doc]
+        (r.ok if not stray else r.fail)("simple.json: none of the panel-only *_more blocks" + (f" (still there: {stray})" if stray else ""))
     cols = (doc.get("munis") or {}).get("cols") or []
     rows = (doc.get("munis") or {}).get("rows") or []
     keys = [i.get("key") for i in doc.get("indicators", [])]
-    (r.ok if cols[5:] == keys and len(keys) == 18 else r.fail)("simple.json: indicator order matches the municipal columns")
+    (r.ok if cols[5:] == keys and len(keys) == 25 else r.fail)("simple.json: indicator order matches the municipal columns")
     j = cols.index("rent_change") if "rent_change" in cols else None
     if j is None:
         r.fail("simple.json: indicator rent_change is missing")
@@ -1204,6 +1220,129 @@ def check_simple(r: Report, web_dir: Path) -> None:
         (r.ok if not bad else r.fail)("simple.json: rent_change is between -30 and +150 %" + (f" (outside: {bad[:3]})" if bad else ""))
         nat = (doc.get("nation") or {}).get("rent_change", {}).get("value")
         (r.ok if nat is not None and 10 <= nat <= 40 else r.fail)(f"simple.json: national rent_change is {nat} % (INE national index, between 10 and 40)")
+    for key, lo, hi, nlo in (("single_households", 10, 45, 8000), ("under18", 5, 35, 8000)):
+        j = cols.index(key) if key in cols else None
+        if j is None:
+            r.fail(f"simple.json: indicator {key} is missing")
+            continue
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= nlo else r.fail)(f"simple.json: {key} has a value for {len(vals)} municipalities (at least {nlo}: INE Atlas de renta)")
+        bad = [c for c, v in vals.items() if not 0 <= v <= 100]
+        (r.ok if not bad else r.fail)(f"simple.json: {key} is between 0 and 100 %" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get(key, {}).get("value")
+        (r.ok if nat is not None and lo <= nat <= hi else r.fail)(f"simple.json: national {key} is {nat} % (between {lo} and {hi})")
+    j = cols.index("interior_balance") if "interior_balance" in cols else None
+    bm = more.get("balance_more") or {}
+    if j is None:
+        r.fail("simple.json: indicator interior_balance is missing")
+    else:
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= 8000 else r.fail)(f"simple.json: interior_balance has a value for {len(vals)} municipalities (at least 8,000: INE table 69767)")
+        bad = [c for c, v in vals.items() if not -1000 <= v <= 1000]
+        (r.ok if not bad else r.fail)("simple.json: interior_balance is between -1,000 and 1,000 per 1,000 inhabitants" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("interior_balance", {}).get("value")
+        (r.ok if nat == 0 else r.fail)(f"simple.json: national interior_balance is {nat} (0 by definition)")
+        pn = sum(p["population"] * p["values"]["interior_balance"] for p in doc.get("provinces", []) if p["values"].get("interior_balance") is not None)
+        pt = sum(p["population"] for p in doc.get("provinces", []) if p["values"].get("interior_balance") is not None)
+        (r.ok if pt and abs(pn / pt) < 0.2 else r.fail)(f"simple.json: province interior balances cancel out (population-weighted sum {pn / pt if pt else float('nan'):.3f} per 1,000)")
+        ok = all(len(bm.get(k) or []) == len(rows) for k in ("total", "foreign", "interior")) and isinstance(bm.get("nation"), (int, float))
+        (r.ok if ok else r.fail)("simple.json: balance_more has a total, foreign and interior value per municipal row and a national total")
+        if ok:
+            nt = bm["nation"]
+            (r.ok if 5 <= nt <= 25 else r.fail)(f"simple.json: national total balance is {nt} per 1,000 a year (INE national table, between 5 and 25)")
+            same = [i for i, row in enumerate(rows) if bm["interior"][i] != row[j]]
+            (r.ok if not same else r.fail)("simple.json: balance_more interior equals the interior_balance column")
+    j = cols.index("census_unemployment") if "census_unemployment" in cols else None
+    em = more.get("employment_more") or {}
+    if j is None:
+        r.fail("simple.json: indicator census_unemployment is missing")
+    else:
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= 7000 else r.fail)(f"simple.json: census_unemployment has a value for {len(vals)} municipalities (at least 7,000: INE tables 67078 and 67080)")
+        bad = [c for c, v in vals.items() if not 0 <= v <= 100]
+        (r.ok if not bad else r.fail)("simple.json: census_unemployment is between 0 and 100 %" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("census_unemployment", {}).get("value")
+        (r.ok if nat is not None and 5 <= nat <= 20 else r.fail)(f"simple.json: national census_unemployment is {nat} % (between 5 and 20)")
+        ok = len(em.get("rate") or []) == len(rows) and isinstance(em.get("nation"), (int, float))
+        (r.ok if ok else r.fail)("simple.json: employment_more has an employment rate per municipal row and a national value")
+        if ok:
+            (r.ok if 35 <= em["nation"] <= 65 else r.fail)(f"simple.json: national employment rate is {em['nation']} % (between 35 and 65)")
+            same = sum(1 for row, v in zip(rows, em["rate"]) if (v is None) != (row[j] is None))
+            (r.ok if same == 0 else r.fail)(f"simple.json: employment rate and census_unemployment have the same municipalities ({same} differ)")
+    j = cols.index("gini") if "gini" in cols else None
+    gm = more.get("gini_more") or {}
+    if j is None:
+        r.fail("simple.json: indicator gini is missing")
+    else:
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= 6000 else r.fail)(f"simple.json: gini has a value for {len(vals)} municipalities (at least 6,000: INE table 37677)")
+        bad = [c for c, v in vals.items() if not 10 <= v <= 60]
+        (r.ok if not bad else r.fail)("simple.json: gini is between 10 and 60" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("gini", {})
+        (r.ok if nat.get("value") is not None and nat.get("value") == nat.get("median") else r.fail)(f"simple.json: national gini is the median of the municipalities ({nat.get('value')} and {nat.get('median')})")
+        ok = len(gm.get("p80p20") or []) == len(rows) and isinstance(gm.get("nation"), (int, float))
+        (r.ok if ok else r.fail)("simple.json: gini_more has a P80/P20 per municipal row and a national value")
+        if ok:
+            bad = [v for v in gm["p80p20"] if v is not None and not 1 <= v <= 10]
+            (r.ok if not bad else r.fail)("simple.json: P80/P20 is between 1 and 10 times" + (f" (outside: {bad[:3]})" if bad else ""))
+            same = sum(1 for row, v in zip(rows, gm["p80p20"]) if (v is None) != (row[j] is None))
+            (r.ok if same == 0 else r.fail)(f"simple.json: P80/P20 and gini have the same municipalities ({same} differ)")
+    j = cols.index("pensions_income") if "pensions_income" in cols else None
+    mm = more.get("income_mix_more") or {}
+    if j is None:
+        r.fail("simple.json: indicator pensions_income is missing")
+    else:
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= 6000 else r.fail)(f"simple.json: pensions_income has a value for {len(vals)} municipalities (at least 6,000: INE table 30825)")
+        bad = [c for c, v in vals.items() if not 0 <= v <= 100]
+        (r.ok if not bad else r.fail)("simple.json: pensions_income is between 0 and 100 %" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("pensions_income", {}).get("value")
+        (r.ok if nat is not None and 10 <= nat <= 40 else r.fail)(f"simple.json: national pensions_income is {nat} % (between 10 and 40)")
+        rate = mm.get("rate") or {}
+        keys5 = mm.get("keys") or []
+        ok = len(keys5) == 5 and all(len(rate.get(k) or []) == len(rows) for k in keys5) and isinstance(mm.get("nation"), dict)
+        (r.ok if ok else r.fail)("simple.json: income_mix_more has the five sources per municipal row and a national value for each")
+        if ok:
+            same = sum(1 for row, v in zip(rows, rate["pensions"]) if v != row[j])
+            (r.ok if same == 0 else r.fail)(f"simple.json: income_mix_more pensions equals the pensions_income column ({same} differ)")
+            bad = 0
+            for i in range(len(rows)):
+                xs = [rate[k][i] for k in keys5]
+                if None not in xs and not 98 <= sum(xs) <= 102:
+                    bad += 1
+            (r.ok if bad == 0 else r.fail)(f"simple.json: the five sources of income add up to 100 % where all are present ({bad} do not)")
+    j = cols.index("companies") if "companies" in cols else None
+    cm = more.get("companies_more") or {}
+    if j is None:
+        r.fail("simple.json: indicator companies is missing")
+    else:
+        vals = {row[0]: row[j] for row in rows if row[j] is not None}
+        (r.ok if len(vals) >= 6000 else r.fail)(f"simple.json: companies has a value for {len(vals)} municipalities (at least 6,000: INE table 4721)")
+        bad = [c for c, v in vals.items() if not 0 < v < 1000]
+        (r.ok if not bad else r.fail)("simple.json: companies is between 0 and 1,000 per 1,000 inhabitants" + (f" (outside: {bad[:3]})" if bad else ""))
+        nat = (doc.get("nation") or {}).get("companies", {}).get("value")
+        (r.ok if nat is not None and 40 <= nat <= 100 else r.fail)(f"simple.json: national companies is {nat} per 1,000 (between 40 and 100)")
+        keys3 = cm.get("keys") or []
+        rate = cm.get("rate") or {}
+        ok = (len(keys3) == 3 and all(len(rate.get(k) or []) == len(rows) for k in keys3) and len(cm.get("count") or []) == len(rows)
+              and isinstance(cm.get("nation"), dict))
+        (r.ok if ok else r.fail)("simple.json: companies_more has a count and three shares per municipal row and a national value for each")
+        if ok:
+            same = sum(1 for row, n in zip(rows, cm["count"]) if (n is None) != (row[j] is None))
+            (r.ok if same == 0 else r.fail)(f"simple.json: companies_more count and companies have the same municipalities ({same} differ)")
+            out = [v for k in keys3 for v in rate[k] if v is not None and not 0 <= v <= 100]
+            (r.ok if not out else r.fail)("simple.json: companies_more shares are between 0 and 100 %")
+            tot = sum(1 for i in range(len(rows)) if None not in [rate[k][i] for k in keys3] and sum(rate[k][i] for k in keys3) > 100.5)
+            (r.ok if tot == 0 else r.fail)(f"simple.json: the three company groups never add up to more than 100 % ({tot} do)")
+            (r.ok if cm.get("outside_map") == 5 else r.fail)(f"simple.json: companies_more drops {cm.get('outside_map')} DIRCE codes outside the map (5 expected)")
+    pm = more.get("poverty_more") or {}
+    ok = all(len(pm.get(k) or []) == len(rows) for k in ("rich", "severe")) and len(pm.get("nation") or []) == 2
+    (r.ok if ok else r.fail)("simple.json: poverty_more has one rich and one severe value per municipal row and a national pair")
+    if ok:
+        have = sum(v is not None for v in pm["rich"])
+        (r.ok if 6000 <= have <= 7000 else r.fail)(f"simple.json: poverty_more has a value for {have} municipalities (6,000 to 7,000: INE table 30829)")
+        vs = [v for k in ("rich", "severe") for v in pm[k] if v is not None]
+        (r.ok if all(0 <= v <= 100 for v in vs) else r.fail)("simple.json: poverty_more values are between 0 and 100 %")
     ded = (doc.get("munis") or {}).get("mayor_ded")
     ok = isinstance(ded, str) and len(ded) == len(rows) and set(ded) <= set("eps-")
     (r.ok if ok else r.fail)("simple.json: munis.mayor_ded has one of e/p/s/- per municipal row")
