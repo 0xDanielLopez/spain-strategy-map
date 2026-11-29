@@ -2029,3 +2029,15 @@ Cities drawn: `CITIES` in the builder (Sevilla 41091, Madrid 28079, Barcelona 08
   (that path is 9 % too small); the bbox lies near the simplified municipality path (coarse, 2.5 box units); values stay inside `meta.caps`; the
   outline encloses the sections' area; each
   district outline encloses the area of its sections; every key's `match` is at least 80 % (a NOTE below that); file under 600 kB.
+
+## City report page (web/data/ciudad/)
+
+Built by `pipeline/build/ciudad.py` (`uv run python -m pipeline build ciudad`; needs `secciones/<code>.json`, `projection.json`, `simple.json` and the raw ide.SEVILLA layers). One file per city of `CITIES` (Sevilla 41091 only); it is the data of `web/ciudad.html#c=<code>` and is read together with `secciones/<code>.json`.
+
+- `sections`: one entry per section of `secciones/<code>.json`, SAME order: `{c, t}`. `c` = section code (repeated so a reader can check the order). `t` = `[tourist dwellings, tourist places, percentage of all dwellings of the section, implied total dwellings]` or `null` when the INE table has no row. The percentage is `null` under statistical secrecy; the implied total (`dwellings * 100 / percentage`) is `null` when dwellings or percentage are 0 or missing.
+- `lanes`: bike lane axes in service, `[x0, y0, x1, y1, ...]` per polyline, in the box coordinates of `secciones` (2 decimals). `parking`: `[x, y, hoops]` per stand in service (`INSTALADO` not `NO`; hoops = `AROS`, 1 when empty).
+- `districts`: per district id (as in `secciones`): `{lane_km, stands, hoops, tourist}`; `tourist` = `{dwellings, places, dwellings_total_implied, sections_used, share_pct}`. A segment or stand belongs to the district whose (simplified) path holds it.
+- `city`: `lane_km` (whole network), `lane_km_districts`, `lane_km_outside`, `lane_segments`, `stands`, `stands_districts`, `stands_outside`, `hoops`, `hoops_districts`, `tourist` (same shape as in a district), `tourist_sections_with_row`, `tourist_sections_with_pct`.
+- `meta`: `sources` (`{id, data, source, license}`), `dates` (`tourist` = INE period such as `2026M05`, `lanes` and `parking` = last edit of the layer), `tourist_note`, `cities_with_page` (`[{code, name}]`).
+- Tourist share = sum(tourist dwellings) / sum(implied total dwellings) over the sections that have both; NOT a mean of percentages. Sections without tourist dwellings have no implied total, so the share is an upper bound for the whole municipality.
+- **Checks** (`ciudad.check`, run by `pipeline check`): the section codes and order equal those of `secciones/<code>.json`; same districts; about 205 km of lane (195 to 215); about 556 stands (540 to 570); districts plus the part outside add up to the city totals; every source has a name and a licence; tourist values in range.

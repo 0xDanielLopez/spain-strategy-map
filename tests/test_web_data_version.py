@@ -19,6 +19,11 @@ class DataVersionTest(unittest.TestCase):
         self.assertIsNotNone(a)
         self.assertEqual(a, b)
 
+    def test_city_page_shares_the_data_version(self):
+        idx = (WEB / "index.html").read_text(encoding="utf-8")
+        city = (WEB / "ciudad.html").read_text(encoding="utf-8")
+        self.assertEqual(_d(idx, "home/home.js"), _d(city, "ciudad/ciudad.js"))
+
     def test_preload_matches_data_version(self):
         idx = (WEB / "index.html").read_text(encoding="utf-8")
         d = _d(idx, "home/home.js")
