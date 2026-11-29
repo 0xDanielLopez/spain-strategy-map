@@ -399,3 +399,16 @@ body.terr .legend{border-radius:999px}@media (max-width:760px){body.terr .legend
 @media (max-width:760px){.te-n b{font-size:19px}}
 .legend .te-lh{color:var(--ink);font-weight:600}
 .te-s{fill:none;stroke:#b45309;stroke-width:2.2}
+
+/* Population layer in Historia */
+.pobrow{display:flex;align-items:center;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.pobrow[hidden]{display:none}
+.pobrow .pr-l{font-size:12px;color:var(--muted);padding:0 4px;flex:none}
+.pobrow button{flex:none;min-height:30px;min-width:46px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-size:12px;cursor:pointer;color:var(--ink)}
+.pobrow button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.h-pob{margin:0 0 10px;background:var(--surface);color:var(--accent)}
+.h-pob:hover{background:var(--accent-soft)}
+.h-pob.on{background:var(--accent);color:#fff}
+.h-pl{margin:0 0 10px;font-size:14px}
+.legend i.pc{border-radius:50%;background:rgba(74,96,120,.75);border:1px solid #fff;box-sizing:border-box}
+@media (max-width:760px){.pobrow{width:100%}}

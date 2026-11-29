@@ -150,8 +150,8 @@ const view = { k: 1, cx: 500, cy: 460 };
 const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
   if (TE.on) { if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: open ? H * 0.45 - 20 : 48 + 20 + 84 }; } return { l: 0, r: 384, t: 4, b: 12 + 96 + 8 }; }
-  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
-  if (HS.on) return { l: 0, r: 384, t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 }; // the timeline bar and the legend above it
+  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH + (HS.pobH || 0) }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
+  if (HS.on) return { l: 0, r: 384, t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 + (HS.pobH || 0) }; // the timeline bar and the legend above it
   return { l: 0, r: 384, t: 4, b: 128 };
 }
 function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / VB.w, fh / VB.h) }; }
@@ -1501,7 +1501,7 @@ let booting = true;
 function writeHash() {
   if (booting || HS.pending) return;
   const p = new URLSearchParams();
-  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
+  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
   if (SC.on) p.set('sec', '1');
   if (st.sel != null && st.cmp != null) p.set('c', CODES[st.cmp]);
@@ -1518,7 +1518,7 @@ function writeHash() {
 function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
-  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(true); histApply(+p.get('h'), m); return; }
+  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(true); histPobParse(p); histApply(+p.get('h'), m); return; }
   if (HS.on) { histOff(false); redraw(); }
   const key = i && IND_BY[i] ? i : 'income', yn = YEARS.indexOf(+p.get('y')), yi = hasSeries(key) && yn >= 0 ? yn : snapIdx(key);
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
@@ -2202,11 +2202,13 @@ function drawHist() {
   const f = frame(), s = f.s0 * view.k;
   gB.setTransform(1, 0, 0, 1, 0, 0); gB.clearRect(0, 0, cv.width, cv.height); gB.drawImage(histLandLayer(f, s), 0, 0);
   setT(gB); gB.lineJoin = 'round'; HS.drawn = true;
-  const cut = histCut();
+  const cut = histCut(), pobOn = histPobOn();
+  if (pobOn) histPobDraw(f);
   if (cut.entidades.some((e) => e.ext && !e.p)) histZonas();
   for (const e of cut.entidades) {
     if (!e.p) continue;
     const col = histColor(e);
+    if (pobOn) { gB.strokeStyle = 'rgba(255,255,255,.85)'; gB.lineWidth = 3.4 / s; gB.stroke(e.p); gB.strokeStyle = col; gB.lineWidth = 1.7 / s; gB.stroke(e.p); continue; } // outlines only: the population layer stays readable
     if (e.relleno || e.aprox) { const pt = histHatch(col); pt.setTransform(new DOMMatrix().scale(1 / (dpr * s))); gB.fillStyle = pt; } else gB.fillStyle = col;
     gB.fill(e.p); gB.strokeStyle = '#fff'; gB.lineWidth = 1 / s; gB.stroke(e.p);
   }
@@ -2248,6 +2250,7 @@ function histTap(p) { const i = histMuniAt(p); if (i >= 0) select(CODES[i]); }
 function histHover(p) {
   const [x, y] = toMap(p[0], p[1]), e = histCut().entidades.find((q) => q.p && probe.isPointInPath(q.p, x, y));
   cvt.style.cursor = histMuniAt(p) >= 0 ? 'pointer' : 'default';
+  if (histPobHover(p, e)) return;
   if (!e) { tip.hidden = true; return; }
   const names = HS.data.meta.linajes_nombres || {};
   showTip(`<b>${esc(histName(e))}</b><span>${esc(names[e.linaje] || '')}</span>`, p[0] + 14, p[1] + 14);
@@ -2260,6 +2263,7 @@ function histMuni(code) {
 }
 // Legend: one entry per colour, named like the entities the map labels (a colour with more than two entities shows its lineage and the count).
 function histLegend() {
+  if (histPobOn()) { histPobLegend(); return; }
   const cut = histCut(), g = new Map(), hatched = cut.entidades.some((e) => e.relleno || e.aprox), names = HS.data.meta.linajes_nombres || {};
   for (const e of cut.entidades) { if (!g.has(e.linaje)) g.set(e.linaje, []); const a = g.get(e.linaje), n = histName(e); if (!a.includes(n)) a.push(n); }
   const html = [...g].map(([l, ns]) => `<li><i style="background:${esc(HS.data.linajes[l] || '#9aa0a6')}"></i>${esc(ns.length > 3 ? `${names[l] || l} (${ns.length})` : ns.length > 2 ? ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1] : ns.join(' y '))}</li>`).join('') + (hatched ? '<li><i class="hatch"></i>límites aproximados</li>' : '');
@@ -2341,7 +2345,7 @@ function histProg() {
 // Cheap part of a cut change (also the drag preview): index, year, title, handle, legend, chip, aria. No panel, no hash, no redraw.
 function histShow() {
   const cut = histCut();
-  $('hbig').textContent = cut.label; $('hbig').classList.toggle('long', cut.label.length > 15); $('hbt').textContent = cut.titulo; histBarPos(); histLegend(); histPlayBtn(); histProg();
+  $('hbig').textContent = cut.label; $('hbig').classList.toggle('long', cut.label.length > 15); $('hbt').textContent = cut.titulo; histBarPos(); histLegend(); histPobDock(); histPlayBtn(); histProg();
   $('nat').innerHTML = `<span><b>${esc(cut.label)}</b> · ${esc(cut.titulo)}</span>`;
   cvt.setAttribute('aria-label', `Mapa histórico de la península, corte de ${cut.label}: ${cut.titulo}. Límites aproximados.`);
   tip.hidden = true;
@@ -2428,6 +2432,7 @@ function histPanel() {
   const hitos = D2.hitos.map((x, k) => [x, k]).filter(([x]) => x.corte != null ? x.corte - 1 === i : x.year >= lo && x.year < hi || (!next && x.year >= lo && x.year <= hi)).sort((a, b) => a[0].year - b[0].year);
   let h = `<div class="eyebrow">🏰 HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Mapa de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
   if (cut.parcial) h += `<p class="cap">${esc(cut.parcial)}</p>`;
+  h += histPobPanel();
   h += `<div class="h-chg"><b>Qué cambió${cut.antes || !prev ? '' : ' desde ' + esc(prev.label)}</b><ul>${histChange(i)}</ul></div>`;
   if (st.sel != null) {
     const r = ROWS[st.sel], rows = histMuni(CODES[st.sel]), runs = [];
@@ -2440,6 +2445,7 @@ function histPanel() {
   if (hitos.length) h += `<h3 class="t-h">Hitos de este periodo</h3><ul class="hh">${hitos.map(([x, k]) => `<li${HS.focus === k ? ' class="on"' : ''}><button type="button" data-h="${k}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}${x.fuente && /^https:\/\//.test(x.fuente) ? ` <a href="${esc(x.fuente)}" target="_blank" rel="noopener">Fuente</a>` : ''}</p></li>`).join('')}</ul>`;
   const keep = HS.pcut === i; HS.pcut = i; HS.focus = null;
   body.innerHTML = h; if (!keep) { body.scrollTop = 0; $('panel').scrollTop = 0; }
+  histPobWire(body);
   body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { const t = body.scrollTop; histSetCut(+b.dataset.m); body.scrollTop = t; }; });
   body.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => histGoHito(+b.dataset.h); });
   const q = $('hq'); if (q) q.onclick = () => select(null);
@@ -2451,7 +2457,7 @@ function histUi(on) {
   if (!on) { cvx.style.transition = 'none'; cvx.style.opacity = '0'; HS.drawn = false; HS.pcut = -1; }
   const b = $('hbtn'); b.textContent = on ? '✕ Salir de Historia' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
   b.setAttribute('aria-label', on ? 'Salir de Historia y volver al mapa de hoy' : 'Ver la historia de la península');
-  posHistBtn();
+  histPobDock(); posHistBtn();
 }
 // Historia frames the peninsula (all cuts, with a margin), not the Canary Islands inset.
 function histBox(on) {
@@ -2489,6 +2495,94 @@ async function histApply(year, m) {
   writeHash();
 }
 const histNear2 = (year) => HS.data.cortes[histNear(year)].year;
+/* Population layer inside Historia (#h=<year>&pob=1, plus pc=<census> when a census chip was picked): circles, area proportional to the population of every present-day
+   municipality at the census nearest to the cut (at or before it; 1939 -> 1940). The data loads lazily the first time the layer is shown. */
+const POB = { on: false, data: null, loading: null, pc: null, pcCut: -1, pcWant: null, key: '', circ: null, dock: '' };
+const POB_Y = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991, 2001, 2011];
+const POB_RMAX = 40, POB_PMAX = 3.2e6; // Madrid 2011 ~ 3.2 M = 40 px at the default zoom, the same scale for every census
+function histPobCensus() {
+  const cut = histCut(); if (!HS.on || cut.year < 1900) return null;
+  if (POB.pcWant != null) { POB.pc = POB.pcWant; POB.pcCut = HS.ci; POB.pcWant = null; }
+  if (POB.pc != null && POB.pcCut === HS.ci) return POB.pc;
+  return histPobNear(cut);
+}
+const histPobNear = (cut) => { let y = Math.floor(cut.year); if (y === 1939) y = 1940; return POB_Y.filter((c) => c <= y).pop() || 1900; };
+const histPobOn = () => POB.on && HS.on && !!POB.data && histPobCensus() != null;
+function histPobLoad() {
+  if (POB.data || POB.loading) return;
+  POB.loading = fetch(dataURL('../data/historia_poblacion.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { POB.data = d; POB.loading = null; POB.key = ''; if (HS.on) { histShow(); histPanel(); redraw(); } }).catch(() => { POB.loading = null; POB.on = false; if (HS.on) histPanel(); });
+}
+function histPobParse(p) {
+  POB.on = p.get('pob') === '1'; const c = +p.get('pc'); POB.pcWant = POB_Y.includes(c) ? c : null; POB.pc = null; if (POB.on) histPobLoad();
+}
+function histPobHash(p) { if (!POB.on || histPobCensus() == null) return; p.set('pob', '1'); if (POB.pc != null && POB.pcCut === HS.ci) p.set('pc', POB.pc); }
+const histPobVal = (code, y) => { const a = POB.data.municipios[code]; return a ? a[POB_Y.indexOf(y)] : null; };
+// One circle per municipality with a figure, biggest first (cached per census).
+function histPobBuild() {
+  const y = histPobCensus(); if (POB.key === y) return; POB.key = y;
+  const a = [];
+  for (const i of histLand()) { const v = histPobVal(CODES[i], y), c = CENT[CODES[i]]; if (v > 0 && c) a.push([c[0], c[1], Math.sqrt(v / POB_PMAX)]); }
+  POB.circ = a.sort((p, q) => q[2] - p[2]);
+}
+// Called from drawHist; the circles are drawn in screen space and the map transform is restored after.
+function histPobDraw(f) {
+  histPobBuild(); gB.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sc = histPobScale(), tiny = new Path2D(); gB.fillStyle = 'rgba(74,96,120,.75)'; gB.strokeStyle = '#fff'; gB.lineWidth = 0.5;
+  for (const [mx, my, r0] of POB.circ) {
+    const [x, y] = toScreen(mx, my, f), r = r0 * POB_RMAX * sc * Math.sqrt(view.k); if (x < -r || y < -r || x > W + r || y > H + r) continue;
+    if (r < 0.7) { tiny.moveTo(x + r, y); tiny.arc(x, y, r, 0, 6.2832); continue; }
+    gB.beginPath(); gB.arc(x, y, r, 0, 6.2832); gB.fill(); gB.stroke();
+  }
+  gB.fill(tiny); setT(gB);
+}
+const histPobScale = () => (phone() ? 0.6 : Math.max(0.6, Math.min(1, Math.min(W, H) / 800)));
+function histPobLegend() {
+  const sc = histPobScale(), h = `<li><b>Censo de ${histPobCensus()}</b></li><li>Habitantes:</li>` + [1e3, 1e5, 1e6].map((v) => { const r = Math.max(1.5, Math.sqrt(v / POB_PMAX) * POB_RMAX * sc); return `<li><i class="pc" style="width:${(2 * r).toFixed(1)}px;height:${(2 * r).toFixed(1)}px"></i>${NF0.format(v)}</li>`; }).join('');
+  HS.leg = '\u0001' + h; if ($('legend').innerHTML !== h) $('legend').innerHTML = h;
+}
+function histPobDock() {
+  const row = $('pobrow'), c = histPobOn() ? histPobCensus() : null; row.hidden = c == null; if (c == null) { POB.dock = ''; histPobFit(0); return; }
+  if (POB.dock !== String(c)) {
+    POB.dock = String(c);
+    row.innerHTML = '<span class="pr-l">Censo</span>' + POB_Y.map((y) => `<button type="button" data-pc="${y}" class="${y === c ? 'on' : ''}" aria-pressed="${y === c}">${y}</button>`).join('');
+    row.querySelectorAll('[data-pc]').forEach((b) => { b.onclick = () => { POB.pc = +b.dataset.pc; POB.pcCut = HS.ci; POB.dock = ''; histPobRefresh(); }; });
+    const a = row.querySelector('.on'); if (a) row.scrollLeft = a.offsetLeft - row.clientWidth / 2 + a.offsetWidth / 2;
+  }
+  histPobFit(row.offsetHeight + 8);
+}
+// The chips row and the legend above the timeline take room: the map frame leaves it free (re-fit only when it changes).
+function histPobFit(h) {
+  const lh = $('legend').offsetHeight; if (lh) HS.legH = lh;
+  if (h !== (HS.pobH || 0) || (h && lh !== HS.pobL)) { HS.pobH = h; HS.pobL = lh; resize(); }
+}
+function histPobRefresh() { histPobDock(); histLegend(); histPanel(); redraw(); writeHash(); }
+function histPobLine(i) {
+  const y = histPobCensus(), code = CODES[i], name = ROWS[i][1], v = histPobVal(code, y), par = POB.data.parte_de[code] && POB.data.parte_de[code][y];
+  if (v != null) return `${name}: ${NF0.format(v)} habitantes en ${y}`;
+  return par && IDX[par] != null ? `${name}: formaba parte de ${ROWS[IDX[par]][1]} en ${y}` : `${name}: sin dato en ${y}`;
+}
+function histPobHover(p, e) {
+  if (!histPobOn()) return false;
+  const i = histMuniAt(p); if (i < 0) return false;
+  showTip(`<b>${esc(histPobLine(i))}</b>${e ? `<span>${esc(histName(e))}</span>` : ''}`, p[0] + 14, p[1] + 14); return true;
+}
+function histPobPanel() {
+  if (!HS.on || histCut().year < 1900) return '';
+  const y = histPobCensus();
+  let h = `<button type="button" class="full h-pob${POB.on ? ' on' : ''}" id="hpob" aria-pressed="${POB.on}">${POB.on ? 'Quitar la población por municipio' : 'Ver población por municipio (censo de ' + (y || histPobNear(histCut())) + ')'}</button>`;
+  if (POB.on && !POB.data) return h + '<p class="cap">Cargando la población…</p>';
+  if (POB.on && y != null) {
+    h += `<p class="cap">Población del censo de ${y} en los municipios de hoy. Los municipios que se fusionaron se suman; los que aún no existían aparecen como parte del municipio del que formaban parte.</p>`;
+    if (st.sel != null) h += `<p class="h-pl"><b>${esc(histPobLine(st.sel))}</b></p>`;
+    h += `<p class="cap">Población por censo: Vall-Prat (2026), mapSpainHist, Zenodo <a href="https://doi.org/10.5281/zenodo.23663208" target="_blank" rel="noopener">doi 10.5281/zenodo.23663208</a>, CC BY 4.0, a partir del INE y el IGN; cifras sumadas a los municipios de hoy.</p>`;
+    h += `<details class="cap"><summary>Más sobre la fuente</summary><p class="cap">${esc(POB.data.meta.attribution)}</p></details>`;
+  }
+  return h;
+}
+function histPobWire(body) {
+  const b = body.querySelector('#hpob'); if (!b) return;
+  b.onclick = () => { POB.on = !POB.on; POB.dock = ''; if (POB.on) histPobLoad(); histPobRefresh(); };
+}
 $('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else histOn(); });
 $('hplay').addEventListener('click', histTogglePlay);
 $('hprev').addEventListener('click', () => histSetCut(HS.ci - 1));

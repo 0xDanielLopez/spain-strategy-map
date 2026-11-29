@@ -28,8 +28,8 @@
   <meta name="description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="home/home.css?v=34">
-  <script type="module" src="home/home.js?v=46"></script>
+  <link rel="stylesheet" href="home/home.css?v=35">
+  <script type="module" src="home/home.js?v=47"></script>
 </head>
 <body>
 <header class="top">
@@ -63,6 +63,7 @@
 <p class="hb-help" id="hhelp">Arrastra o pulsa en la línea. Flechas del teclado: de uno en uno. Rombos: hitos.</p>
 </div>
 <div class="dock">
+<div class="pobrow" id="pobrow" hidden></div>
 <div class="lrow"><div class="yr" id="yr" hidden><button id="play" aria-label="Reproducir los años">▶</button><input type="range" id="yrr" min="0" max="9" step="1" value="9" aria-label="Año"><b id="yrbig">2024</b></div><ul class="legend" id="legend"></ul></div>
 <div class="bar" id="bar"></div>
 </div>
