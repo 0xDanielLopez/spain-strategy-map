@@ -209,6 +209,10 @@ function buildLabels() {
 function updateLabels() {
   const key = st.key, b = breaks(key);
   LABELS.forEach((L) => {
+    if (PS.on) { // Personajes: the name only, no value of the indicator (the dot has the colour of the map)
+      L.el.innerHTML = `<i style="background:${palette[PS.data ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
+      L.el.style.display = ''; L.w = L.el.offsetWidth; L.el.classList.toggle('on', st.sel === L.i); return;
+    }
     const v = val(L.i, key), k = !isNum(v) ? 5 : bucketOf(v, b);
     L.el.innerHTML = `<i style="background:${palette[k]}"></i>${esc(ROWS[L.i][1])}<span>· ${esc(fmt(v, key))}</span>`;
     L.el.style.display = ''; L.w = L.el.offsetWidth; L.el.classList.toggle('on', st.sel === L.i);
@@ -1660,7 +1664,7 @@ function openPers(fromHash) {
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
   if (PS.data) psPaint();
   renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
-  loadPers().then(() => { if (PS.on) { psPaint(); renderLegend(); mapLabel(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (PS.on) renderPanel(); });
+  loadPers().then(() => { if (PS.on) { psPaint(); renderLegend(); mapLabel(); updateLabels(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (PS.on) renderPanel(); });
 }
 function psTip(i) { const m = PS.data.munis[CODES[i]], n = m ? m.length : 0; return `<b>${esc(ROWS[i][1])}</b><span>${n ? esc(NF0.format(n)) + (n === 1 ? ' personaje nacido aquí' : ' personajes nacidos aquí') : 'sin personajes en el fichero'}</span>`; }
 function psLegendHTML() {

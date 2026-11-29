@@ -147,6 +147,43 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((occ["Q99"], occ["Q98"], occ["Q97"]), ("cantante", None, None))
 
 
+class DescriptionOccupationTest(unittest.TestCase):
+    def test_description_wins_and_is_trimmed(self):
+        self.assertEqual(wp.choose_occupation("pedagogo", "  maestra y pedagoga española "), "maestra y pedagoga española")
+        self.assertEqual(wp.choose_occupation(None, "pintor barroco español"), "pintor barroco español")
+
+    def test_useless_descriptions_fall_back_to_the_label(self):
+        for d in (None, "", "   ", "persona", "Ser humano", "HUMANO", "humana", "Página de desambiguación", "Wikimedia template"):
+            self.assertEqual(wp.choose_occupation("pintor", d), "pintor", d)
+        self.assertIsNone(wp.choose_occupation(None, "persona"))
+
+    def test_long_description_is_cut_at_a_separator_with_ellipsis(self):
+        d = "escritor, poeta, dramaturgo, periodista y crítico literario español de la generación de posguerra y miembro de la Academia"
+        out = wp.choose_occupation(None, d)
+        self.assertTrue(out.endswith("…") and len(out) <= wp.DESC_MAX + 1, out)
+        self.assertTrue(d.startswith(out[:-1]))
+        self.assertNotIn(" de la Acad", out)
+        self.assertEqual(wp.clean_description("x" * 120), "x" * wp.DESC_MAX + "…")  # no separator: hard cut
+
+    def test_dates_birthplace_and_wordless_descriptions_fall_back_to_the_label(self):
+        for d in ("14.VIII.1824 - 19.VI.1899", "1940 - 2004", "s. XVI", "futbolista nacido en 1990",
+                  "San Vicente de Alcántara (Badajoz), 17.II.1905 – Madrid, 2.X.1982. Pintor", "escritora nacida en Toledo"):
+            self.assertEqual(wp.choose_occupation("pintor", d), "pintor", d)
+
+    def test_cut_prefers_a_separator_and_never_ends_on_a_stop_word(self):
+        out = wp.clean_description("político español redactor del Decreto de Nueva Planta que abolía los fueros aragoneses y valencianos en el siglo")
+        self.assertTrue(out.endswith("…"), out)
+        for w in ("y", "de", "del", "la", "en", "los"):
+            self.assertFalse(out[:-1].endswith(" " + w), out)
+        self.assertEqual(wp.clean_description("a" * 80 + " y " + "b" * 18), "a" * 80 + "…")
+
+    def test_description_tripping_privacy_falls_back_to_label(self):
+        from pipeline.check import privacy_violations
+        private = lambda t: bool(privacy_violations({"o": t}))
+        self.assertEqual(wp.choose_occupation("pintor", "pintor 12345678Z", private), "pintor")
+        self.assertEqual(wp.choose_occupation("pintor", "pintor barroco", private), "pintor barroco")
+
+
 class CodesAndOrderTest(unittest.TestCase):
     def test_muni_code(self):
         self.assertEqual([wp.muni_code(c) for c in ("28079", "02034000301", "38", "280", "2803400030")], ["28079", "02034", None, None, None])

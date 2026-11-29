@@ -8,7 +8,7 @@ Years come from dates with at least year precision only. A person born in severa
 listed in each of them; in a province or community list and in the Spanish one it appears once. Municipality codes are checked
 against `simple.json`: a person born in a code it does not know is dropped (counted in `meta.counts.unknown_code`).
 
-Row of `munis`: [qid, name, birth_year, death_year | null, occupation | null, sitelinks, eswiki_title | null]. The Spanish
+Row of `munis` (occupation = the Spanish Wikidata description, else the P106 label): [qid, name, birth_year, death_year | null, occupation | null, sitelinks, eswiki_title | null]. The Spanish
 Wikipedia URL is `https://es.wikipedia.org/wiki/` + eswiki_title (already with underscores, not percent-encoded). Rows of
 `provinces`, `ccaa` and `national` are the same 7 fields plus the INE code of the municipality (an 8th, 5-digit string).
 

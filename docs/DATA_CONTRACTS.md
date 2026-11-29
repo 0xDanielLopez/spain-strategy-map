@@ -1139,7 +1139,7 @@ living rules too. Place of birth (P19) is an item with an INE code (P772) of 5 d
 5 digits = municipality; other lengths, e.g. a province code, are dropped), or, one or two levels up (P131), an item without any code
 (parish, neighbourhood, district, building) located in one that has it (three query kinds: `d` direct, `v` one level, `w` two levels).
 A person with several places of birth in different municipalities is listed in EACH of them (once per province, community and in the
-Spanish list). The main occupation is the first P106 statement (order of the item, read from the API) that has a Spanish label. A year of birth or
+Spanish list). The occupation shown is the item's Spanish Wikidata DESCRIPTION (API `props=descriptions`, cached in `data/raw/wikidata_personajes/people_desc.json`; empty, "persona", "ser humano", "humano", "humana", disambiguation and Wikimedia descriptions are useless, and so is any description with a digit (dates), with birthplace text ("nacido en") or without a word of 4+ letters; over 90 characters it is cut at the last ", " or " y " past the middle (else the last space), never on a trailing stop word, and gets "…"); fallback: the first P106 statement (order of the item) that has a Spanish label, also when the description trips the privacy check. A year of birth or
 death is read from P569 / P570 only when the date has year precision or better (day, month, year); century and decade dates give
 `null` (and `dead` stays true); a pair with death before birth or a life over 110 years shows neither year. No photos, no exact
 dates, no birthplace text.
@@ -1154,8 +1154,8 @@ Format (`web/data/personajes.json`, about 1.1 MB, built by `python -m pipeline b
   `eswiki_base`, `via_p131` (how those people were assigned).
 - `munis`: `{INE code: [[qid, name, birth_year | null, death_year | null, occupation | null, sitelinks, eswiki_title | null], ...]}`, up to
   10 per municipality, by `sitelinks` (ties by QID). **`sitelinks` is the number of Wikipedias** (the name is kept for the front end). `name` = Spanish
-  label, else the first label of es, en, mul, ca, gl, eu, fr. `occupation` = one occupation (P106): the first statement of the item that
-  has a Spanish label (`null` if none). `eswiki_title` is the title of the Spanish Wikipedia article with underscores, not
+  label, else the first label of es, en, mul, ca, gl, eu, fr. `occupation` = the Spanish description of the item (e.g. "pintor barroco español"), else the first P106
+  statement with a Spanish label (`null` if none). `eswiki_title` is the title of the Spanish Wikipedia article with underscores, not
   percent-encoded: URL = `meta.eswiki_base` + title; `null` = no Spanish article. A row with `death_year` null and a `birth_year`
   more than 110 years ago is a deceased person with an unknown (or imprecise) year of death; with a recent `birth_year`, a living one.
   A municipality with nobody is absent.

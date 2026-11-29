@@ -206,7 +206,7 @@ sitios:
     estado: "en desmantelamiento"
     f_estado: "pgrr"
     propietarios: ["Enresa (titular desde 2010)"]
-    nota: "En la fase final de su desmantelamiento total (7º PGRR, 2023). Ninguna fuente consultada dice que esté terminado, así que no se marca como desmantelada."
+    nota: "En la fase final de su desmantelamiento total (7º PGRR, 2023)."
     reactores:
       - nombre: "José Cabrera"
         mw: 141

@@ -8,10 +8,12 @@ number of WIKIPEDIA articles of each person, counted from the sitelinks that the
 candidates (the `*wiki` sites minus Commons, Wikispecies, Wikidata, Meta and the like): deceased people (P570) need
 `MIN_WIKIPEDIAS_DEAD` of them; living people need `MIN_WIKIPEDIAS_LIVING`, and never those under 18. The same API call gives the
 statements P569 / P570 with their precision (a year is kept only when the date has day, month or year precision, never a
-century or a decade) and P106 in statement order (the main occupation).
+century or a decade) and P106 in statement order (the P106 label is only the fallback of the occupation). A second API call
+(`props=descriptions`, language es, cached in people_desc.json) gives the Spanish DESCRIPTION of each candidate, which is what the
+output shows as the occupation ("pintor barroco español"): see `choose_occupation`.
 
-Only these fields are read: QID, label, year of birth, year of death, occupation (P106) label, number of Wikipedias, Spanish
-Wikipedia article. No photos, no exact dates, no birthplace text.
+Only these fields are read: QID, label, year of birth, year of death, Spanish description (the occupation shown; fallback: the
+P106 label), number of Wikipedias, Spanish Wikipedia article. No photos, no exact dates, no birthplace text.
 """
 
 import gzip
@@ -47,6 +49,11 @@ ES_WIKI = "https://es.wikipedia.org/wiki/"
 VIA_RANK = {None: 0, "entity": 1, "p131": 2, "p131_2": 3}
 API = "https://www.wikidata.org/w/api.php"
 API_FILE = "people_api.json"
+DESC_FILE = "people_desc.json"
+DESC_MAX = 90
+USELESS_DESC = {"persona", "ser humano", "humano", "humana"}
+USELESS_DESC_START = ("página de desambiguación", "wikimedia")
+STOP_WORDS = {"y", "e", "o", "u", "de", "del", "la", "el", "los", "las", "en", "a", "al", "con", "por", "para", "que", "su", "sus"}
 API_WORKERS = 4
 
 BODY = """  ?p wdt:P19 ?place ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?sl .
@@ -201,6 +208,39 @@ def pick_occupations(people: list[dict], order: dict[str, list[str]] | None = No
         p["occupation"] = have[first] if first else None
 
 
+def clean_description(desc) -> str | None:
+    """The Spanish Wikidata description as shown, or None when it is useless or not an occupation: empty, "persona", "ser
+    humano", "humano", "humana", a disambiguation or Wikimedia page, any digit (dates: "14.VIII.1824 - 19.VI.1899", "1940 -
+    2004"; the contract allows no exact dates), birthplace text ("nacido en ..."), or no word of 4+ letters ("s. XVI").
+    Trimmed; over DESC_MAX characters it is cut at the last ", " or " y " past half of DESC_MAX (else the last space), without
+    a trailing stop word ("del", "y"...), and gets an ellipsis."""
+    d = " ".join(desc.split()) if isinstance(desc, str) else ""
+    low = d.lower()
+    if not d or low in USELESS_DESC or low.startswith(USELESS_DESC_START):
+        return None
+    if re.search(r"\d", d) or re.search(r"\bnacid[oa]s?\b", low) or not re.search(r"[^\W\d_]{4,}", d):
+        return None
+    if len(d) > DESC_MAX:
+        head = d[:DESC_MAX]
+        cut = max(head.rfind(", "), head.rfind(" y "))
+        if cut < DESC_MAX // 2:
+            cut = head.rfind(" ")
+        words = (head[:cut] if cut > 0 else head).rstrip(" ,;").split(" ")
+        while len(words) > 1 and words[-1].lower() in STOP_WORDS:
+            words.pop()
+        d = " ".join(words).rstrip(" ,;") + "…"
+    return d
+
+
+def choose_occupation(label: str | None, desc, private=None) -> str | None:
+    """The occupation shown: the cleaned Spanish description; else the P106 label `label`. `private(text) -> bool` (the privacy
+    check of the builder) sends a description that trips it to the label."""
+    d = clean_description(desc)
+    if d and private is not None and private(d):
+        d = None
+    return d or label
+
+
 def merge(records: list[dict]) -> list[dict]:
     """One record per person with ALL its candidate municipalities in `places` {INE: via} (a person with two places of birth is
     listed in both; the best `via` per municipality: direct, then 11-digit code, then P131 one level, then two levels). `muni` and
@@ -228,7 +268,7 @@ class WikidataPersonajes(Source):
         homepage="https://www.wikidata.org/",
         license="CC0 1.0",
         description="Personas con artículo en Wikipedia nacidas en cada municipio español (fallecidas, y vivas solo si son muy "
-        "conocidas), con año de nacimiento, año de muerte y una ocupación, consultadas al servicio SPARQL de Wikidata.",
+        "conocidas), con año de nacimiento, año de muerte y una ocupación (la descripción en español de Wikidata), consultadas al servicio SPARQL de Wikidata.",
         used_for=["Personajes famosos de cada municipio, provincia y comunidad"],
     )
 
@@ -278,7 +318,9 @@ class WikidataPersonajes(Source):
         for prov in PROVINCES:
             for kind in KINDS:
                 self._get(kind, prov, force)
-        self._fetch_api(sorted({p["qid"] for p in self._merged()[1]}, key=lambda q: int(q[1:])))
+        qids = sorted({p["qid"] for p in self._merged()[1]}, key=lambda q: int(q[1:]))
+        self._fetch_api(qids)
+        self._fetch_desc(qids)
 
     def _merged(self):
         files = [(kind, f) for prov in PROVINCES for kind in KINDS for f in self._files(kind, prov)]
@@ -288,9 +330,12 @@ class WikidataPersonajes(Source):
             records += parse_rows(bindings, {"d": False, "v": True, "w": "p131_2"}[kind])
         return files, merge(records)
 
-    def _api(self, ids: list[str]) -> dict:
+    def _api(self, ids: list[str], props: str = "claims|sitelinks") -> dict:
+        params = {"action": "wbgetentities", "ids": "|".join(ids), "props": props, "format": "json", "formatversion": 2}
+        if props == "descriptions":
+            params["languages"] = "es"
         req = urllib.request.Request(
-            API + "?" + urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(ids), "props": "claims|sitelinks", "format": "json", "formatversion": 2}),
+            API + "?" + urllib.parse.urlencode(params),
             headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
         with urllib.request.urlopen(req, timeout=180) as resp:
             body = resp.read()
@@ -321,6 +366,29 @@ class WikidataPersonajes(Source):
                 if n % 10 == 9 or n + 1 == len(batches):
                     atomic_write_text(path, json.dumps(have, separators=(",", ":")))
 
+    def _fetch_desc(self, qids: list[str]) -> None:
+        """Spanish description of each candidate (null when it has none), cached in data/raw/wikidata_personajes/people_desc.json:
+        {QID: description | null}. Only the QIDs missing from the cache are fetched."""
+        path = self.raw_dir / DESC_FILE
+        have = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        todo = [q for q in qids if q not in have]
+        batches = [todo[i:i + 50] for i in range(0, len(todo), 50)]
+
+        def get(batch: list[str]) -> dict:
+            for attempt in range(4):
+                try:
+                    return self._api(batch, "descriptions")["entities"]
+                except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError):
+                    time.sleep(RETRY_PAUSE_S)
+            raise RuntimeError("wikidata_personajes: the Wikidata API keeps failing")
+
+        with ThreadPoolExecutor(API_WORKERS) as pool:
+            for n, (batch, ents) in enumerate(zip(batches, pool.map(get, batches))):
+                for q in batch:
+                    have[q] = (((ents.get(q) or {}).get("descriptions") or {}).get("es") or {}).get("value") or None
+                if n % 10 == 9 or n + 1 == len(batches):
+                    atomic_write_text(path, json.dumps(have, separators=(",", ":"), ensure_ascii=False))
+
     def _files(self, kind: str, prefix: str) -> list[str]:
         if (self.raw_dir / f"{kind}_{prefix}.split").exists():
             return [f for d in "0123456789" for f in self._files(kind, prefix + d)]
@@ -339,6 +407,12 @@ class WikidataPersonajes(Source):
             if keep_person(p, date.today().year):
                 people.append(p)
         pick_occupations(people, {q: a["occ"] for q, a in api.items()})
+        dpath = self.raw_dir / DESC_FILE
+        desc = json.loads(dpath.read_text(encoding="utf-8")) if dpath.exists() else {}
+        from ..check import privacy_violations  # the builder's privacy check: a description that trips it falls back to the label
+        private = lambda text: bool(privacy_violations({"occupation": text}))
+        for p in people:
+            p["occupation"] = choose_occupation(p["occupation"], desc.get(p["qid"]), private)
         manifest = read_manifest(self.id)
         qdate = max((manifest[f]["retrieved"][:10] for _, f in files if f in manifest), default=date.today().isoformat())
         return {
