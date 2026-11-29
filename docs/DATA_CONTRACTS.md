@@ -1319,6 +1319,80 @@ from 2024-08; sheets "Tabla 4.1" for the 17 CCAA and "Tabla 5.2" for the local e
   endorsement is suggested. It excludes nothing about raw data.
 
 
+### deuda_viva.json
+
+Deuda viva of every town hall at 31 December, in euros (Ministerio de Hacienda, Central de Información). Source `hacienda_deuda_viva`
+(`pipeline/sources/hacienda_deuda_viva.py`: one workbook per year, sheet "Datos", amounts in miles de euros; the links change every year, so
+`fetch` reads them from the index page `.../CDI/Paginas/SistemasFinanciacionDeuda/InformacionEELLs/DeudaViva.aspx`), builder
+`pipeline/build/deuda_viva.py` (`fetch` also keeps each workbook's `Last-Modified` in `last_modified.json`; `meta.file_date` is the latest one, the
+"date of the last update" the licence asks for, not the 31 December reference date) (`uv run python -m pipeline fetch hacienda_deuda_viva`, `process hacienda_deuda_viva`, `build deuda_viva`). About 365 kB.
+
+```jsonc
+{
+  "meta": {"source", "attribution": "Origen de los datos: Ministerio de Hacienda (deuda a 31-12-2025; fichero actualizado el 30-06-2026)", "license", "url",
+           "latest_year": 2025, "file_date": "2026-06-30", "latest_label", "unit": "euros", "population_basis", "counts": {"years", "ayuntamientos"}, "unmatched_codes": [], "note"},
+  "years": [2021, 2022, 2023, 2024, 2025],                      // ascending, consecutive; one value per year in every `s`
+  "ayuntamientos": {"28079": {"s": [1679510508, "..."], "pc": 448.8}},   // INE code -> euros per year (null = no figure) + euros per inhabitant of the latest year
+  "ccaa": [{"n": "Comunidad de Madrid", "debt": 0, "pop": 0, "pc": 433.0}],   // latest year, summed over the town halls with debt and population
+  "totals": {"debt": 16215456963, "n": 8132, "n_data": 8131, "n_zero": 5245}
+}
+```
+
+- INE code = "Código Provincia" (2) + "Código Municipio" (3) of the file, with no cross table; a code that is not in `gisco_lau` goes to
+  `meta.unmatched_codes` (0 at the last build). The rows "Diferencias de conciliacion con el Banco de España" and "TOTAL" are skipped; the
+  builder checks that the municipal rows plus the conciliation row equal the file's TOTAL (to the euro, rounding aside).
+- **0 is a real value** (a town hall with no debt: the panel says "Sin deuda"); an empty cell is `null`, never 0. The cells are in miles de euros with
+  decimals; the file here is whole euros (`round(miles * 1000)`).
+- `pc` = debt of the latest year / INE population of the same year (`ine_series`, "pop" of 2025, the Censo anual at 1 January); `null` if the town
+  hall has no figure or no population.
+- Years: only 2021-2025. The files of 2017-2020 are legacy `.xls` (and 2016 is a lone `.xlsx` before them), and the repository reads only `.xlsx`
+  with the standard library, so the series starts at the first year of the unbroken `.xlsx` run (`FIRST_YEAR`). Reading them would need `xlrd` (a new dependency).
+- Only ayuntamientos: the diputaciones, cabildos and the rest of the local entities have their own files and are not here.
+- Licence: Hacienda's aviso legal (same as `pmp.json`): reuse allowed if the source is cited ("Origen de los datos: Ministerio de Hacienda"), the date of
+  the last update is mentioned, the meaning is not distorted and no endorsement is suggested.
+
+
+### conprel.json
+
+Budget outturn (liquidación definitiva) of every town hall for 2024, in euros (Ministerio de Hacienda, CONPREL). Source `hacienda_conprel`
+(`pipeline/sources/hacienda_conprel.py`: the zip `Liquidaciones2024.zip` of the portal `https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL`, 52 MB,
+holding ONE Access file, `Liquidaciones2024.accdb`, 445 MB), builder `pipeline/build/conprel.py` (`uv run python -m pipeline fetch hacienda_conprel`,
+`process hacienda_conprel` (about 2 minutes, under 1 GB of memory), `build conprel`). About 1.1 MB.
+
+```jsonc
+{
+  "meta": {"source", "attribution": "Origen de los datos: Ministerio de Hacienda (liquidación de 2024; fichero actualizado el 16-12-2025)", "license", "url",
+           "file_date": "2025-12-16", "year": 2024, "unit": "euros", "population_basis", "counts": {"ayuntamientos": 8132, "con_dato": 6855, "sin_dato": 1277},
+           "unmatched_codes": [], "note"},
+  "year": 2024,
+  "ayuntamientos": {"20080": {"g": 17273759, "i": 16755236, "cd": 18621669, "gp": 1783.0, "ip": 1729.5, "ex": 92.8,
+                              "ch": [443.6, 692.4, 11.5, 240.5, null, 338.2, 21.3, 4.6, 31.0]}},
+  "ccaa": [{"n": "Comunidad de Madrid", "g": 0, "cd": 0, "pop": 0, "pc": 1369.2, "ex": 82.8}],
+  "totals": {"g": 63343843930, "i": 68805424102, "cd": 86594550793, "ex": 73.1, "n": 8132, "n_data": 6855, "pop_data": 46073261}
+}
+```
+
+- Every town hall of the map has an entry; the ones that are not in the file have every value `null` ("sin dato", never 0). In 2024: 6,855 of
+  8,132 (84.3 %, 94.8 % of the population); the rest did not send their accounts (all of Álava, 234 of 272 in Navarra, small towns in every province).
+- `g` = gasto liquidado = obligaciones reconocidas netas (`importer` of the file), chapters 1-9 added up; `i` = ingresos liquidados = derechos reconocidos
+  netos, chapters 1-9 (a chapter can be negative: net of refunds); `cd` = créditos definitivos of the gastos (`imported`), chapters 1-9;
+  `ex` = 100 * g / cd (null if `cd` is 0); `gp`, `ip` = `g`, `i` per inhabitant (INE population of 2024, `ine_series`, the Censo anual at 1 January);
+  `ch` = gasto per inhabitant of each economic chapter 1-9.
+- The file lists only the chapters that have a line: a chapter with no line is `null` in `ch` (not 0), and the totals add up the lines that exist. A line
+  with an explicit 0 is a 0 (Madrid, chapter 5).
+- INE code = `codbdgel[:5]` of `tb_inventario`; only the principal entity (`id == idente`) of the type `AA000` (ayuntamiento) or `ZZ000` (Ceuta and Melilla) counts, with no cross table.
+  Figures come from `tb_economica_cons` (consolidated: the town hall plus its dependent bodies: organismos autónomos, patronatos and the like). Only the rows
+  whose `cdcta` has ONE character (the chapter) are read: articles and concepts share the column and would double count. `importel` and `importec`
+  (payments and pending) are not read; the programme tables are not read.
+- The reader is `access-parser` 0.0.6 (pure Python, the only dependency of the repository: uv group `conprel`, installed by default by `uv run`, needed only by
+  `process hacienda_conprel`). It is slow and keeps whole tables in memory, so `process` streams the 1.1 M rows into per-entity totals one at a time (never held) and
+  deletes the extracted .accdb afterwards (a temporary directory). Every value of the file is a string (`'12059.'`, `'24130.00'`, text padded with spaces).
+- `meta.file_date` is the date of the .accdb inside the zip: the portal states no update date and the licence asks for it.
+- The year is fixed (`YEAR` in the source): the latest definitive liquidación. A newer year means changing that constant.
+- Licence: Hacienda's aviso legal (same as `pmp.json`): reuse allowed if the source is cited ("Origen de los datos: Ministerio de Hacienda"), the date of
+  the last update is mentioned, the meaning is not distorted and no endorsement is suggested. The data are public bodies and amounts only.
+
+
 ## historia.json
 
 "La Península en la historia": the cuts (snapshots) of the history map. Produced by `pipeline/build/historia.py` (REQUIRES the

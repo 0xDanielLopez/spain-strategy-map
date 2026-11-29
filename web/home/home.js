@@ -461,7 +461,7 @@ function pmpLine(code) {
 }
 function pmpAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
-  const d = PM.data; if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
+  const d = pmpData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
   return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
 }
 function trPmp(d) {
@@ -474,6 +474,59 @@ function trPmp(d) {
   h += '<h3 class="m-lab">Comunidades autónomas</h3>' + trBars(mk(cc));
   h += '<h3 class="m-lab">Ayuntamientos que informan cada mes</h3>' + trBars(mk(ay));
   return h + `<p class="cap">Si un ayuntamiento no informó un mes, ese mes sale sin dato.</p>`;
+}
+/* Deuda viva (Ministerio de Hacienda): one line + sparkline of the 2021-2025 series; 0 = "Sin deuda" (a real value), missing = "sin dato" */
+const DV = { p: null, data: null, err: false };
+const dvDate = (y) => '31-12-' + y;
+function dvLoad() {
+  if (!DV.p) DV.p = fetch(new URL('../data/deuda_viva.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { DV.data = d; DV.err = false; }).catch((e) => { DV.p = null; DV.err = true; throw e; });
+  return DV.p;
+}
+const dvData = () => DV.data || TR.files.deuda_viva || null;
+function dvSpark(s, y0) {
+  const W = 96, H = 22, vs = s.filter(isNum); if (vs.length < 2 || Math.max(...vs) <= 0) return '';
+  const hi = Math.max(...vs) * 1.05, X = (i) => 2 + i * (W - 4) / (s.length - 1), Y = (v) => H - 2 - v / hi * (H - 4);
+  let d = '', pen = false; s.forEach((v, i) => { if (isNum(v)) { d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; } else pen = false; });
+  const li = s.length - 1 - [...s].reverse().findIndex(isNum);
+  return `<svg class="pm-sp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Deuda viva de ${esc(y0)} a ${esc(y0 + s.length - 1)}"><path d="${d}"/><circle cx="${X(li).toFixed(1)}" cy="${Y(s[li]).toFixed(1)}" r="2"/></svg>`;
+}
+function dvLine(code) {
+  const d = dvData();
+  if (!d) {
+    if (!DV.err) dvLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
+  const n = o.s.length - 1, v = o.s[n], when = dvDate(d.years[n]);
+  const txt = !isNum(v) ? '<b>sin dato</b>' : v === 0 ? '<b>Sin deuda</b>' : isNum(o.pc) ? `<b>${esc(NF0.format(Math.round(o.pc)))} € por habitante</b>` : `<b>${esc(trEur(v))}</b>`;
+  return `<p class="cap m-extra m-deuda">💶 Deuda viva: ${txt} (${esc(when)})${dvSpark(o.s, d.years[0])}</p>`;
+}
+function dvAttr() {
+  if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
+  const d = dvData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
+  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+}
+/* Presupuesto ejecutado (CONPREL, Ministerio de Hacienda): one line with the gasto per inhabitant of the liquidación and the % of the budget executed; no figure = "sin dato" */
+const CP = { p: null, data: null, err: false };
+function cpLoad() {
+  if (!CP.p) CP.p = fetch(new URL('../data/conprel.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { CP.data = d; CP.err = false; }).catch((e) => { CP.p = null; CP.err = true; throw e; });
+  return CP.p;
+}
+const cpData = () => CP.data || TR.files.conprel || null;
+function cpLine(code) {
+  const d = cpData();
+  if (!d) {
+    if (!CP.err) cpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o) return '';
+  const txt = !isNum(o.g) ? '<b>sin dato</b>' : isNum(o.gp) ? `Gastó <b>${esc(NF0.format(Math.round(o.gp)))} € por habitante</b>${isNum(o.ex) ? ' (' + esc(NF0.format(Math.round(o.ex))) + ' % de lo presupuestado)' : ''}` : `Gastó <b>${esc(trEur(o.g))}</b>${isNum(o.ex) ? ' (' + esc(NF0.format(Math.round(o.ex))) + ' % de lo presupuestado)' : ''}`;
+  return `<p class="cap m-extra m-presup">📊 Presupuesto ${esc(d.year)}: ${txt}</p>`;
+}
+function cpAttr() {
+  if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
+  const d = cpData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]] && isNum(d.ayuntamientos[CODES[st.sel]].g))) return '';
+  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
 }
 function showTip(html, x, y) {
   tip.innerHTML = html; tip.hidden = false;
@@ -1400,11 +1453,11 @@ function renderPanel() {
   $('xbtn').onclick = () => select(null); renderAttr();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
-function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
+function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
+  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1710,8 +1763,8 @@ $('pbody').addEventListener('click', (e) => { const b = e.target.closest('[data-
 $('pbody').addEventListener('change', (e) => { if (e.target.id === 'ps-scope' && PS.on) { PS.scope = e.target.value; renderPanel(); const s = $('ps-scope'); if (s) s.focus(); } });
 /* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
 const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
-const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety'], ['p', 'Pago a proveedores', 'pmp']];
-const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety', p: 'pmp' };
+const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety'], ['p', 'Pago a proveedores', 'pmp'], ['v', 'Deuda viva', 'deuda_viva'], ['e', 'Presupuesto ejecutado', 'conprel']];
+const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety', p: 'pmp', v: 'deuda_viva', e: 'conprel' };
 function loadTransp(tab) {
   const n = TR_FILE[tab]; if (!n || TR.files[n] || TR.err[n] === 'loading') return;
   TR.err[n] = 'loading'; delete TR.err[n + '!'];
@@ -1777,18 +1830,34 @@ function trSafety(d) {
   h += `<p class="cap">${esc(d.note || '')} Es una tasa sobre los residentes: no es un ranking de seguridad.</p><button type="button" class="full" id="tr-map">Ver en el mapa</button>`;
   return h;
 }
+function trDeuda(d) {
+  const m = d.meta || {}, t = d.totals || {}, y = d.years[d.years.length - 1];
+  const cc = (d.ccaa || []).slice().sort((a, b) => b.pc - a.pc).map((r) => ({ l: r.n, v: r.pc, t: NF0.format(Math.round(r.pc)) + ' €' }));
+  let h = `<p class="p-sub">Deuda viva de los ayuntamientos a ${esc(dvDate(y))}. En barras, euros por habitante en cada comunidad.</p>`;
+  h += trTiles([['Deuda total', trEur(t.debt)], ['Sin deuda', isNum(t.n_zero) && t.n_data ? NF0.format(t.n_zero) + ' de ' + NF0.format(t.n_data) : 'Sin dato'], ['Año', String(y)]]);
+  h += '<h3 class="m-lab">Comunidades autónomas, € por habitante</h3>' + trBars(cc);
+  return h + `<p class="cap">${esc(m.population_basis ? m.population_basis + '. ' : '')}Un ayuntamiento sin cifra un año sale sin dato.</p>`;
+}
+function trPresup(d) {
+  const m = d.meta || {}, t = d.totals || {}, c = m.counts || {};
+  const cc = (d.ccaa || []).slice().sort((a, b) => b.pc - a.pc).map((r) => ({ l: r.n, v: r.pc, t: NF0.format(Math.round(r.pc)) + ' €' }));
+  let h = `<p class="p-sub">Lo que gastaron los ayuntamientos en ${esc(d.year)}, según sus cuentas liquidadas. En barras, euros por habitante en cada comunidad.</p>`;
+  h += trTiles([['Gasto liquidado', trEur(t.g)], ['Ejecutado del presupuesto', isNum(t.ex) ? NF0.format(Math.round(t.ex)) + ' %' : 'Sin dato'], ['Con cuentas', isNum(t.n_data) && t.n ? NF0.format(t.n_data) + ' de ' + NF0.format(t.n) : 'Sin dato']]);
+  h += '<h3 class="m-lab">Comunidades autónomas, € por habitante</h3>' + trBars(cc);
+  return h + `<p class="cap">${esc(m.population_basis ? m.population_basis + '. ' : '')}${isNum(c.sin_dato) ? esc(NF0.format(c.sin_dato)) + ' ayuntamientos no rindieron cuentas (toda Álava, casi toda Navarra y varios pueblos pequeños) y salen sin dato. ' : ''}Cuentas consolidadas con sus entes dependientes.</p>`;
+}
 function transpHTML() {
   let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🔎 Transparencia</div><h2 class="p-h sw-h">Qué publica y qué registra lo público</h2><p class="p-sub">Solo agregados: recuentos e importes, sin nombres de personas ni de empresas adjudicatarias.</p>`;
   h += `<div class="seg" role="group" aria-label="Apartado">${TR_TABS.map((x) => `<button type="button" data-tt="${x[0]}" aria-pressed="${x[0] === TR.tab}"${x[0] === TR.tab ? ' class="on"' : ''}>${esc(x[1])}</button>`).join('')}</div>`;
   const n = TR_FILE[TR.tab], d = TR.files[n];
   if (!d) return h + `<p class="cap">${TR.err[n] === 'err' ? 'No se pudieron cargar estos datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
-  h += TR.tab === 'c' ? trContracts(d) : TR.tab === 'b' ? trBoja(d) : TR.tab === 'p' ? trPmp(d) : trSafety(d);
+  h += TR.tab === 'c' ? trContracts(d) : TR.tab === 'b' ? trBoja(d) : TR.tab === 'p' ? trPmp(d) : TR.tab === 'v' ? trDeuda(d) : TR.tab === 'e' ? trPresup(d) : trSafety(d);
   return h + (d.updated ? `<p class="cap">Datos a fecha de ${esc(d.updated)}.</p>` : '');
 }
 function trShort(l) { const m = /Origen de los datos: ([^".]+)/.exec(l || ''); return /CC BY 4\.0|BY 4\.0/.test(l || '') ? 'CC BY 4.0' : m ? 'Origen de los datos: ' + m[1].trim() : ''; }
 function transpAttr() {
   if (!V.on || V.kind !== 'transp' || st.sel != null || T.panel || WX.panel) return '';
-  const d = TR.files[TR_FILE[TR.tab]]; if (d && TR.tab === 'p') return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+  const d = TR.files[TR_FILE[TR.tab]]; if (d && (TR.tab === 'p' || TR.tab === 'v' || TR.tab === 'e')) return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
   if (!d || !d.attribution) return '';
   return d.attribution.map((a) => `${a.source}${trShort(a.license) ? ' (' + trShort(a.license) + ')' : ''}.`).join(' ');
 }

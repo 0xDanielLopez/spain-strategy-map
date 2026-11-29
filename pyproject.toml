@@ -3,7 +3,14 @@ name = "spain-strategy-map"
 version = "0.1.0"
 description = "Spain municipality by municipality: public data on real boundaries"
 requires-python = ">=3.11"
-dependencies = []  # standard library only, on purpose
+dependencies = []  # standard library only, on purpose; the only exception is the group below (hacienda_conprel reads an Access file)
 
 [tool.uv]
 package = false
+default-groups = ["conprel"]
+
+[dependency-groups]
+# reader of the CONPREL .accdb (`process hacienda_conprel` only; every builder, the check and the tests need nothing else)
+conprel = [
+    "access-parser==0.0.6",
+]
