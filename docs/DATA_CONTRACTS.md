@@ -1579,6 +1579,64 @@ Interior", document of 2022-03-21, read from the Wayback copy pinned by SHA-1 be
   when the document carries one (this PDF prints none; the page shows its file date as "PDF de 21-3-2022"), do not distort the meaning or suggest the ministry takes part.
 
 
+### historia_votos.json
+
+Results by province of the national referendums of 15-12-1976 (Ley para la Reforma Política), 6-12-1978 (Constitución), 12-3-1986 (permanencia en la
+Alianza Atlántica) and 20-2-2005 (Tratado por el que se establece una Constitución para Europa), and of EVERY general election to the Congreso in the workbook (16: 1977, 1979, 1982, 1986, 1989, 1993, 1996, 2000, 2004, 2008, 2011, 2015, 2016, 2019-04, 2019-11 and 2023).
+Source `interior_historia_votos` (`pipeline/sources/interior_historia_votos.py`: the Ministerio del Interior workbooks `Referendum.xlsx` and
+`Elecciones-Congreso.xlsx` of the datos.gob.es dataset "Resultados Electorales", pinned by sha256 of the copy of 2026-11-29 because Interior publishes no
+checksum), builder `pipeline/build/historia_votos.py` (`fetch interior_historia_votos`, `process interior_historia_votos`, `build historia_votos`). About 269 kB, limit 400 kB.
+
+```jsonc
+{
+  "meta": {"nombre", "origen": "Origen de los datos: Ministerio del Interior ...", "licencia": "CC BY 4.0", "elaboracion", "ficha", "ficha_conjunto_actualizacion": "2026-08-21", "otros": "the fold rule below",
+           "fuentes": [{"archivo", "url", "last_modified": "2026-06-26" /* HTTP header */, "ficha_actualizacion_distribucion": "2024-01-01" | null, "sha256"}],
+           "provincias": {"01": "Araba/Álava"}, "grupos": {"psoe": {"nombre": "PSOE y federaciones regionales", "siglas_corta": "PSOE"}}, "grupos_regla": "...", "notas": []},
+  "referendums": {"1976" | "1978" | "1986" | "2005": {"fecha", "consulta": "Interior's name of the vote", "pregunta": "the question as Interior prints it",
+      "provincias": {"01": {"censo", "votantes", "si", "no", "blanco", "nulos"}}, "total": {same, as printed in the column Totales}}},
+  "congreso": {"1977" | ... | "2019-04" | "2019-11" | "2023": {   // id = the year, or YYYY-MM when two elections share a year
+      "fecha": "1977-06-15", "partidos": [{"siglas", "nombre", "grupo"}],      // organisations only, by national votes descending, 'otros' (if any) last; grupo = id of `meta.grupos`
+      "grupos": [{"id": "psoe", "votos": 0, "escanos": 0}],    // national, by votes descending ('otros' last); added up from ALL the lists, before the 'otros' fold
+      "provincias": {"01": {"censo", "votantes", "validos", "blancos", "nulos", "votos": {"UCD": 0, "otros": 0}, "escanos": {"UCD": 0}, "gana": "ucd"}},   // only values above 0; gana = group id with most votes in the province (never 'otros')
+      "total": {same keys: the sum of the 52 provinces}}}
+}
+```
+
+- Province keys are the INE province codes `01`..`52` (Interior's numbers 1..52 are the same; Ceuta 51, Melilla 52). Each event has all 52.
+- `censo` is the plain "Electores" row (from 1986 it includes the electors abroad, CERA; the workbook's CERA rows are a breakdown and are not stored).
+- Groups (`grupo`): `data/historia/congreso_grupos.yaml` maps every siglas of every election to a group id, reviewed by hand. A group is ONE organisation: the same party,
+  its regional federations (PSC-PSOE, PSOE-A, PSA-PSOE, PSdeG-PSOE, PSIB-PSOE... = `psoe`), its formal coalitions headed by it (PP-PAR, PP-FORO, AP-PDP-UV = `pp`) and spelling
+  variants (P.P./PP, P.S.O.E./PSOE, CiU/CIU, C's/C´s/Cs). Never an ideological bloc. A multi-party coalition keeps its own group unless it is the list of one of its members; every such
+  call is a comment under its election in the yaml (CD 1979, NA+ 2019 own groups; Podemos with its confluences = `podemos-up` in 2015-2019, Sumar with its lists = `sumar` in 2023).
+  Lists folded into `otros` are mapped too (those of no group of the file are `otros`), so `grupos[].votos` is complete; `grupos[]` and `gana` are computed from the lists BEFORE the fold.
+  Groups are not linked across years beyond the id (`ciu`, `cdc`, `junts` and `hb`, `bildu` are separate groups; `pp` = AP, Coalición Popular and PP, `pce-iu` = PCE and IU).
+  JUDGEMENT CALLS (change the id in the yaml to reverse): IC 1989/1993, IC-EV 1996, ICV-EUiA 2004-2011, ENTESA 2004, CHA-IU 2011 are `pce-iu` (the published IU totals count them);
+  UPN-PP and PP-C DE G are `pp` (the published PP totals count them); CC-AP 1977 is `pp`; CC-UCD 1979 is `ucd`; PSUC-ENE 1986 is `pce-iu`.
+- Oracle: the build (and `pipeline check`) compares the national seats of 2-5 groups per election with public results (`ORACLE` in the builder, 16 elections); a difference fails and names the
+  siglas that make the seats. All 16 elections match.
+- Counts are persons or votes. The file has no candidate names: lists are parties and coalitions as Interior names them (upper case, no accents). `siglas` are exactly as
+  the workbook prints them in each election; they are NOT merged across years, nor across regional variants (PSC-PSOE, PSOE-A, "P.P." and "PP" in 2008-2011 are different
+  siglas: a UI uses `grupo`). Siglas = the text after the last " - " of the row label. Lists with the same siglas (a party's list in each province)
+  are one party, votes and seats added; its `nombre` is the one of its biggest list. The provincial independent candidacies of 1977 all carry `INDEP`:
+  one party, "Candidaturas independientes (agrupadas)". Lists without a single vote or seat are left out of `partidos`.
+- `otros` rule (also in `meta.otros`): per election, the lists with NO seat anywhere and under 1 % of the valid votes of Spain are added into `otros`
+  ("Otras candidaturas (agrupadas)") in every province and in the total. Every list that won a seat is kept, whatever its votes; blank (`blancos`) and null (`nulos`) stay
+  separate. `otros` never has seats and is the last entry of `partidos`.
+- The Congreso workbook has no national vote totals (only the column "Total Escaños Nacional" on the seat rows), so every `congreso.<id>.total` is a sum of provinces; the
+  referendum totals are the published ones.
+- Interior's own rows disagree in 8 provinces (valid votes minus lists minus blank is not 0: 1993 provinces 05 -18, 10 +4, 18 -20, 20 +8, 21 -1033; 2000 provinces 19 +9, 36 +7; 2008 province 30 -3).
+  They are kept as published and listed in `SOURCE_GAPS` of the builder; any other gap fails.
+- Checks (the build raises, `pipeline check` repeats them), for EACH of the 16 elections: 52 provinces; the Congreso total equals the province sums (counts and per-party votes and seats);
+  voters = valid + null in every province and in total; valid = list votes + blank in every province (except the known gaps); seats add up to 350 and, per party, equal the
+  national seat column; every province elects at least one deputy; every party has a defined group, group seats add up to 350 and to those of their parties, group votes add up to the party votes, every province has a winning group, every seat-winning party is in `partidos`, parties in order of national votes with `otros` last, every kept
+  party has a seat or at least 1 % of the valid votes; electores = CER + CERA; participation within 0-100 for every province and total; no negative count. Referendums:
+  52 provinces; province sums equal the published national totals; voters = yes + no + blank + null in every province and in total; participation within 0-100.
+  Whole file: exactly the 4 referendums and the 16 elections; `meta` carries name, credit to the Ministerio del Interior, licence CC BY 4.0, the `otros` rule and both source files
+  with url and sha256; no private-looking key or id; under 400 kB.
+- Licence: CC BY 4.0 (the datos.gob.es ficha links CC_BY_4_0). Cite "Origen de los datos: Ministerio del Interior" and the date of the last update: the ficha gives
+  2024-01-01 for the Congreso distribution and none for Referéndum; the HTTP `Last-Modified` of both files is 2026-06-26; the dataset as a whole, 2026-08-21.
+
+
 ### historia_poblacion.json
 
 Population of every present-day municipality at the 12 censuses 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991, 2001 and 2011

@@ -1,0 +1,1665 @@
+# Identity map of the Congreso lists of historia_votos.json: election id -> siglas (as Interior prints them) -> group id.
+# Read by pipeline/build/historia_votos.py (the build FAILS if a siglas of the file has no group here or a group is not in `grupos`).
+# Rules: ONLY the same organisation, its regional federations, its formal coalitions headed by it and spelling variants. No ideological blocs.
+# A multi-party coalition keeps its own group unless it is the list of one of its members; every such call is written as a comment under its election.
+# Lists that the builder folds into 'otros' (no seat, < 1 % of the votes) are mapped here too, so a group's votes are complete: those that belong
+# to no group of this file are `otros`. Judgement calls are marked JUDGEMENT CALL; changing the id here is all that is needed to reverse one.
+# Subset of YAML: see pipeline/core/miniyaml.py.
+
+grupos:
+  psoe: {nombre: "PSOE y federaciones regionales", siglas_corta: "PSOE"}
+  pp: {nombre: "AP / PP y coaliciones", siglas_corta: "PP"}
+  ucd: {nombre: "UCD", siglas_corta: "UCD"}
+  cd: {nombre: "Coalición Democrática", siglas_corta: "CD"}
+  cds: {nombre: "CDS", siglas_corta: "CDS"}
+  pce-iu: {nombre: "PCE / IU y federaciones", siglas_corta: "IU"}
+  podemos-up: {nombre: "Podemos y confluencias (Unidos/Unidas Podemos)", siglas_corta: "UP"}
+  sumar: {nombre: "Sumar y confluencias", siglas_corta: "SUMAR"}
+  cs: {nombre: "Ciudadanos", siglas_corta: "Cs"}
+  vox: {nombre: "Vox", siglas_corta: "VOX"}
+  upyd: {nombre: "UPyD", siglas_corta: "UPyD"}
+  ciu: {nombre: "CiU (Convergència i Unió)", siglas_corta: "CiU"}
+  cdc: {nombre: "CDC (DL 2015, CDC 2016)", siglas_corta: "CDC"}
+  junts: {nombre: "Junts per Catalunya", siglas_corta: "JUNTS"}
+  pdpc: {nombre: "Pacte Democràtic per Catalunya", siglas_corta: "PDPC"}
+  udc: {nombre: "UDC-IDCC", siglas_corta: "UDC"}
+  fdc: {nombre: "FDC-EDC (Equipo de la Democracia Cristiana)", siglas_corta: "FDC"}
+  erc: {nombre: "ERC y coaliciones", siglas_corta: "ERC"}
+  icv: {nombre: "Iniciativa per Catalunya-Verds", siglas_corta: "ICV"}
+  pnv: {nombre: "PNV", siglas_corta: "PNV"}
+  ee: {nombre: "Euskadiko Ezkerra", siglas_corta: "EE"}
+  hb: {nombre: "Herri Batasuna", siglas_corta: "HB"}
+  bildu: {nombre: "Amaiur / EH Bildu", siglas_corta: "Bildu"}
+  ea: {nombre: "Eusko Alkartasuna", siglas_corta: "EA"}
+  nabai: {nombre: "Nafarroa Bai", siglas_corta: "Na-Bai"}
+  gbai: {nombre: "Geroa Bai", siglas_corta: "GBai"}
+  upn: {nombre: "UPN", siglas_corta: "UPN"}
+  navarra-suma: {nombre: "Navarra Suma", siglas_corta: "NA+"}
+  bng: {nombre: "BNG", siglas_corta: "BNG"}
+  cg: {nombre: "Coalición Galega", siglas_corta: "CG"}
+  cc: {nombre: "Coalición Canaria", siglas_corta: "CC"}
+  nc: {nombre: "Nueva Canarias", siglas_corta: "NC"}
+  aic: {nombre: "Agrupaciones Independientes de Canarias", siglas_corta: "AIC"}
+  upc: {nombre: "Unión del Pueblo Canario", siglas_corta: "UPC"}
+  pa: {nombre: "Partido Andalucista", siglas_corta: "PA"}
+  par: {nombre: "Partido Aragonés", siglas_corta: "PAR"}
+  cha: {nombre: "Chunta Aragonesista", siglas_corta: "CHA"}
+  uv: {nombre: "Unió Valenciana", siglas_corta: "UV"}
+  compromis: {nombre: "Compromís", siglas_corta: "Compromís"}
+  prc: {nombre: "Partido Regionalista de Cantabria", siglas_corta: "PRC"}
+  fac: {nombre: "Foro de Ciudadanos", siglas_corta: "FAC"}
+  teruel-existe: {nombre: "¡Teruel Existe!", siglas_corta: "TE"}
+  cup: {nombre: "CUP", siglas_corta: "CUP"}
+  mas-pais: {nombre: "Más País", siglas_corta: "MP"}
+  psp-us: {nombre: "PSP-US", siglas_corta: "PSP-US"}
+  un: {nombre: "Unión Nacional", siglas_corta: "UN"}
+  caic: {nombre: "Candidatura Aragonesa Independiente de Centro", siglas_corta: "CAIC"}
+  indep: {nombre: "Candidaturas independientes (1977)", siglas_corta: "INDEP"}
+  muc: {nombre: "Mesa para la Unidad de los Comunistas", siglas_corta: "MUC"}
+  ruiz-mateos: {nombre: "Agrupación Ruiz-Mateos", siglas_corta: "RM"}
+  pacma: {nombre: "PACMA", siglas_corta: "PACMA"}
+  otros: {nombre: "Otras candidaturas (agrupadas)", siglas_corta: "otros"}
+
+elecciones:
+  "1977":
+    # AP = AP + CC-AP (Convivencia Catalana, AP's Catalan coalition; Interior's national total counts it).
+    # PCE = PCE + PSUC-PCE + PCC-PCE + PCE-EPK (PCE and its Catalan/Canary/Basque federations).
+    # PSOE = PSOE + PSC-PSOE + PSE-PSOE. PSP-US stays apart (a different party).
+    "CAIC": caic
+    "EE": ee
+    "EC-FED": erc
+    "FDC-EDC": fdc
+    "INDEP": indep
+    "PCC-PCE": pce-iu
+    "PCE": pce-iu
+    "PCE-EPK": pce-iu
+    "PSUC-PCE": pce-iu
+    "PDPC": pdpc
+    "PNV": pnv
+    "AP": pp
+    "CC-AP": pp
+    "PSC-PSOE": psoe
+    "PSE-PSOE": psoe
+    "PSOE": psoe
+    "PSP-US": psp-us
+    "UCD": ucd
+    "UDC-IDCC": udc
+    "ADC": otros
+    "ADEC": otros
+    "AEICYU": otros
+    "AET": otros
+    "AFN": otros
+    "AN18": otros
+    "ANEPA-CP": otros
+    "ANV": otros
+    "APC": otros
+    "ASA": otros
+    "ASDCI": otros
+    "BAI": otros
+    "BNPG": otros
+    "CAI": otros
+    "CCIA": otros
+    "CIPYE": otros
+    "CJA": otros
+    "CUIR": otros
+    "CUP": otros
+    "CUPS": otros
+    "DCAR": otros
+    "DCV": otros
+    "DIV": otros
+    "DSCC": otros
+    "ESB": otros
+    "FAA": otros
+    "FDI": otros
+    "FEI": otros
+    "FJONS": otros
+    "FJONSA": otros
+    "FL": otros
+    "FN": otros
+    "FNI": otros
+    "FUT": otros
+    "GU": otros
+    "ICU": otros
+    "LLIGA": otros
+    "MFA": otros
+    "MS": otros
+    "MSA": otros
+    "PAE": otros
+    "PCU": otros
+    "PDG": otros
+    "PIM": otros
+    "PLI": otros
+    "PPCAN": otros
+    "PPROV": otros
+    "PRSV": otros
+    "PSCAN": otros
+    "PSDE": otros
+    "PSG": otros
+    "PSOE-H": otros
+    "PSPV": otros
+    "RSC": otros
+    "RSE": otros
+    "UAB": otros
+    "UAN": otros
+    "UDIB": otros
+    "UNAI": otros
+    "URA": otros
+    "URAS": otros
+  "1979":
+    # CD (Coalición Democrática, AP + PDP + others) stays its OWN group: a multi-party coalition, not the list of one of them.
+    # UCD = UCD + CC-UCD (Centristes de Catalunya-UCD, UCD's Catalan list).
+    # PSA-PA is the Partido Andalucista (pa), NOT the PSOE federation of Andalusia (PSA-PSOE of 1982). PSOE-H (Sector Histórico) is another party: otros.
+    "CD": cd
+    "CIU": ciu
+    "EE": ee
+    "ERFN": erc
+    "HB": hb
+    "PSA-PA": pa
+    "PAR": par
+    "PCC-PCE": pce-iu
+    "PCE": pce-iu
+    "PCE-EPK": pce-iu
+    "PSUC-PCE": pce-iu
+    "PNV": pnv
+    "PSC-PSOE": psoe
+    "PSE-PSOE": psoe
+    "PSOE": psoe
+    "CC-UCD": ucd
+    "UCD": ucd
+    "UN": un
+    "C-UPC": upc
+    "UPN": upn
+    "AID": otros
+    "ARDE": otros
+    "BEAN": otros
+    "BNPG": otros
+    "CIC": otros
+    "CIME": otros
+    "CNA": otros
+    "DSCC": otros
+    "E CATALA": otros
+    "FE-UF": otros
+    "FEA": otros
+    "FJONSA": otros
+    "IR": otros
+    "IR-E": otros
+    "IRA-ARDE": otros
+    "LC": otros
+    "LCR": otros
+    "MC-OIC": otros
+    "MCG-OIC": otros
+    "MCPV-OIC": otros
+    "OCE-BR": otros
+    "OCEBR-UCE": otros
+    "ORT": otros
+    "P-CANT": otros
+    "PANCAL": otros
+    "PCARL": otros
+    "PCT": otros
+    "PDPCAN": otros
+    "PG-POG-PSG": otros
+    "PIPPA": otros
+    "PLC": otros
+    "PLIB": otros
+    "PNPV": otros
+    "POC": otros
+    "PPROV": otros
+    "PRE": otros
+    "PSDA": otros
+    "PSIN": otros
+    "PSOE-H": otros
+    "PTC-PTE": otros
+    "PTE": otros
+    "SMIM": otros
+    "UCE": otros
+    "UF-FI-AT": otros
+    "UFV": otros
+    "ULE": otros
+    "UNAI": otros
+    "URV": otros
+  "1982":
+    # AP-PDP and its regional variants (-UV, -PAR, -PDL-UCD, UPN-AP-PDP) = the AP-PDP national list in each region: group pp.
+    # PSA-PSOE, PSG-PSOE, PSE-PSOE, PSC-PSOE = PSOE federations. PCA-PCE, PSUC, PCE-PV, PCE-PCG, PCE-EPK = PCE federations.
+    "CC": cc
+    "CDS": cds
+    "CIU": ciu
+    "EE": ee
+    "ERC": erc
+    "HB": hb
+    "PSA-PA": pa
+    "PCA-PCE": pce-iu
+    "PCE": pce-iu
+    "PCE-EPK": pce-iu
+    "PCE-PCG": pce-iu
+    "PCE-PV": pce-iu
+    "PSUC": pce-iu
+    "EAJ-PNV": pnv
+    "AP-PDP": pp
+    "AP-PDP-PAR": pp
+    "AP-PDP-PDL-": pp
+    "AP-PDP-UV": pp
+    "UPN-AP-PDP": pp
+    "PSA-PSOE": psoe
+    "PSC-PSOE": psoe
+    "PSE-PSOE": psoe
+    "PSG-PSOE": psoe
+    "PSOE": psoe
+    "CC-UCD": ucd
+    "UCD": ucd
+    "AC-CC": otros
+    "ACI": otros
+    "AEBA": otros
+    "AEGI": otros
+    "ASDC": otros
+    "B-PSG": otros
+    "BIA": otros
+    "CE-FCC": otros
+    "CIR": otros
+    "CUC": otros
+    "EG": otros
+    "EM": otros
+    "EMK": otros
+    "ENV-URV": otros
+    "EU": otros
+    "EUPV": otros
+    "FA": otros
+    "FE-I": otros
+    "FE-JONS": otros
+    "FIC": otros
+    "FN": otros
+    "IDG": otros
+    "IR": otros
+    "LC (COSI)": otros
+    "LCR": otros
+    "LCR-MC": otros
+    "LKI": otros
+    "M.CAT.E": otros
+    "MC": otros
+    "MC-C-L": otros
+    "MCA": otros
+    "MCE": otros
+    "MCRM": otros
+    "MFE": otros
+    "NE": otros
+    "PADL": otros
+    "PAE": otros
+    "PC": otros
+    "PCC": otros
+    "PCE (M-L)": otros
+    "PCOC": otros
+    "PCOE": otros
+    "PCU": otros
+    "PDB": otros
+    "PNC": otros
+    "PP": otros
+    "PRE": otros
+    "PREPAL": otros
+    "PS": otros
+    "PSA": otros
+    "PSM": otros
+    "PST": otros
+    "SE": otros
+    "UCE": otros
+    "UFM-MFE": otros
+    "UPC": otros
+    "UPV": otros
+  "1986":
+    # AP-PDP-PL(-C) and AP-PL-UPN = Coalición Popular, headed by AP: group pp.
+    # PSUC-ENE (Unió de l'Esquerra Catalana, coalition headed by the PSUC) = PCE federation list: pce-iu, as Interior's totals for IU count it.
+    # IU = the Izquierda Unida coalition, whose seats Interior prints under IU (PCE is inside it from 1986).
+    "AIC": aic
+    "BNG": bng
+    "CDS": cds
+    "CG": cg
+    "CIU": ciu
+    "EE": ee
+    "ERC": erc
+    "HB": hb
+    "MUC": muc
+    "PA": pa
+    "PAR": par
+    "IU": pce-iu
+    "PCE-EPK": pce-iu
+    "PSUC-ENE": pce-iu
+    "EAJ-PNV": pnv
+    "AP-PDP-PL": pp
+    "AP-PDP-PL-C": pp
+    "AP-PL-UPN": pp
+    "PSC-PSOE": psoe
+    "PSDG-PSOE": psoe
+    "PSE-PSOE": psoe
+    "PSOE": psoe
+    "UV": uv
+    "AC-INC": otros
+    "ADEI": otros
+    "AE-AIC": otros
+    "AV": otros
+    "CA": otros
+    "CL": otros
+    "CN": otros
+    "CUN": otros
+    "EMK": otros
+    "ENV-URV": otros
+    "EU": otros
+    "FE-JONS": otros
+    "ICU": otros
+    "LKI": otros
+    "LOC": otros
+    "LV": otros
+    "PAEC": otros
+    "PANCAL": otros
+    "PCC": otros
+    "PEC-VERDE": otros
+    "PED": otros
+    "PG-EU": otros
+    "PMCN": otros
+    "PORE": otros
+    "POSI": otros
+    "PPC": otros
+    "PRD": otros
+    "PREPAL": otros
+    "PRM": otros
+    "PSDC": otros
+    "PSG-EG": otros
+    "PSM-EN": otros
+    "PSPA": otros
+    "PST": otros
+    "UCE": otros
+    "UPR": otros
+    "UPV": otros
+    "VERDE": otros
+  "1989":
+    # UPN-PP and PP-C DE G (PP-Centristas de Galicia) = coalition lists headed by the PP: pp.
+    # IC (Iniciativa per Catalunya) is mapped to pce-iu so that IU = 17 as in the published totals. JUDGEMENT CALL (IC was the PSUC successor allied with IU, not part of the IU list); reverse by changing IC to icv.
+    "AIC": aic
+    "BNG": bng
+    "C.D.S.": cds
+    "CDS": cds
+    "CDS.": cds
+    "CG": cg
+    "CIU": ciu
+    "EA": ea
+    "EE": ee
+    "ERC": erc
+    "HB": hb
+    "PA": pa
+    "PAR": par
+    "EU": pce-iu
+    "I.U.": pce-iu
+    "IC": pce-iu
+    "IU": pce-iu
+    "IU-CA": pce-iu
+    "IU-EB": pce-iu
+    "IU-ICU": pce-iu
+    "IU/EU": pce-iu
+    "EAJ-PNV": pnv
+    "PP": pp
+    "PP-C DE G": pp
+    "UPN-PP": pp
+    "PS G/PSOE": psoe
+    "PSC-PSOE": psoe
+    "PSOE": psoe
+    "PSOE-A": psoe
+    "PSOE.": psoe
+    "RUIZ-MATEOS": ruiz-mateos
+    "UV": uv
+    "ACI": otros
+    "ACN": otros
+    "AR": otros
+    "ARDE": otros
+    "AV-MEC": otros
+    "CEU": otros
+    "COA": otros
+    "CSD": otros
+    "CSD Y L": otros
+    "CSD.": otros
+    "EMK-LKI": otros
+    "ENV-URV": otros
+    "EV-LV": otros
+    "EVE": otros
+    "EVE.": otros
+    "EX.U.": otros
+    "FE (I)": otros
+    "FE-JONS": otros
+    "FPG": otros
+    "GRM": otros
+    "IGC": otros
+    "LKI-EMK": otros
+    "LV": otros
+    "LV-LV": otros
+    "LV.": otros
+    "LVE": otros
+    "MV": otros
+    "P.PR.": otros
+    "PAM": otros
+    "PANCAL": otros
+    "PAS": otros
+    "PCC": otros
+    "PCE-(M.L.)": otros
+    "PCE/(M.L.)": otros
+    "PCPA": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PCPE.": otros
+    "PCPG": otros
+    "PEC-VERDE": otros
+    "PED": otros
+    "PEE-(LV)": otros
+    "PH": otros
+    "PHA": otros
+    "PHC": otros
+    "PNEM": otros
+    "PNG-PG": otros
+    "PNV-NV": otros
+    "PORE": otros
+    "PORE.": otros
+    "PRB": otros
+    "PREPAL": otros
+    "PRGU": otros
+    "PSG-EG": otros
+    "PSM-ENE": otros
+    "PST": otros
+    "PST.": otros
+    "PTE-UC": otros
+    "PTE/UC": otros
+    "R. X C.": otros
+    "SEV": otros
+    "TAGOROR": otros
+    "UA-CH.A": otros
+    "UB": otros
+    "UNA": otros
+    "UPV": otros
+    "VERDE": otros
+    "VERDE.": otros
+  "1993":
+    # IC mapped to pce-iu so that IU = 18 as in the published totals (same JUDGEMENT CALL as 1989).
+    # PSE-EE/PSOE = the PSOE Basque federation (EE merged into it).
+    "BNG": bng
+    "CC": cc
+    "CDS": cds
+    "CHA": cha
+    "CIU": ciu
+    "EA-EUE": ea
+    "ERC": erc
+    "HB": hb
+    "PA": pa
+    "PAR": par
+    "EU-PV": pce-iu
+    "EU-UG": pce-iu
+    "IC": pce-iu
+    "IU": pce-iu
+    "IU-CA": pce-iu
+    "IU-EB": pce-iu
+    "IUC": pce-iu
+    "EAJ-PNV": pnv
+    "PP": pp
+    "UPN-PP": pp
+    "PRC": prc
+    "PS G/PSOE": psoe
+    "PSC-PSOE": psoe
+    "PSE-EE/PSOE": psoe
+    "PSOE": psoe
+    "PSOE-A": psoe
+    "RUIZ-MATEOS": ruiz-mateos
+    "UV": uv
+    "AA": otros
+    "ABE": otros
+    "ACI": otros
+    "ADE": otros
+    "AG": otros
+    "AIGRANC": otros
+    "APP": otros
+    "ARCOIRIS": otros
+    "ARDE": otros
+    "ARM": otros
+    "ARM-ADE": otros
+    "ARM-PAI-MAS": otros
+    "ATF": otros
+    "BERDEAK-LV": otros
+    "CCL": otros
+    "CNG": otros
+    "CONCEYU": otros
+    "E U": otros
+    "ECO-VERDE": otros
+    "ECOLOGISTAS": otros
+    "ENV": otros
+    "EV": otros
+    "EV-CEC": otros
+    "EVIB": otros
+    "FE (A)": otros
+    "FE (I)": otros
+    "FE-JONS": otros
+    "FPE": otros
+    "FREIXES": otros
+    "GIL": otros
+    "HUMANISTA": otros
+    "IF": otros
+    "INCE": otros
+    "LE": otros
+    "LG": otros
+    "LV": otros
+    "MCE": otros
+    "MCES": otros
+    "NPS": otros
+    "OS": otros
+    "OV": otros
+    "P. RIOJANO": otros
+    "P. TAGOROR": otros
+    "PANCAL": otros
+    "PAP": otros
+    "PAS": otros
+    "PB": otros
+    "PC": otros
+    "PCC": otros
+    "PCPA": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PCPG": otros
+    "PCV": otros
+    "PEC-VERDE": otros
+    "PED": otros
+    "PGC": otros
+    "PH": otros
+    "PIAP": otros
+    "PITRCG": otros
+    "PLN": otros
+    "PNC": otros
+    "POR": otros
+    "PRB": otros
+    "PREPAL": otros
+    "PREX": otros
+    "PRGU": otros
+    "PRIM": otros
+    "PSM-ENE": otros
+    "PSPC": otros
+    "PST": otros
+    "PVPA": otros
+    "S.E.": otros
+    "SEES": otros
+    "TC-PNC": otros
+    "UA": otros
+    "UC": otros
+    "UCE": otros
+    "UDLA": otros
+    "UG-EU": otros
+    "UMMP": otros
+    "UNI.D.A": otros
+    "UPCA": otros
+    "UPL": otros
+    "UPV": otros
+    "URCL": otros
+    "US": otros
+    "VERDES": otros
+    "VG": otros
+  "1996":
+    # IC-EV mapped to pce-iu so that IU = 21 (same JUDGEMENT CALL as 1989). PP-PAR and UPN-PP = PP coalition lists.
+    "BNG": bng
+    "CC": cc
+    "CHA": cha
+    "CIU": ciu
+    "EA": ea
+    "ERC": erc
+    "HB": hb
+    "PA": pa
+    "EU-EG": pce-iu
+    "EUPV": pce-iu
+    "IC-EV": pce-iu
+    "IU": pce-iu
+    "IU-CL": pce-iu
+    "IU-EB": pce-iu
+    "IU-ICAM": pce-iu
+    "IU-LV": pce-iu
+    "IUC": pce-iu
+    "IULV-CA": pce-iu
+    "EAJ-PNV": pnv
+    "PP": pp
+    "PP-PAR": pp
+    "UPN-PP": pp
+    "PSC-PSOE": psoe
+    "PSE-EE/PSOE": psoe
+    "PSG-PSOE": psoe
+    "PSOE": psoe
+    "PSOE-A": psoe
+    "UV": uv
+    "ABA": otros
+    "ADEC": otros
+    "AFIT": otros
+    "ALAS": otros
+    "AR": otros
+    "AUN": otros
+    "CCV": otros
+    "CDN": otros
+    "CEX": otros
+    "CR": otros
+    "DSA": otros
+    "ENV": otros
+    "EV": otros
+    "EVE-AEC": otros
+    "EVIB": otros
+    "FEA": otros
+    "FEI": otros
+    "FPG": otros
+    "FREPIC": otros
+    "ICV-GORORDO": otros
+    "IZEGZAWEN": otros
+    "LAE": otros
+    "LG": otros
+    "LOS VERDES": otros
+    "LV": otros
+    "LV-GV": otros
+    "LVE": otros
+    "N": otros
+    "NA": otros
+    "NR": otros
+    "P.RIOJANO": otros
+    "PAE": otros
+    "PAS": otros
+    "PB": otros
+    "PCN": otros
+    "PCPA": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PEC": otros
+    "PH": otros
+    "PICC": otros
+    "PIZ": otros
+    "PNM": otros
+    "POR": otros
+    "PRCM": otros
+    "PREPAL": otros
+    "PRGU": otros
+    "PRIM": otros
+    "PRT": otros
+    "PRV": otros
+    "PSM-ENE": otros
+    "PSPC": otros
+    "SIEX": otros
+    "SOS": otros
+    "TC-PNC": otros
+    "UAD": otros
+    "UC": otros
+    "UM": otros
+    "UPL": otros
+    "UPRA": otros
+    "UPV-BN": otros
+    "URCL": otros
+    "VDPA": otros
+    "VE-EHB": otros
+    "VE-VG": otros
+    "VERDES": otros
+    "VG": otros
+  "2000":
+    # IC-V stays its own group (icv): published IU = 8 does not include it in 2000. EUIA is IU's Catalan federation (no seat).
+    # PP-UPM and UPN-PP = PP coalition lists.
+    "BNG": bng
+    "CC": cc
+    "CG": cg
+    "CHA": cha
+    "CIU": ciu
+    "EA": ea
+    "ERC": erc
+    "EUIA": pce-iu
+    "IC-V": icv
+    "PA": pa
+    "PAR": par
+    "EB-IU": pce-iu
+    "EU": pce-iu
+    "EU-IU": pce-iu
+    "EUPV": pce-iu
+    "IU": pce-iu
+    "IU-CM": pce-iu
+    "IUC": pce-iu
+    "IULV-CA": pce-iu
+    "IUN-NEB": pce-iu
+    "EAJ-PNV": pnv
+    "PP": pp
+    "PP-UPM": pp
+    "UPN-PP": pp
+    "PSC-PSOE": psoe
+    "PSDEG-PSOE": psoe
+    "PSE-EE-PSOE": psoe
+    "PSOE": psoe
+    "PSOE-PROGR.": psoe
+    "UN": un
+    "UV": uv
+    "A": otros
+    "AA": otros
+    "ALAS": otros
+    "AN": otros
+    "AR": otros
+    "AU.TO.NO.MO": otros
+    "B-LV": otros
+    "BIA": otros
+    "BLM": otros
+    "BLOC-VERDS": otros
+    "CCS": otros
+    "CDN": otros
+    "CDS-UC": otros
+    "CIVES": otros
+    "CNC": otros
+    "CSD-L": otros
+    "DG": otros
+    "EC": otros
+    "EH": otros
+    "EKA": otros
+    "EKA-PC": otros
+    "EL-PAPI": otros
+    "ENV": otros
+    "ES2000": otros
+    "EV-AV": otros
+    "EV-GV": otros
+    "EVIB": otros
+    "FE": otros
+    "FEI-FE 2000": otros
+    "FN": otros
+    "FPG": otros
+    "FRONT-ERC": otros
+    "GIL": otros
+    "IA": otros
+    "IAN": otros
+    "II": otros
+    "INAR": otros
+    "IR-PRE": otros
+    "LA FALANGE": otros
+    "LF": otros
+    "LI (LIT-CI)": otros
+    "LV": otros
+    "LV-CM": otros
+    "LV-GV": otros
+    "LVE": otros
+    "LVRM": otros
+    "MASH": otros
+    "N": otros
+    "NA": otros
+    "NR": otros
+    "P.RIOJANO": otros
+    "PADE": otros
+    "PAE": otros
+    "PAS": otros
+    "PAVIEL": otros
+    "PB": otros
+    "PC": otros
+    "PCL": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PDEP": otros
+    "PE2000": otros
+    "PEDA": otros
+    "PF": otros
+    "PH": otros
+    "PIL": otros
+    "PKD": otros
+    "PLA-ESP2000": otros
+    "PLAT. ES.": otros
+    "PLN": otros
+    "PNCA": otros
+    "POSI": otros
+    "PPCR": otros
+    "PREPAL": otros
+    "PREX-CREX": otros
+    "PRGU": otros
+    "PRIB": otros
+    "PRIM": otros
+    "PSM-EN": otros
+    "PSPC": otros
+    "SIEX": otros
+    "TC-PNC": otros
+    "TD": otros
+    "TPC": otros
+    "UC-CDS": otros
+    "UM-INME": otros
+    "UNIB": otros
+    "UP-CAN": otros
+    "UPB": otros
+    "UPL": otros
+    "UPZ": otros
+    "URAL": otros
+    "URAS": otros
+    "URCL": otros
+    "USI": otros
+    "VDPA": otros
+    "VERDES": otros
+  "2004":
+    # ICV-EUiA (EUiA = IU's Catalan federation) and ENTESA (EUPV-led coalition) mapped to pce-iu, as the published IU total counts them. 'EU' = Extremadura Unida: not IU (otros).
+    "BNG": bng
+    "CC": cc
+    "CDS": cds
+    "CG": cg
+    "CHA": cha
+    "CiU": ciu
+    "EA": ea
+    "ERC": erc
+    "Na-Bai": nabai
+    "PA": pa
+    "PAR": par
+    "EB-IU": pce-iu
+    "ENTESA": pce-iu
+    "EU-IU": pce-iu
+    "ICV-EUiA": pce-iu
+    "IU": pce-iu
+    "IU-BA": pce-iu
+    "IU-LV": pce-iu
+    "IU-SIEX": pce-iu
+    "IULV-CA": pce-iu
+    "IUN-NEB": pce-iu
+    "EAJ-PNV": pnv
+    "PP": pp
+    "UPN-PP": pp
+    "PSC-PSOE": psoe
+    "PSE-EE(PSOE)": psoe
+    "PSOE": psoe
+    "PSOE de A": psoe
+    "PSdeG-PSOE": psoe
+    "UN": un
+    "A": otros
+    "A-IZ": otros
+    "AA": otros
+    "ADN": otros
+    "AMAGA": otros
+    "APCa": otros
+    "ARALAR-ZUTIK": otros
+    "ASI": otros
+    "AU.TO.NO.MO": otros
+    "AUN": otros
+    "AxGC": otros
+    "BLOC-EV": otros
+    "CCSE": otros
+    "CDAS CDS": otros
+    "CDN": otros
+    "CENB": otros
+    "CI": otros
+    "CNC": otros
+    "DN": otros
+    "EKA": otros
+    "ERPV": otros
+    "ESPAÑA 2000": otros
+    "EU": otros
+    "EV-AE": otros
+    "EV-AV": otros
+    "Ei": otros
+    "FA": otros
+    "FDE": otros
+    "FE": otros
+    "FE de las JONS": otros
+    "FPG": otros
+    "FyV": otros
+    "GPHAE": otros
+    "GVE": otros
+    "I.DE.S.": otros
+    "IAS": otros
+    "IR": otros
+    "IR-ERG": otros
+    "IR-PRE": otros
+    "IRV": otros
+    "L.I. (LIT-CI)": otros
+    "LG": otros
+    "LV": otros
+    "LV-E": otros
+    "LV-GV": otros
+    "LVCM": otros
+    "LVRM": otros
+    "MSR": otros
+    "N": otros
+    "OtraDem": otros
+    "P.CANNABIS": otros
+    "PADE": otros
+    "PAE": otros
+    "PAS": otros
+    "PC": otros
+    "PCA": otros
+    "PCPC": otros
+    "PCPC-PCPE": otros
+    "PCPE": otros
+    "PCdeC": otros
+    "PDN": otros
+    "PFiV": otros
+    "PFyV": otros
+    "PH": otros
+    "PHC": otros
+    "PKD": otros
+    "PMAR": otros
+    "PNC": otros
+    "PNCA": otros
+    "PNT": otros
+    "POSI": otros
+    "PPCr": otros
+    "PREPAL": otros
+    "PRF": otros
+    "PRGU": otros
+    "PSA": otros
+    "PSDA": otros
+    "PSICV": otros
+    "PSM-EN,EU,EV,ER": otros
+    "PSPC": otros
+    "PTPRE": otros
+    "TC-PNC": otros
+    "TD": otros
+    "UCL": otros
+    "UCM": otros
+    "UM": otros
+    "UPB": otros
+    "UPL": otros
+    "UPSa": otros
+    "Ud Ca": otros
+    "VERDES": otros
+    "VERDES-IUC-AC25": otros
+    "ZU": otros
+  "2008":
+    # The same party appears as P.P./PP and P.S.O.E./PSOE (the workbook prints two spellings in different provinces): spelling variants. 'CIU' = 'CiU'. ICV-EUiA to pce-iu as in 2004.
+    "B.N.G.": bng
+    "BNG": bng
+    "CC-PNC": cc
+    "C.D.S.": cds
+    "CDS": cds
+    "CHA": cha
+    "CIU": ciu
+    "CiU": ciu
+    "C's": cs
+    "C,S": cs
+    "EA": ea
+    "ESQUERRA": erc
+    "esquerra": erc
+    "NA-BAI": nabai
+    "PACMA": pacma
+    "PAR": par
+    "EU-EV": pce-iu
+    "EU-IU": pce-iu
+    "EUPV-IR": pce-iu
+    "I.U.": pce-iu
+    "I.U.R.M.": pce-iu
+    "ICV-EUiA": pce-iu
+    "IU": pce-iu
+    "IU-B.A-LOS VERDES": pce-iu
+    "IU-CM.": pce-iu
+    "IUC": pce-iu
+    "IULV-CA": pce-iu
+    "IUN-NEB": pce-iu
+    "EAJ-PNV": pnv
+    "P.P.": pp
+    "PP": pp
+    "UPN-PP": pp
+    "P.S.O.E.": psoe
+    "PSC (PSC-PSOE)": psoe
+    "PSC-PSOE": psoe
+    "PSE-EE (PSOE)": psoe
+    "PSOE": psoe
+    "PSOE-A": psoe
+    "PSdeG-PSOE": psoe
+    "UPyD": upyd
+    "(LI(LIT-CI))": otros
+    "A.M.D.": otros
+    "A.u.N.": otros
+    "AA": otros
+    "ABA": otros
+    "ABLA": otros
+    "AES": otros
+    "AGRUCI": otros
+    "AMD": otros
+    "AN": otros
+    "ANC": otros
+    "AUN": otros
+    "AVE": otros
+    "AuN": otros
+    "AxB": otros
+    "B-LV": otros
+    "BLOC-IDPV-EV-EE": otros
+    "BLOC-IdPV-EV-EE": otros
+    "C.D.Es.": otros
+    "C.D.L.": otros
+    "C.T.C.": otros
+    "CA": otros
+    "CC-PNC-PIL": otros
+    "CDAS": otros
+    "CDEs": otros
+    "CDL": otros
+    "CENB": otros
+    "CNB": otros
+    "CTC": otros
+    "CVa": otros
+    "CenB": otros
+    "Cenb": otros
+    "Centristas PCTR": otros
+    "D.N.": otros
+    "DN": otros
+    "E-2000": otros
+    "E.V.-A.V.": otros
+    "EB-B": otros
+    "EI-ADD": otros
+    "EK": otros
+    "EKA-PC.": otros
+    "ESQUERRA-PV": otros
+    "EV-AE": otros
+    "EV-LV": otros
+    "EXTREMADURA UNIDA": otros
+    "Ei": otros
+    "F.A.": otros
+    "F.E": otros
+    "F.E.": otros
+    "F.E. de las J.O.N.S.": otros
+    "FA": otros
+    "FE DE LAS JONS": otros
+    "FE de las JONS": otros
+    "FE-JONS": otros
+    "FRENTE": otros
+    "I.C.Bur": otros
+    "I.M.C.": otros
+    "IR": otros
+    "IR-PRE": otros
+    "IRV": otros
+    "L.I.(LIT-CI)": otros
+    "L.V.": otros
+    "LI-LITCI": otros
+    "LOS VERDES": otros
+    "LOS VERDES DE EUROPA": otros
+    "LV": otros
+    "LV-EV": otros
+    "LV-GV": otros
+    "LVCM-LVE": otros
+    "LVE": otros
+    "M.F.E.": otros
+    "MUPC": otros
+    "N som": otros
+    "NC-CCN": otros
+    "O.N.V.": otros
+    "ONV": otros
+    "OV": otros
+    "P. C. de C.": otros
+    "P.A.C.M.A": otros
+    "P.A.C.M.A.": otros
+    "P.C.": otros
+    "P.C.P.C.": otros
+    "P.C.P.E.": otros
+    "P.C.P.E.-E.K.": otros
+    "P.C.P.G.": otros
+    "P.H.": otros
+    "P.L.E.V.E.": otros
+    "P.O.S.I.": otros
+    "P.R.GU.": otros
+    "P.S.D.": otros
+    "P.U.E.D.E.": otros
+    "PAIE": otros
+    "PARTIDO CARLISTA": otros
+    "PARTIDO CARLISTA-EKA": otros
+    "PARTIDO RIOJANO": otros
+    "PB-UB": otros
+    "PC": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PCPG": otros
+    "PCTR": otros
+    "PCaC": otros
+    "PDLPEA": otros
+    "PFiV": otros
+    "PFyV": otros
+    "PH": otros
+    "PHache": otros
+    "PIIB": otros
+    "PLCI": otros
+    "PLRV": otros
+    "PNF (NO-FUMADORES)": otros
+    "POSI": otros
+    "PPCr": otros
+    "PREPAL": otros
+    "PSD": otros
+    "PSD-FIA": otros
+    "PUEDE": otros
+    "PUM+J": otros
+    "PdeAL": otros
+    "PxCat": otros
+    "RC": otros
+    "RCN-NOK": otros
+    "SAIN": otros
+    "SAIn": otros
+    "TC": otros
+    "TD": otros
+    "U.R.C.L.": otros
+    "UCL": otros
+    "UCPIC": otros
+    "ULEG": otros
+    "UNIDA": otros
+    "UNIDAD DEL PUEBLO": otros
+    "UNITAT PER LES ILLES": otros
+    "UPD": otros
+    "UPL": otros
+    "Ud. Ca.": otros
+    "VERDES": otros
+    "aBla": otros
+    "aralar": otros
+    "ixC": otros
+    "pCUA": otros
+    "plRV": otros
+  "2011":
+    # P.P./PP, P.S.O.E./PSOE are spelling variants. PP-PAR, PP-EU/P.P-E.U. (PP-Extremadura Unida) and UPN-PP = PP coalition lists.
+    # ICV-EUiA, CHA-IU, EUPV-EV, IU-IX... = IU family (La Izquierda Plural); published IU = 11 counts them. COMPROMÍS-Q (Compromís) stays apart (compromis).
+    "AMAIUR": bildu
+    "B.N.G.": bng
+    "BNG": bng
+    "CC-NC-PNC": cc
+    "CiU": ciu
+    "COMPROMÍS-Q": compromis
+    "ERC-RI.cat": erc
+    "ESQUERRA": erc
+    "FAC": fac
+    "GBAI": gbai
+    "PA": pa
+    "PACMA": pacma
+    "CHA-IU": pce-iu
+    "EU-V": pce-iu
+    "EUIB": pce-iu
+    "EUPV-EV": pce-iu
+    "EUPV-LV": pce-iu
+    "I.U.": pce-iu
+    "ICV-EUiA": pce-iu
+    "IU CyL": pce-iu
+    "IU-IX": pce-iu
+    "IU-LV": pce-iu
+    "IU-PDSC": pce-iu
+    "IU-V-SIEX:": pce-iu
+    "IU-VERDES-S": pce-iu
+    "IUC": pce-iu
+    "IUC-CxI": pce-iu
+    "IUC-IpH-LV": pce-iu
+    "IUCL": pce-iu
+    "IUCLM-LV": pce-iu
+    "IUCM-LV": pce-iu
+    "IUCyL": pce-iu
+    "IULV-CA": pce-iu
+    "IUV-RM": pce-iu
+    "E.A.J.-P.N.": pnv
+    "EAJ-PNV": pnv
+    "P.P-E.U.": pp
+    "P.P.": pp
+    "PP": pp
+    "PP-EU": pp
+    "PP-PAR": pp
+    "UPN-PP": pp
+    "P.S.O.E.": psoe
+    "PSC-PSOE": psoe
+    "PSE-EE (PSO": psoe
+    "PSOE": psoe
+    "PSdeG-PSOE": psoe
+    "UPyD": upyd
+    "+MAS+": otros
+    "ACIMA": otros
+    "ANC": otros
+    "ANDECHA": otros
+    "ANTICAPITAL": otros
+    "BASTA YA": otros
+    "C.D.L.": otros
+    "C.XXI": otros
+    "CCD": otros
+    "CEx": otros
+    "CXXI": otros
+    "CYD": otros
+    "Caballas": otros
+    "D.N.": otros
+    "DNE": otros
+    "DeC": otros
+    "EB": otros
+    "EQUO": otros
+    "ERPV": otros
+    "ESPAÑA 2000": otros
+    "Eb": otros
+    "FE de las J": otros
+    "H.D.": otros
+    "HARTOS.ORG": otros
+    "INTERNET": otros
+    "IZQUIERDA-E": otros
+    "LV-GV": otros
+    "P-LIB": otros
+    "P.A.": otros
+    "P.C.P.E.": otros
+    "P.O.S.I.": otros
+    "P.R.C.": otros
+    "P.R.D.E.": otros
+    "PCAL": otros
+    "PCAS": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PDYC": otros
+    "PFyV": otros
+    "PH": otros
+    "PIRATA": otros
+    "PIRATA.CAT": otros
+    "POSI": otros
+    "PRAO": otros
+    "PRE-R": otros
+    "PREPAL": otros
+    "PSM-IV-EXM-": otros
+    "PU M+J": otros
+    "PUM+J": otros
+    "PxC": otros
+    "RI.ca": otros
+    "RPS": otros
+    "SAIn": otros
+    "SSP-SxTF-EQ": otros
+    "SXT": otros
+    "U.C.E.": otros
+    "U.C.I.T.": otros
+    "U.R.C.L.": otros
+    "UCE": otros
+    "UNIDAD DEL": otros
+    "UxV": otros
+    "eQuo": otros
+  "2015":
+    # Podemos group = every list carrying Podemos with its regional confluences (En Comú Podem, Compromís-Podemos-És el Moment, En Marea, Podemos-Ahora Alto Aragón...). IU-UPeC (Unidad Popular) is the IU list: pce-iu, apart.
+    # PP-FORO, PP-PAR and UPN-PP = PP coalition lists. PSOE-NCa (PSOE-Nueva Canarias, headed by the PSOE) = psoe. DL = CDC-headed coalition: cdc.
+    # C's/C´s = Ciudadanos spelling variants.
+    "EH Bildu": bildu
+    "CCa-PNC": cc
+    "DL": cdc
+    "C's": cs
+    "C´s": cs
+    "ERC-CATSI": erc
+    "ERC-CATSÍ": erc
+    "GBAI": gbai
+    "PACMA": pacma
+    "EUPV-UPeC": pce-iu
+    "IU-B-UPeC": pce-iu
+    "IU-CHA-UPeC": pce-iu
+    "IU-UPeC": pce-iu
+    "IU-UPeC-IAS": pce-iu
+    "IU-UpeC": pce-iu
+    "IUC-UPeC": pce-iu
+    "IULV-CA, UP": pce-iu
+    "IULV-CA,UPe": pce-iu
+    "UNIDAD POPU": pce-iu
+    "UP-UPeC": pce-iu
+    "UP: IULV-CA": pce-iu
+    "UPB: IU-UPe": pce-iu
+    "UPeC-IU": pce-iu
+    "UPeC-IU-IZC": pce-iu
+    "EAJ-PNV": pnv
+    "C": podemos-up
+    "EN COMÚ": podemos-up
+    "PODEMOS": podemos-up
+    "PODEMOS-AHA": podemos-up
+    "PODEMOS-Aho": podemos-up
+    "PODEMOS-COM": podemos-up
+    "PODEMOS-EN": podemos-up
+    "PODEMOS-En": podemos-up
+    "PP": pp
+    "PP-FORO": pp
+    "PP-PAR": pp
+    "UPN-PP": pp
+    "PSC": psoe
+    "PSC-PSOE": psoe
+    "PSE-EE": psoe
+    "PSE-EE (PSO": psoe
+    "PSOE": psoe
+    "PSOE-NCa": psoe
+    "PSdeG-PSOE": psoe
+    "UPYD": upyd
+    "VOX": vox
+    "+MAS+": otros
+    "AJU": otros
+    "ARA, PV": otros
+    "ARAPV": otros
+    "AVANT": otros
+    "AZ": otros
+    "CANARIAS DE": otros
+    "CCD": otros
+    "CENTRO MODE": otros
+    "CILUS": otros
+    "CRA": otros
+    "DN": otros
+    "EB": otros
+    "EB-AZ": otros
+    "EL PI": otros
+    "EN POSITIU": otros
+    "EU-eX": otros
+    "EZKERRA": otros
+    "FDEE": otros
+    "FE de las J": otros
+    "IFem": otros
+    "Independien": otros
+    "JS,PC": otros
+    "Ln": otros
+    "MÉS": otros
+    "NÓS": otros
+    "OE": otros
+    "P-LIB": otros
+    "PCOE": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PFyV": otros
+    "PH": otros
+    "PLD": otros
+    "PREPAL": otros
+    "PT": otros
+    "PUM+J": otros
+    "RECORTES CE": otros
+    "SAIn": otros
+    "SOLUCIONA": otros
+    "SOMVAL": otros
+    "Unio.Cat": otros
+    "X ESQ": otros
+    "X LA IZQUIE": otros
+    "mlgXSÍ": otros
+    "unio.cat": otros
+  "2016":
+    # Unidos Podemos group = Unidos Podemos with all its confluences (En Comú Podem, A la Valenciana, En Marea, Elkarrekin...); IU is inside it.
+    # PP-FORO, PP-PAR, UPN-PP = PP coalition lists. PSOE-NCa = psoe.
+    "EH Bildu": bildu
+    "BNG-NÓS": bng
+    "CCa-PNC": cc
+    "CDC": cdc
+    "C's": cs
+    "ERC-CATSÍ": erc
+    "GBAI": gbai
+    "PACMA": pacma
+    "EAJ-PNV": pnv
+    "ECP": podemos-up
+    "PODEMOS-COM": podemos-up
+    "PODEMOS-EN MAREA-ANOVA-EU": podemos-up
+    "PODEMOS-EUI": podemos-up
+    "PODEMOS-IU-": podemos-up
+    "PODEMOS-IU-EQUO": podemos-up
+    "PODEMOS-IU-EQUO-BATZARRE": podemos-up
+    "PODEMOS-IU-EQUO-CLIAS": podemos-up
+    "PODEMOS-IU-EQUO-IZCA": podemos-up
+    "PODEMOS-IU-EQUO-SEGOVIEMOS": podemos-up
+    "PODEMOS/AHAL DUGU-IU-EQUO": podemos-up
+    "UNIDOS PODEMOS": podemos-up
+    "PP": pp
+    "PP-FORO": pp
+    "PP-PAR": pp
+    "UPN-PP": pp
+    "PSC-PSOE": psoe
+    "PSE-EE (PSOE)": psoe
+    "PSOE": psoe
+    "PSOE-NCa": psoe
+    "PSdeG-PSOE": psoe
+    "UPyD": upyd
+    "VOX": vox
+    "ALCD": otros
+    "AND": otros
+    "CCD": otros
+    "CCD-CI": otros
+    "CENTRO MODERADO": otros
+    "CILUS": otros
+    "EB": otros
+    "EB-AZ": otros
+    "ENTABAN": otros
+    "FE": otros
+    "FE de las J": otros
+    "FME": otros
+    "HRTS-Ln": otros
+    "IMC": otros
+    "INDEPENDIEN": otros
+    "IZAR": otros
+    "JXC": otros
+    "Ln": otros
+    "MAS": otros
+    "P-LIB": otros
+    "PCOE": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PFyV": otros
+    "PH": otros
+    "PREPAL": otros
+    "PUEDE": otros
+    "PxC": otros
+    "RECORTES CERO-GRUPO VERDE": otros
+    "REPO": otros
+    "SAIn": otros
+    "SI": otros
+    "SOMVAL": otros
+    "UDT": otros
+    "UNIDAD DEL PUEBLO": otros
+    "UPL": otros
+  "2019-04":
+    # Unidas Podemos group = Podemos-IU-Equo lists in every region and the confluences (En Comú Podem, Podem-EUPV, En Común, Elkarrekin...). Compromís 2 and Más País are NOT in it.
+    # NA+ (Navarra Suma: UPN + PP + Cs) is a multi-party coalition: its own group. PP-FORO = PP coalition list.
+    "EH Bildu": bildu
+    "BNG": bng
+    "CCa-PNC": cc
+    "COMPROMÍS 2": compromis
+    "Cs": cs
+    "ERC-SOBIRANISTES": erc
+    "GBAI": gbai
+    "JxCAT-JUNTS": junts
+    "NA+": navarra-suma
+    "PACMA": pacma
+    "EAJ-PNV": pnv
+    "ECP-GUANYEM": podemos-up
+    "PODEMOS-EU-": podemos-up
+    "PODEMOS-EUIB": podemos-up
+    "PODEMOS-EUPV": podemos-up
+    "PODEMOS-IU LV CA-EQUO": podemos-up
+    "PODEMOS-IU-": podemos-up
+    "PODEMOS-IU-EQUO": podemos-up
+    "PODEMOS-IU-EQUO BERDEAK": podemos-up
+    "PODEMOS-IU-EQUO-BATZARRE": podemos-up
+    "PODEMOS-IX-EQUO": podemos-up
+    "PP": pp
+    "PP-FORO": pp
+    "PRC": prc
+    "PSC": psoe
+    "PSE-EE (PSOE)": psoe
+    "PSOE": psoe
+    "PSdeG-PSOE": psoe
+    "VOX": vox
+    "\"JF\"": otros
+    "+MAS+": otros
+    "AHORA CANARIAS": otros
+    "ANDECHA ASTUR": otros
+    "ARA-MES-ESQUERRA": otros
+    "AVANT ADELANTE LOS VERDES": otros
+    "AVANT-LOS VERDES": otros
+    "AxSI": otros
+    "C 21": otros
+    "C.Ex-C.R.Ex": otros
+    "CILU-LINARES": otros
+    "CNV": otros
+    "CpM": otros
+    "CxG": otros
+    "DP": otros
+    "DPL": otros
+    "EB": otros
+    "EL PI": otros
+    "ELAK/PCTE": otros
+    "EN MAREA": otros
+    "ERPV": otros
+    "F8": otros
+    "FE de las J": otros
+    "FIA": otros
+    "FRONT REPUB": otros
+    "IZAR": otros
+    "IZQP": otros
+    "NCa": otros
+    "P-LIB": otros
+    "PACT": otros
+    "PCOE": otros
+    "PCPA": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PCTC": otros
+    "PCTE": otros
+    "PCTE/ELAK": otros
+    "PCTG": otros
+    "PDSJE-UDEC": otros
+    "PH": otros
+    "PPSO": otros
+    "PR+": otros
+    "PREPAL": otros
+    "PUM+J": otros
+    "PYLN": otros
+    "RECORTES CERO-GV": otros
+    "RECORTES CERO-GV-PCAS-TC": otros
+    "RISA": otros
+    "SOLIDARIA": otros
+    "SOMOS REGIÓ": otros
+    "UDT": otros
+    "UIG-SOM-CUIDES": otros
+    "UNIÓN REGIO": otros
+    "VOU": otros
+    "centrados": otros
+  "2019-11":
+    # Unidas Podemos group as in 2019-04. Más País-Equo and Més Compromís stay apart. NC-CCa-PNC (headed by Nueva Canarias) = nc; CCa-PNC-NC (headed by CC) = cc.
+    # NA+ own group. PP-FORO = PP coalition list.
+    "EH Bildu": bildu
+    "BNG": bng
+    "CCa-PNC-NC": cc
+    "CHA": cha
+    "MÉS COMPROMÍS": compromis
+    "Cs": cs
+    "CUP-PR": cup
+    "ERC-SOBIRANISTES": erc
+    "GBAI": gbai
+    "JxCAT-JUNTS": junts
+    "MÁS PAÍS-EQUO": mas-pais
+    "NA+": navarra-suma
+    "NC-CCa-PNC": nc
+    "PACMA": pacma
+    "EAJ-PNV": pnv
+    "ECP-GUANYEM EL CANVI": podemos-up
+    "PODEMOS-EU": podemos-up
+    "PODEMOS-EUIB": podemos-up
+    "PODEMOS-EUPV": podemos-up
+    "PODEMOS-IU": podemos-up
+    "PODEMOS-IU LV CA": podemos-up
+    "PODEMOS-IU-Alto Aragón en Común": podemos-up
+    "PODEMOS-IU-BATZARRE": podemos-up
+    "PODEMOS-IX": podemos-up
+    "PP": pp
+    "PP-FORO": pp
+    "PRC": prc
+    "PSC-PSOE": psoe
+    "PSE-EE (PSOE)": psoe
+    "PSOE": psoe
+    "PSdeG-PSOE": psoe
+    "¡TERUEL EXISTE!": teruel-existe
+    "VOX": vox
+    "AHORA CANARIAS": otros
+    "ANDECHA": otros
+    "AUNACV": otros
+    "AVANT ADELANTE LOS VERDES": otros
+    "AVANT LOS VERDES": otros
+    "AxSÍ": otros
+    "C 21": otros
+    "CAnda": otros
+    "CONTIGO": otros
+    "CpM": otros
+    "DPL": otros
+    "EB": otros
+    "ELAK/PCTE": otros
+    "ERPV": otros
+    "EXTREMADURA UNIDA": otros
+    "FE de las JONS": otros
+    "FIA": otros
+    "I.Fem": otros
+    "IZAR": otros
+    "IZQP": otros
+    "LOS VERDES": otros
+    "M PAÍS": otros
+    "M PAÍS-CHA-EQUO": otros
+    "MAS": otros
+    "MDyC": otros
+    "MÁS PAÍS": otros
+    "MÁS PAÍS-ANDALUCÍA": otros
+    "MÁS PAÍS-CANDIDATURA ECOLOGISTA": otros
+    "MÉS-ESQUERRA": otros
+    "P-LIB": otros
+    "PCOE": otros
+    "PCPA": otros
+    "PCPC": otros
+    "PCPE": otros
+    "PCTC": otros
+    "PCTE": otros
+    "PCTE/ELAK": otros
+    "PCTG": otros
+    "PDSJE": otros
+    "PH": otros
+    "PPSO": otros
+    "PREPAL": otros
+    "PUM+J": otros
+    "PYLN": otros
+    "RECORTES CERO-GV": otros
+    "RECORTES CERO-GV-PCAS-TC": otros
+    "RISA": otros
+    "SOLIDARIA": otros
+    "SOMOS REGIÓN": otros
+    "UDT": otros
+    "UIG-SOM-CUIDES": otros
+    "UNIDOS SÍ-ACPS-DEf": otros
+    "UNIÓN REGIONALISTA": otros
+    "UPL": otros
+    "VERDES": otros
+    "XAV": otros
+    "centrados": otros
+  "2023":
+    # Sumar group = SUMAR, Sumar-En Comú Podem (ECP), Compromís-Sumar, Sumar Aragón, Més per Mallorca-Més per Menorca-Sumar: the lists that carry Sumar's name.
+    # PSOE group includes PSC, PSdeG, PSE-EE, PSIB-PSOE and PSN-PSOE. UPN runs alone (upn), not with the PP.
+    "EH Bildu": bildu
+    "B.N.G.": bng
+    "CCa": cc
+    "CUP-PR": cup
+    "ERC": erc
+    "GBAI": gbai
+    "JUNTS": junts
+    "NC-bc": nc
+    "PACMA": pacma
+    "PAR": par
+    "EAJ-PNV": pnv
+    "PP": pp
+    "PSC": psoe
+    "PSE-EE (PSOE)": psoe
+    "PSIB-PSOE": psoe
+    "PSN-PSOE": psoe
+    "PSOE": psoe
+    "PSdeG-PSOE": psoe
+    "COMPROMÍS": sumar
+    "ECP": sumar
+    "MÉS PER MALLORCA-MÉS PER MENORCA-SUMAR": sumar
+    "SUMAR": sumar
+    "SUMAR ARAGÓN": sumar
+    "U.P.N.": upn
+    "VOX": vox
+    "+RDS+": otros
+    "3e": otros
+    "ADELANTE ANDALUCÍA": otros
+    "AHORA CANARIAS-PCPC": otros
+    "ALM": otros
+    "ASTURIAS EXISTE EV": otros
+    "BQEX": otros
+    "CCD": otros
+    "CJ": otros
+    "CpM": otros
+    "ESCAÑOS EN BLANCO": otros
+    "ESCONS EN BLANC": otros
+    "ESPAÑA VACIADA": otros
+    "EV-PCAS-TC": otros
+    "EVB": otros
+    "EVC": otros
+    "EXISTE": otros
+    "F.I.A.": otros
+    "FE de las JONS": otros
+    "FO": otros
+    "FUERZA CÍVICA": otros
+    "GITV": otros
+    "JM+": otros
+    "JxG": otros
+    "LB": otros
+    "PARTIDO AUTÓNOMOS": otros
+    "PCTC": otros
+    "PCTE": otros
+    "PCTE/ELAK": otros
+    "PCTG": otros
+    "PDeCAT-E-CiU": otros
+    "PH": otros
+    "POR MI REGIÓN": otros
+    "PREPAL": otros
+    "PUEDE": otros
+    "PUM+J": otros
+    "RECORTES CERO": otros
+    "SY": otros
+    "Somos Cc": otros
+    "U.P.L.": otros
+    "UNIDOS SI": otros
+    "Ud.Ca": otros
+    "VB": otros
+    "VP": otros
+    "XAV": otros
+    "XH": otros
+    "Zsi": otros
