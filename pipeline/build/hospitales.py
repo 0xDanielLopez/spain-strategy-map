@@ -79,6 +79,25 @@ def nearest_hospitals(places: dict[str, tuple[float, float]], items: list[dict])
     return out
 
 
+LEGAL_FORMS = ("S.A.", "S.L.", "S.A.U.", "S.L.U.")
+# Abbreviation ending in a single letter + full stop ("S. L.", "F.P.C."): the stop belongs to the legal form.
+LEGAL_TAIL = re.compile(r"(?:^|[\s.])[A-Za-z]\.$")
+
+
+def clean_name(name: str) -> str:
+    """Display name: one space after a comma and none before, no trailing full stop (except legal forms such as S.A.)."""
+    n = re.sub(r"\s*,\s*", ", ", name.strip())
+    if n.endswith(".") and not n.endswith(LEGAL_FORMS) and not LEGAL_TAIL.search(n):
+        n = n.rstrip(".").rstrip()
+    return n
+
+
+def dmy(iso: str | None) -> str | None:
+    """2025-10-28 -> 28-10-2025 (the date format used across the site)."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", iso or "")
+    return f"{m[3]}-{m[2]}-{m[1]}" if m else iso
+
+
 def build_doc(cat: dict, places: dict, centroid: dict, codes: list[str]) -> tuple[dict, dict]:
     """(hospitales.json document, interim) from the catalogue interim, municipality lon/lat, front-page centroids and the
     municipality codes of simple.json."""
@@ -91,7 +110,7 @@ def build_doc(cat: dict, places: dict, centroid: dict, codes: list[str]) -> tupl
         if h["muni"] not in centroid:
             raise ValueError(f"hospital {h['name']!r}: municipality {h['muni']} has no centroid in simple.json")
         x, y = centroid[h["muni"]]
-        items.append({"n": h["name"], "m": h["muni"], "b": h["beds"], "f": h["cls"], "d": h["dep"], "x": x, "y": y})
+        items.append({"n": clean_name(h["name"]), "m": h["muni"], "b": h["beds"], "f": h["cls"], "d": h["dep"], "x": x, "y": y})
     nearest = nearest_hospitals({c: places[c] for c in codes}, items)
     beds_by_muni: dict[str, int] = {}
     for h in items:
@@ -100,9 +119,9 @@ def build_doc(cat: dict, places: dict, centroid: dict, codes: list[str]) -> tupl
     doc = {
         "meta": {
             "source": f"Ministerio de Sanidad, {cat['catalogue']}",
-            "date": f"Hospitales en funcionamiento a {cat['as_of_label']}; fichero actualizado el {cat.get('file_date') or 'sin fecha'}",
+            "date": f"Hospitales en funcionamiento a {cat['as_of_label']}; fichero actualizado el {dmy(cat.get('file_date')) or 'sin fecha'}",
             "attribution": f"Origen de los datos: Ministerio de Sanidad, {cat['catalogue']} (hospitales en funcionamiento a "
-                           f"{cat['as_of_label']}; fichero actualizado el {cat.get('file_date')}).",
+                           f"{cat['as_of_label']}; fichero actualizado el {dmy(cat.get('file_date'))}).",
             "license": LICENSE,
             "url": cnh.HOME_URL,
             "counts": {"hospitals": len(items), "beds": sum(h["b"] or 0 for h in items),

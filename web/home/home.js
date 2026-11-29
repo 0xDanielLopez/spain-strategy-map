@@ -2,8 +2,8 @@
 import { loadProjection } from '../js/geo/projection.js';
 import { liveUrl } from '../js/ext/live/config.js';
 
-// data files carry the version of this script (home.js?v=N -> data/x.json?v=N), so a cached older file never meets newer code
-const DATA_V = new URL(import.meta.url).searchParams.get('v') || '';
+// data files carry the data version of the page (home.js?v=N&d=D -> data/x.json?v=D; home and simple share D so the cache is shared), so a cached older file never meets newer code
+const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
@@ -11,7 +11,7 @@ const NF3 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 3, maximumFr
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
 const NOUN = { income: 'renta', age_mean: 'edad media', growth: 'crecimiento', density: 'densidad', elderly: 'mayores de 65', foreign: 'población extranjera', household: 'personas por hogar', poverty: 'población bajo el umbral de pobreza', higher_education: 'estudios superiores', non_primary: 'viviendas no principales', tourist: 'viviendas turísticas', born_abroad: 'nacidos en el extranjero', immigration: 'llegadas desde el extranjero', crime_rate: 'infracciones penales', unemployment: 'paro registrado', turnout_2023: 'participación en las municipales de 2023', rent_change: 'subida del alquiler desde 2015', single_households: 'hogares de una sola persona', under18: 'menores de 18 años', interior_balance: 'saldo migratorio con el resto de España', census_unemployment: 'tasa de paro del Censo (no es el paro registrado)', gini: 'desigualdad de la renta (índice de Gini)', pensions_income: 'ingresos que vienen de pensiones', companies: 'empresas', mayor_pay: 'sueldo del alcalde' };
-const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viv. turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', turnout_2023: 'Participación 2023', rent_change: 'Alquiler', single_households: 'Hogares de 1 persona', under18: 'Menores de 18', interior_balance: 'Saldo interior', census_unemployment: 'Paro del Censo', gini: 'Desigualdad (Gini)', pensions_income: 'Pensiones', companies: 'Empresas', mayor_pay: 'Sueldo del alcalde' };
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viviendas turísticas', foreign: 'Extranjeros', elderly: 'Mayores de 65', household: 'Tamaño del hogar', poverty: 'Pobreza', higher_education: 'Estudios superiores', non_primary: 'Viv. no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas', crime_rate: 'Infracciones', unemployment: 'Paro registrado', turnout_2023: 'Participación 2023', rent_change: 'Alquiler', single_households: 'Hogares de 1 persona', under18: 'Menores de 18', interior_balance: 'Saldo interior', census_unemployment: 'Paro del Censo', gini: 'Desigualdad (Gini)', pensions_income: 'Pensiones', companies: 'Empresas', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const PHRASE = {
   income: ['Más renta que', 'Menos renta que'], age_mean: ['Población más envejecida que', 'Población más joven que'], growth: ['Crece más que', 'Crece menos que'],
@@ -222,8 +222,8 @@ function buildLabels() {
 function updateLabels() {
   const key = st.key, b = breaks(key);
   LABELS.forEach((L) => {
-    if (PS.on || TE.on) { // Personajes / Terrorismo: the name only, no value of the indicator (the dot has the colour of the map)
-      L.el.innerHTML = `<i style="background:${palette[(PS.on ? PS.data : TE.data) ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
+    if (PS.on || TE.on || EL.on) { // Personajes / Terrorismo / Municipales: the name only, no value of the indicator (the dot has the colour of the map)
+      L.el.innerHTML = `<i style="background:${palette[(PS.on ? PS.data : TE.on ? TE.data : EL.data) ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
       L.el.style.display = ''; L.w = L.el.offsetWidth; L.el.classList.toggle('on', st.sel === L.i); return;
     }
     const v = val(L.i, key), k = !isNum(v) ? 5 : bucketOf(v, b);
@@ -232,17 +232,24 @@ function updateLabels() {
   });
 }
 function bucketOf(v, b) { if (!isNum(v)) return 5; let k = 0; for (let i = 0; i < 4; i++) if (v >= b[i]) k++; return k; }
-function overlapsUi(x0, y0, x1, y1) {
-  const m = map.getBoundingClientRect();
+// UI rectangles (map-relative) are read once per placeMarks/placeLabels call, before any style is written: reading them per mark forced a layout per group.
+let UIR = null;
+function uiRects() {
+  const m = map.getBoundingClientRect(), out = [];
   for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('wnote'), $('layers'), $('hbtn')]) {
     if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
-    if (x1 > r.left - m.left && x0 < r.right - m.left && y1 > r.top - m.top && y0 < r.bottom - m.top) return true;
+    out.push([r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]);
   }
+  return out;
+}
+function overlapsUi(x0, y0, x1, y1) {
+  for (const [l, t, r, b] of UIR || uiRects()) if (x1 > l && x0 < r && y1 > t && y0 < b) return true;
   return false;
 }
 // A label sits above its city, as before layers existed. Only when a visible marker takes that spot does it move to the nearest
 // free spot around the city; with none it is left out, except the selected city's, which stays under the markers (drawn above).
 function placeLabels() {
+  UIR = uiRects();
   const placed = [], limit = labelLimit(); let shown = 0;
   const hitsMark = (x, y, hw) => MK_SHOWN.some((s) => Math.abs(s.x - x) < hw + MK_R + 2 && Math.abs(s.y - y) < 12 + MK_R + 2);
   const hitsLabel = (x, y, hw) => placed.some((q) => Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 28);
@@ -263,7 +270,7 @@ function placeLabels() {
     L.el.style.display = at ? '' : 'none';
     if (at) L.el.style.transform = `translate(${Math.round(at[0] - L.w / 2)}px,${Math.round(at[1] - 12)}px)`;
   });
-  placeChips(placed);
+  placeChips(placed); UIR = null;
 }
 /* layers: point markers, grouped per kind when they would overlap on screen (a count badge and one tip for the group) */
 let MK_R = 13, MK_GROUP = 24;
@@ -377,9 +384,23 @@ function drawNuclearRings() {
   }
   svg.innerHTML = parts.join('');
 }
+/* a layer whose file does not arrive: switch it off, untick its box and say so for a few seconds in #note (also in the history view) */
+let noteT = 0;
+function flashNote(msg) {
+  const el = $('note'); el.hidden = false; el.classList.remove('click', 'rd2'); el.classList.add('warn');
+  ['role', 'tabindex', 'aria-label'].forEach((a) => el.removeAttribute(a));
+  el.textContent = msg; clearTimeout(noteT);
+  noteT = setTimeout(() => { noteT = 0; el.classList.remove('warn'); el.hidden = true; el.textContent = ''; fuelChip(); }, 6000);
+}
+const noteBusy = () => noteT && $('note').classList.contains('warn');
+function layerFailed(k) {
+  st.layers[k] = false; const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = false;
+  drawNuclearRings(); placeMarks(); updateLabelsPlace(); renderAttr(); writeHash();
+  flashNote('No se pudieron cargar los datos de esta capa. Prueba de nuevo en un rato.');
+}
 function setNuclear(on) {
   st.layers.nuclear = on; NU.err = false;
-  if (on && !NU.built) nuclearLoad().then(() => { buildNuclearMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); });
+  if (on && !NU.built) nuclearLoad().then(() => { buildNuclearMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); if (st.layers.nuclear) layerFailed('nuclear'); });
   else drawNuclearRings();
 }
 function nuclearAttr() {
@@ -391,7 +412,7 @@ function nuclearAttr() {
 /* one line in the municipality panel when a nuclear plant site is within 30 km; the file loads only when a municipality is opened */
 function nuclearLine(code) {
   if (!NU.data) {
-    if (!NU.err) nuclearLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!NU.err && lazyOk(code)) nuclearLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const n = NU.data.near && NU.data.near[code], it = n && NU.data.items[n[1]];
@@ -425,7 +446,7 @@ function buildHospMarks() {
 }
 function setHospitals(on) {
   st.layers.hospitals = on; HO.err = false;
-  if (on && !HO.built) hospLoad().then(() => { buildHospMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); });
+  if (on && !HO.built) hospLoad().then(() => { buildHospMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); if (st.layers.hospitals) layerFailed('hospitals'); });
 }
 function hospAttr() {
   if (!st.layers.hospitals && !(st.sel != null && st.cmp == null && !SC.on && !HS.on && HO.data)) return '';
@@ -435,7 +456,7 @@ function hospAttr() {
 /* one line in the municipality panel, whether or not the layer is on; the file loads only when a municipality is opened */
 function hospLine(code) {
   if (!HO.data) {
-    if (!HO.err) hospLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!HO.err && lazyOk(code)) hospLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const n = HO.data.nearest && HO.data.nearest[code], items = HO.data.items || [];
@@ -464,7 +485,7 @@ function pmpSpark(s, bad) {
 function pmpLine(code) {
   const d = pmpData();
   if (!d) {
-    if (!PM.err) pmpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!PM.err && lazyOk(code)) pmpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
@@ -475,7 +496,7 @@ function pmpLine(code) {
 function pmpAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
   const d = pmpData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
-  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+  return 'Periodo medio de pago. ' + (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
 }
 function trPmp(d) {
   const m = d.meta || {}, n = d.months.length - 1, lim = m.legal_limit_days || 30;
@@ -506,7 +527,7 @@ function dvSpark(s, y0) {
 function dvLine(code) {
   const d = dvData();
   if (!d) {
-    if (!DV.err) dvLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!DV.err && lazyOk(code)) dvLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o || !o.s) return '';
@@ -517,7 +538,7 @@ function dvLine(code) {
 function dvAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
   const d = dvData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]])) return '';
-  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+  return 'Deuda viva. ' + (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
 }
 /* Presupuesto ejecutado (CONPREL, Ministerio de Hacienda): one line with the gasto per inhabitant of the liquidación and the % of the budget executed; no figure = "sin dato" */
 const CP = { p: null, data: null, err: false };
@@ -529,7 +550,7 @@ const cpData = () => CP.data || TR.files.conprel || null;
 function cpLine(code) {
   const d = cpData();
   if (!d) {
-    if (!CP.err) cpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!CP.err && lazyOk(code)) cpLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const o = d.ayuntamientos && d.ayuntamientos[code]; if (!o) return '';
@@ -539,7 +560,7 @@ function cpLine(code) {
 function cpAttr() {
   if (st.sel == null || st.cmp != null || HS.on || SC.on) return '';
   const d = cpData(); if (!d || !(d.ayuntamientos && d.ayuntamientos[CODES[st.sel]] && isNum(d.ayuntamientos[CODES[st.sel]].g))) return '';
-  return (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
+  return 'Presupuesto liquidado. ' + (d.meta && d.meta.attribution ? d.meta.attribution : 'Origen de los datos: Ministerio de Hacienda') + '.';
 }
 function showTip(html, x, y) {
   tip.innerHTML = html; tip.hidden = false;
@@ -556,6 +577,7 @@ function groupTip(kind, ms) {
   return `<b>${esc(head)}</b>${list}${more ? `<span>y ${more} más</span>` : ''}`;
 }
 function placeMarks() {
+  UIR = uiRects();
   const shown = [], small = view.k < 1.8 || phone();
   ov.classList.toggle('mk-small', small); MK_R = small ? 9 : 13; MK_GROUP = small ? 20 : 24;
   for (const gk of GROUP_KEYS) {
@@ -580,7 +602,7 @@ function placeMarks() {
       shown.push({ x, y });
     }
   }
-  MK_SHOWN = shown;
+  MK_SHOWN = shown; UIR = null;
   drawNuclearRings();
 }
 /* live trains (Renfe, through the public relay); positions are projected with the shared lon/lat module, then mapped into the box */
@@ -605,6 +627,7 @@ function planesNow() {
   return P.stale || age > 180 ? `${n} · hace ${NF0.format(Math.max(1, Math.round(age / 60)))} min` : `${n} ahora`;
 }
 function trainChip() { // trains and aircraft share one note; the name stays because every mode switch refreshes it
+  if (noteBusy()) return;
   const el = $('note'), tOn = st.layers.trains, pOn = st.layers.planes;
   if (!tOn && !pOn) { fuelChip(); return; }
   el.hidden = false;
@@ -740,7 +763,7 @@ const lateTrain = (t) => isNum(t.delay) && t.delay >= 300;
 const TRAIN_STATUS = { INCOMING_AT: 'Llegando a la estación', STOPPED_AT: 'Parado en la estación', IN_TRANSIT_TO: 'En camino a la siguiente parada' };
 let RNOW = 0;
 function stepTrain(it, now) { // linear glide from the previous dot to the new report over one poll interval
-  const u = Math.max(0, Math.min(1, (now - it.tp) / TRAIN_EVERY));
+  const u = RM.matches ? 1 : Math.max(0, Math.min(1, (now - it.tp) / TRAIN_EVERY));
   it.x = it.x0 + (it.tx - it.x0) * u; it.y = it.y0 + (it.ty - it.y0) * u;
 }
 /* Pre-rendered marks: one canvas per colour/shape and per 10 degrees of heading, blitted axis-aligned (a rotated drawImage of 1,600 marks per frame
@@ -797,8 +820,8 @@ const airlineOf = (cs) => (/^[A-Z]{3}\d/.test(cs) ? AIRLINES[cs.slice(0, 3)] || 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const compass = (deg) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 function stepPlane(it, now) {
-  const el = Math.min(PL_MAX_EXTRAP, it.age0 + (now - it.tp) / 1000), tx = it.tx + it.vx * el, ty = it.ty + it.vy * el;
-  const u = Math.min(1, (now - it.tp) / 1000), e = u * (2 - u); // ease-out glide of ~1 s onto the corrected track
+  const el = RM.matches ? it.age0 : Math.min(PL_MAX_EXTRAP, it.age0 + (now - it.tp) / 1000), tx = it.tx + it.vx * el, ty = it.ty + it.vy * el;
+  const u = RM.matches ? 1 : Math.min(1, (now - it.tp) / 1000), e = u * (2 - u); // ease-out glide of ~1 s onto the corrected track
   it.x = it.x0 + (tx - it.x0) * e; it.y = it.y0 + (ty - it.y0) * e;
 }
 async function pollPlanes() {
@@ -946,8 +969,9 @@ function drawRadar(now) {
     placeCard(x, y);
   }
 }
-const RD = { raf: 0, last: 0, ms: 0, n: 0 };
-const radarActive = () => (st.layers.planes || st.layers.trains) && !document.hidden && !HS.on && !SC.on;
+const RD = { raf: 0, last: 0, ms: 0, n: 0 }, RM = matchMedia('(prefers-reduced-motion: reduce)');
+/* Reduced motion: no frame loop; each vehicle jumps to its latest position and is repainted only when data arrives or the map moves. */
+const radarActive = () => (st.layers.planes || st.layers.trains) && !document.hidden && !HS.on && !SC.on && !RM.matches;
 function radarLoop(ts) {
   RD.raf = 0; if (!radarActive()) return;
   RD.raf = requestAnimationFrame(radarLoop);
@@ -964,6 +988,7 @@ const FU = { items: [], d: null, q: [], min: 0, max: 0, err: false, loading: fal
 const EUR3 = (v) => NF3.format(v);
 const fuelRange = () => `Gasóleo A hoy: <b>${esc(EUR3(FU.min))} – ${esc(EUR3(FU.max))} €/l</b> <span class="fu-sw">${FUEL_COLORS.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
 function fuelChip() {
+  if (noteBusy()) return;
   const el = $('note');
   if (SC.on) return; // census sections show no dots: the note belongs to the sections mode
   if (st.layers.trains || st.layers.planes) { trainChip(); return; }
@@ -1320,9 +1345,9 @@ function mapLabel() {
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
 }
 function renderBar() {
-  const cur = SC.on ? SC.key : st.key, dis = (k) => (SC.on && !scHas(k) ? ' disabled' : '');
-  const mainBtns = MAIN.map((k) => `<button class="chip${cur === k ? ' on' : ''}" data-k="${k}"${dis(k)}>${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
-  const other = !MAIN.includes(cur);
+  const cur = SC.on ? SC.key : st.key, view3 = !SC.on && (EL.on || PS.on || TE.on), dis = (k) => (SC.on && !scHas(k) ? ' disabled' : '');
+  const mainBtns = MAIN.map((k) => `<button class="chip${cur === k && !view3 ? ' on' : ''}" data-k="${k}" aria-pressed="${cur === k && !view3}"${dis(k)}>${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
+  const other = !view3 && !MAIN.includes(cur);
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
@@ -1337,10 +1362,11 @@ function renderLegend() {
 }
 function renderNat() {
   if (SC.on) { const d = SC.d, k = SC.key, i = SC.ki; $('nat').innerHTML = `<span><b>${esc(d.name)}</b> · ${NF0.format(d.raw.sections.length)} secciones censales</span><span>${esc(SHORT[k])}: <b>${esc(fmt(d.raw.city[i], k) + unitTail(k))}</b> · municipio</span>`; return; }
+  if (EL.on || PS.on) { const pop0 = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6; $('nat').innerHTML = `<span><b>${NF1.format(pop0)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span>`; return; }
   if (TE.on) { $('nat').innerHTML = `<span><b>${NF0.format(N)}</b> municipios</span>` + (TE.data ? `<span>Terrorismo: <b>${NF0.format(TE.data.meta.total)}</b> víctimas mortales</span>` : ''); return; }
   const key = st.key, nv = nationOf(key).value;
   const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
-  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
+  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))} municipios` : natWord(key))}</span>`;
 }
 /* year control (every indicator with a series) */
 let playT = 0;
@@ -1389,7 +1415,7 @@ function trendHTML(codes) {
 }
 /* comparison of two municipalities (st.sel = A, st.cmp = B) */
 let pickQ = '';
-const suggestHTML = (res) => (res.length ? res.map((i) => `<li data-i="${i}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></li>`).join('') : '<li class="muted">No encontramos ese municipio</li>');
+const suggestHTML = (res, pre = 'q', act = -1) => (res.length ? res.map((i, n) => `<li role="option" id="${pre}-opt${n}" aria-selected="${n === act}"${n === act ? ' class="on"' : ''} data-i="${i}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></li>`).join('') : '<li class="muted" role="presentation">No encontramos ese municipio</li>');
 function stripHTML2(key, a, b) { // one strip with two dots: where each municipality sits among all of them
   if (!isNum(a) || !isNum(b)) return '';
   const html = stripHTML(key, a); if (html.includes('strip-na')) return '';
@@ -1416,7 +1442,7 @@ function compareHTML() {
   ${trendHTML([A[0], B[0]])}<div class="cmp-links"><a class="full" href="municipio.html#m=${esc(A[0])}&i=${esc(st.key)}">Ficha de ${esc(A[1])}</a><a class="full" href="municipio.html#m=${esc(B[0])}&i=${esc(st.key)}">Ficha de ${esc(B[1])}</a></div>`;
 }
 function pickHTML() {
-  return st.pick ? `<div class="cmp-pick"><input id="cq" type="search" placeholder="Busca el otro municipio" autocomplete="off" aria-label="Busca el otro municipio" value="${esc(pickQ)}"><ul class="suggest" id="cq-list"${pickQ.trim() ? '' : ' hidden'}>${pickQ.trim() ? suggestHTML(search(pickQ).filter((i) => i !== st.sel)) : ''}</ul></div>`
+  return st.pick ? `<div class="cmp-pick"><input id="cq" type="search" role="combobox" aria-autocomplete="list" aria-expanded="${pickQ.trim() ? 'true' : 'false'}" aria-controls="cq-list" placeholder="Busca el otro municipio" autocomplete="off" aria-label="Busca el otro municipio" value="${esc(pickQ)}"><ul class="suggest" id="cq-list" role="listbox" aria-label="Municipios encontrados"${pickQ.trim() ? '' : ' hidden'}>${pickQ.trim() ? suggestHTML(search(pickQ).filter((i) => i !== st.sel), 'cq') : ''}</ul></div>`
     : '<button class="btn cmp-btn" id="cmpb" type="button">Comparar con otro municipio</button>';
 }
 function setCompare(code) { // code of B, or null to go back to the single view
@@ -1468,15 +1494,41 @@ function renderPanel() {
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
   ${panelFacts(code, r[2])}<ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
   ${trendHTML([code])}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
-  $('xbtn').onclick = () => select(null); renderAttr();
+  $('xbtn').onclick = () => select(null); renderAttr(); lazyWatch();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
-function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
+/* The national files behind the panel facts (plants, hospitals, debt, elections, people...) load when the facts block scrolls into view, not when the panel opens:
+   on a phone the sheet shows none of them until it is scrolled. One 1px sentinel stands in for the block until then. */
+const LZ = { code: null, io: null, off: null };
+const lazyOk = (code) => LZ.code === code;
+const lazyPending = () => (!NU.data && !NU.err) || (!HO.data && !HO.err) || (!pmpData() && !PM.err) || (!dvData() && !DV.err) || (!cpData() && !CP.err) || (!EL.data && !EL.err) || (!PS.data && !PS.err);
+function lazyWatch() {
+  if (LZ.io) { LZ.io.disconnect(); LZ.io = null; } if (LZ.off) { LZ.off(); LZ.off = null; }
+  const el = $('pbody').querySelector('[data-lz]'); if (!el) return;
+  if (!('IntersectionObserver' in window)) { LZ.code = el.dataset.lz; renderPanel(); return; }
+  let seen = false, timer = 0; // wait 500 ms while the panel settles: late rows push the facts down and it must not count as "on screen"
+  const go = () => {
+    timer = 0; if (!seen || !el.isConnected) return;
+    LZ.io.disconnect(); LZ.io = null; LZ.off(); LZ.off = null; const code = el.dataset.lz;
+    if (st.sel == null || CODES[st.sel] !== code) return;
+    LZ.code = code; panelFacts(code, ROWS[st.sel][2]); // starts every pending load; each one re-renders the panel when it arrives
+  };
+  let vis = false; const sc = $('panel'), chk = () => { // an observer says nothing when the sentinel jumps from below the screen to above the panel (fast fling to the end), so the scroll event checks too
+    const pr = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+    seen = vis || r.bottom <= pr.top + 1;
+    if (seen && !timer) timer = setTimeout(go, 500);
+  };
+  sc.addEventListener('scroll', chk, { passive: true }); LZ.off = () => sc.removeEventListener('scroll', chk);
+  LZ.io = new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; chk(); });
+  LZ.io.observe(el);
+}
+function panelFacts(code, prov) { const lz = !lazyOk(code) && lazyPending() ? `<div class="m-lazy" data-lz="${esc(code)}"></div>` : ''; const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return lz + (h ? `<div class="m-facts">${h}</div>` : ''); }
 function renderAttr() {
-  if (TE.on) { $('attr').textContent = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados (PDF de 21-3-2022). Elaboración propia.'; return; }
   if (HS.on) { $('attr').textContent = [HS.data.meta.attribution, ...histTraced(histCut()).map((k) => (HS.data.meta.trazados[k] || {}).credito)].filter(Boolean).join(' '); return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
+  const teCredit = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados (PDF de 21-03-2022). Elaboración propia.';
+  const limits = ((D.meta && D.meta.sources || '').match(/Límites municipales:[^.]*\./) || [''])[0]; // GISCO credit: the licence asks for it on every view that draws the municipal map
+  const at = $('attr'), rest = (TE.on ? [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', teCredit, energyAttr(), nuclearAttr(), hospAttr(), fuelAttr(), limits] : [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()]).filter(Boolean).filter((a, i, all) => !all.some((b, j) => j !== i && b.includes(a) && (b.length > a.length || j < i))).join(' '); // a credit already inside another one (same sentence from two sources) shows once
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1501,7 +1553,7 @@ let booting = true;
 function writeHash() {
   if (booting || HS.pending) return;
   const p = new URLSearchParams();
-  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); try { history.replaceState(null, '', location.pathname + location.search + '#' + p); } catch (_) { /* sandboxed frame */ } return; }
+  if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); try { history.replaceState(null, '', location.pathname + location.search + '#' + p.toString().replace(/%2C/gi, ',')); } catch (_) { /* sandboxed frame */ } return; }
   if (st.sel != null) p.set('m', CODES[st.sel]);
   if (SC.on) p.set('sec', '1');
   if (st.sel != null && st.cmp != null) p.set('c', CODES[st.cmp]);
@@ -1512,7 +1564,7 @@ function writeHash() {
   if (PS.on) p.set('v', 'personajes');
   if (TE.on) p.set('v', 'terrorismo');
   if (EL.on) { p.set('v', 'elecciones'); if (EL.year !== '2023') p.set('ey', EL.year); }
-  const h = p.toString();
+  const h = p.toString().replace(/%2C/gi, ',');
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
 function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
@@ -1539,6 +1591,7 @@ function applyHash() {
   if (m && IDX[m] != null) { if (st.sel !== IDX[m] || st.cmp !== wantC) { st.cmp = wantC; if (st.sel === IDX[m]) { st.pick = false; updateLabels(); renderPanel(); fitBoth(); redraw(); } else select(m); } }
   else if (!m && st.sel != null) { st.sel = null; st.cmp = null; st.pick = false; updateLabels(); renderPanel(); redraw(); }
   if (m && IDX[m] != null && p.get('sec') === '1' && !c && !wantV && !ly.includes('trains') && !ly.includes('planes')) scEnter(m); else if (SC.on) { scExit(); if (st.cmp != null) { fitBoth(); redraw(); } }
+  writeHash(); // setIndicator/teOff/elOff rewrote it without the view when the hash carried one: restore what is on screen
 }
 window.addEventListener('hashchange', applyHash);
 
@@ -1602,6 +1655,7 @@ function sueldosAttr() {
   const ids = new Set();
   if (V.on && V.kind === 'sueldos' && st.sel == null && !T.panel) { sueldosGroup().filas.forEach((f) => ids.add(f.fuente)); ids.add('ispa'); }
   else if (st.sel != null && capShown) ids.add('boe_sueldos'); else if (st.sel != null && st.key === 'mayor_pay') ids.add('ispa');
+  if (D.meta && /Origen de los datos: Ministerio para la Transformación Digital/.test(D.meta.sources || '')) ids.delete('ispa'); // the base credits already carry the ISPA sentence
   if (!ids.size) return '';
   const cr = V.data.meta.creditos || [];
   return [...ids].map((id) => cr.find((c) => CREDIT_RE[id] && CREDIT_RE[id].test(c))).filter(Boolean).join(' ');
@@ -1730,7 +1784,7 @@ function openElec(year, fromHash) { teOff(true);
   psOff(); scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
   if (EL.data) elPaint();
-  renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  renderBar(); renderNat(); renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   loadElec().then(() => { if (EL.on) { elPaint(); renderLegend(); mapLabel(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (EL.on) renderPanel(); });
 }
 function elSetYear(y) { EL.year = y; elPaint(); renderLegend(); mapLabel(); renderPanel(); redraw(); writeHash(); }
@@ -1749,7 +1803,7 @@ function elecAttr() { return EL.data && (EL.on || (st.sel != null && !SC.on && !
 // One block in the municipality panel (inside .m-facts), whether or not the view is on; the file loads when a municipality is opened.
 function elecLine(code) {
   if (!EL.data) {
-    if (!EL.err) loadElec().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!EL.err && lazyOk(code)) loadElec().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const E = EL.data, ms = E.munis[code] || {}, y = EL.on ? EL.year : (EL.myCode === code ? EL.my : '2023'), e = ms[y], other = y === '2023' ? '2019' : '2023';
@@ -1807,7 +1861,7 @@ function openPers(fromHash) { teOff(true);
   elOff(); scExit(); PS.on = true; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
   if (PS.data) psPaint();
-  renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  renderBar(); renderNat(); renderLegend(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   loadPers().then(() => { if (PS.on) { psPaint(); renderLegend(); mapLabel(); updateLabels(); renderPanel(); renderAttr(); redraw(); } }).catch(() => { if (PS.on) renderPanel(); });
 }
 function psTip(i) { const m = PS.data.munis[CODES[i]], n = m ? m.length : 0; return `<b>${esc(ROWS[i][1])}</b><span>${n ? esc(NF0.format(n)) + (n === 1 ? ' personaje nacido aquí' : ' personajes nacidos aquí') : 'sin personajes en el fichero'}</span>`; }
@@ -1825,7 +1879,7 @@ function psRow(p, withMuni) {
 // Compact block in the municipality panel (inside .m-facts): top 3; the file loads when a municipality is opened.
 function persBlock(code) {
   if (!PS.data) {
-    if (!PS.err) loadPers().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    if (!PS.err && lazyOk(code)) loadPers().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
     return '';
   }
   const l = PS.data.munis[code]; if (!l || !l.length) return '';
@@ -1872,7 +1926,7 @@ function tePaint() { // base map in the neutral colour; the data are the circles
 function teChrome() { $('bar').hidden = TE.on; document.body.classList.toggle('terr', TE.on); }
 function teOff(quiet) {
   if (!TE.on) return; TE.on = false; teChrome(); if (TE.svg) TE.svg.textContent = '';
-  renderNat(); renderAttr();
+  renderBar(); renderNat(); renderAttr();
   if (!quiet) setIndicator(st.key, st.yi, true);
 }
 function closeTerr() { teOff(false); renderPanel(); resize(); writeHash(); }
@@ -1881,7 +1935,7 @@ function openTerr(fromHash) {
   elOff(); scExit(); PS.on = false; TE.on = true; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
   if (TE.data) tePaint(); else { palette = palette.slice(); colors = new Uint8Array(N).fill(5); palette[5] = css('--nodata', '#d6d2c8'); }
-  teChrome(); renderLegend(); renderNat(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  teChrome(); renderBar(); renderLegend(); renderNat(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
   loadTerr().then(() => { if (TE.on) { tePaint(); teChrome(); renderLegend(); renderNat(); mapLabel(); renderPanel(); renderAttr(); resize(); } }).catch(() => { if (TE.on) renderPanel(); });
 }
 /* circles over the municipal map: SVG in the overlay, area proportional to the count, larger first so small ones stay on top */
@@ -1927,14 +1981,14 @@ function teChartSVG(w, h) {
 }
 function teHTML() {
   const x = st.sel != null ? `<button class="x" id="xbtn" aria-label="Quitar la selección">×</button>` : `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button>`;
-  let h = `${x}<div class="eyebrow te-eb">Terrorismo</div><h2 class="p-h sw-h">Víctimas mortales del terrorismo</h2><p class="p-sub">Todas las autorías · listado de indemnizados del Ministerio del Interior (PDF de 21-3-2022)</p>`;
+  let h = `${x}<div class="eyebrow te-eb">Terrorismo</div><h2 class="p-h sw-h">Víctimas mortales del terrorismo</h2><p class="p-sub">Todas las autorías · listado de indemnizados del Ministerio del Interior (PDF de 21-03-2022)</p>`;
   if (!TE.data) return h + `<p class="cap">${TE.err ? 'No se pudieron cargar los datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
   const m = TE.data.meta;
   if (st.sel != null) h += `<p class="te-sel"><b>${esc(ROWS[st.sel][1])}</b>: ${esc(teSentence(teN(CODES[st.sel])))}</p>`;
   h += `<ul class="te-n"><li><b>${NF0.format(m.total)}</b><span>personas fallecidas</span></li><li><b>${NF0.format(m.en_espana)}</b><span>en España</span></li><li><b>${NF0.format(m.extranjero)}</b><span>en el extranjero</span></li></ul>`;
   h += `<div class="te-chart">${teChartSVG(328, 160)}</div><p class="cap">Personas por año del atentado, todas las autorías</p>`;
   h += `<p class="cap te-note">Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría. Los municipios con menos de 5 víctimas se muestran como «1 a 4».</p>`;
-  h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (PDF de 21-3-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
+  h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (PDF de 21-03-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
   return h + `<a class="full te-eta" href="#h=1983">Hitos de ETA en el modo Historia</a>`;
 }
 function tePanel() {
@@ -2042,20 +2096,42 @@ function transpAttr() {
   return d.attribution.map((a) => `${a.source}${trShort(a.license) ? ' (' + trShort(a.license) + ')' : ''}.`).join(' ');
 }
 /* search */
+const ART_RE = /^(?:a|o|os|as|el|la|los|las|l'|les|es|sa)(?: |(?<=l')(?=.))/;
+// Exact name (also without the leading article and per "A / B" part) -> 0; starts with or a word starts with -> 1; contains -> 2.
+function searchRank(n, nq) {
+  if (n === nq) return 0;
+  for (const part of n.split(' / ')) { if (part === nq || part.replace(ART_RE, '') === nq) return 0; }
+  if (n.startsWith(nq) || n.includes(' ' + nq) || n.includes('-' + nq) || n.includes('/' + nq)) return 1;
+  return n.includes(nq) ? 2 : 9;
+}
 function search(q) {
   const nq = norm(q.trim()); if (!nq) return []; const out = [];
-  ROWS.forEach((r, i) => { const n = norm(r[1]); let rank = 9; if (n.startsWith(nq)) rank = 0; else if (n.includes(' ' + nq) || n.includes('-' + nq) || n.includes('/' + nq)) rank = 1; else if (n.includes(nq)) rank = 2; if (rank < 9) out.push([rank, -(r[4] || 0), i]); });
+  ROWS.forEach((r, i) => { const rank = searchRank(norm(r[1]), nq); if (rank < 9) out.push([rank, -(r[4] || 0), i]); });
   return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map((x) => x[2]);
 }
-const input = $('q'), qlist = $('q-list'); let results = [];
-input.addEventListener('input', () => {
-  results = search(input.value);
-  if (!input.value.trim()) { qlist.hidden = true; return; }
-  qlist.innerHTML = suggestHTML(results);
-  qlist.hidden = false;
+const input = $('q'), qlist = $('q-list'); let results = [], qAct = -1;
+const announce = (t) => { const a = $('sr-live'); if (a) a.textContent = t; };
+function focusPanelHead(n = 0) {
+  // The ficha can re-render when its data arrives (the new h2 replaces the focused one): refocus while nothing else holds the focus.
+  const ae = document.activeElement;
+  if (n > 0 && ae && ae !== document.body) return;
+  const h = $('panel').querySelector('h2.name, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  if (n < 30) setTimeout(() => focusPanelHead(n + 1), 150);
+}
+function qPaint() {
+  if (!input.value.trim()) { qlist.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); return; }
+  qlist.innerHTML = suggestHTML(results, 'q', qAct); qlist.hidden = false; input.setAttribute('aria-expanded', 'true');
+  if (qAct >= 0) input.setAttribute('aria-activedescendant', 'q-opt' + qAct); else input.removeAttribute('aria-activedescendant');
+}
+function qClose() { qlist.hidden = true; qAct = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+function qChoose(i) { qClose(); input.value = ''; select(CODES[i]); input.blur(); focusPanelHead(); announce(ROWS[i][1] + ': datos en el panel'); }
+input.addEventListener('input', () => { results = search(input.value); qAct = -1; qPaint(); });
+input.addEventListener('keydown', (e) => {
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && !qlist.hidden) { e.preventDefault(); qAct = e.key === 'ArrowDown' ? (qAct + 1) % results.length : (qAct <= 0 ? results.length - 1 : qAct - 1); qPaint(); }
+  else if (e.key === 'Enter' && results.length) { e.preventDefault(); qChoose(results[qAct >= 0 ? qAct : 0]); }
+  else if (e.key === 'Escape') { qClose(); input.value = ''; results = []; }
 });
-input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && results.length) { qlist.hidden = true; input.value = ''; select(CODES[results[0]]); input.blur(); } if (e.key === 'Escape') qlist.hidden = true; });
-qlist.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); qlist.hidden = true; input.value = ''; select(CODES[+li.dataset.i]); } });
+qlist.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); qChoose(+li.dataset.i); } });
 // Inline search of the comparison: button -> input with suggestions -> pick B.
 $('pbody').addEventListener('click', (e) => {
   if (e.target.closest('#cmpb')) { st.pick = true; pickQ = ''; renderPanel(); }
@@ -2063,14 +2139,20 @@ $('pbody').addEventListener('click', (e) => {
   if (e.target.closest('[data-scq]')) scExit();
   if (e.target.closest('#scx')) { SC.sec = null; renderPanel(); schedule(false); }
 });
+let cqRes = [], cqAct = -1;
+function cqPaint() {
+  const l = $('cq-list'), c = $('cq'); if (!l || !c) return;
+  l.hidden = !pickQ.trim(); l.innerHTML = pickQ.trim() ? suggestHTML(cqRes, 'cq', cqAct) : ''; c.setAttribute('aria-expanded', String(!l.hidden));
+  if (cqAct >= 0) c.setAttribute('aria-activedescendant', 'cq-opt' + cqAct); else c.removeAttribute('aria-activedescendant');
+}
 $('pbody').addEventListener('input', (e) => {
   if (e.target.id !== 'cq') return;
-  pickQ = e.target.value; const l = $('cq-list'), res = search(pickQ).filter((i) => i !== st.sel);
-  l.hidden = !pickQ.trim(); l.innerHTML = pickQ.trim() ? suggestHTML(res) : '';
+  pickQ = e.target.value; cqRes = search(pickQ).filter((i) => i !== st.sel); cqAct = -1; cqPaint();
 });
 $('pbody').addEventListener('keydown', (e) => {
   if (e.target.id !== 'cq') return;
-  if (e.key === 'Enter') { const res = search(pickQ).filter((i) => i !== st.sel); if (res.length) setCompare(CODES[res[0]]); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cqRes.length) { e.preventDefault(); cqAct = e.key === 'ArrowDown' ? (cqAct + 1) % cqRes.length : (cqAct <= 0 ? cqRes.length - 1 : cqAct - 1); cqPaint(); }
+  if (e.key === 'Enter') { const res = search(pickQ).filter((i) => i !== st.sel); if (res.length) setCompare(CODES[res[cqAct >= 0 && cqAct < res.length ? cqAct : 0]]); }
   if (e.key === 'Escape') { e.stopPropagation(); st.pick = false; pickQ = ''; renderPanel(); }
 });
 $('pbody').addEventListener('pointerdown', (e) => { const li = e.target.closest('#cq-list li[data-i]'); if (li) { e.preventDefault(); setCompare(CODES[+li.dataset.i]); } });
@@ -2095,7 +2177,9 @@ $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAtt
 $('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').setAttribute('aria-expanded', String(!mm.hidden)); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  const ae = document.activeElement, inMore = ae && ae.closest && ae.closest('#moremenu'), inL = ae && ae.closest && ae.closest('#lmenu');
   mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
+  if (inMore) $('moreb').focus(); else if (inL) $('layers').focus();
   if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on) closeElec(); else if (PS.on) closePers(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
 });
 document.addEventListener('click', (e) => {
@@ -2106,7 +2190,7 @@ document.addEventListener('click', (e) => {
 });
 $('yrr').addEventListener('input', (e) => { stopPlay(); setYear(+e.target.value); });
 $('play').addEventListener('click', togglePlay);
-function syncCaret() { const o = $('panel').classList.contains('open'); $('pcar').textContent = o ? '▾' : '▴'; document.body.classList.toggle('sheet-open', o); }
+function syncCaret() { const o = $('panel').classList.contains('open'); $('phead').setAttribute('aria-expanded', String(o)); $('pcar').textContent = o ? '▾' : '▴'; document.body.classList.toggle('sheet-open', o); }
 $('phead').addEventListener('click', () => { $('panel').classList.toggle('open'); syncCaret(); resize(); });
 window.addEventListener('resize', () => resize());
 
@@ -2134,6 +2218,9 @@ const histTraced = (cut) => [...new Set(cut.entidades.filter((e) => e.trazado).m
 // A municipality is never given a Civil War zone: the zones are approximate and the front moved every week.
 const HIST_NOZONE = { nombre: 'zonas aproximadas, sin asignar por municipio', linaje: null };
 const histCut = () => HS.data.cortes[HS.ci];
+const BASE_TITLE = document.title;
+const syncDocTitle = () => { const t = ($('ptitle').textContent || '').trim(); document.title = !t || t === 'España de un vistazo' ? BASE_TITLE : t.startsWith('🏰') && HS.on && HS.data ? 'Historia ' + Math.floor(histCut().year) + ' | ' + BASE_TITLE : t.replace(/^\p{Extended_Pictographic}\s*/u, '') + ' | ' + BASE_TITLE; };
+new MutationObserver(syncDocTitle).observe($('ptitle'), { childList: true, characterData: true, subtree: true });
 const histColor = (e) => HS.data.linajes[e.linaje] || '#9aa0a6';
 // OHM start/end dates belong to this version of the borders, not to the entity's whole life, so say so.
 const histName = (e) => e.nombre.replace(/\s*\(.*\)\s*$/, '');
@@ -2293,7 +2380,7 @@ function histBarBuild() {
     if (i === n - 1) return; const px = fr[i] * wpx, w = lw(c), a = i === 0 ? px : px - w / 2, b = a + w;
     if (a >= lastEnd + 6 && b <= endLimit) { put[i] = i === 0 ? 'f' : 'm'; lastEnd = b; }
   });
-  cs.forEach((c, i) => { if (put[i]) h += `<div class="hb-yr${put[i] === 'f' ? ' f' : put[i] === 'l' ? ' l' : ''}" style="left:${histPct(fr[i])}">${esc(histYear(c))}</div>`; });
+  cs.forEach((c, i) => { if (put[i]) h += `<div class="hb-yr${put[i] === 'f' ? ' f' : put[i] === 'l' ? ' l' : ''}" data-t="${i}" style="left:${histPct(fr[i])}">${esc(histYear(c))}</div>`; });
   if (!eq) HS.data.hitos.forEach((x, k) => { h += `<div class="hb-h" data-h="${k}" title="${esc(x.label + ' · ' + x.titulo)}" style="left:${histPct((x.year - y0) / (y1 - y0))}"></div>`; });
   h += '<div class="hb-hd" id="hbhd"></div>';
   trk.innerHTML = h; trk.setAttribute('aria-valuemin', '0'); trk.setAttribute('aria-valuemax', String(n - 1));
@@ -2311,6 +2398,10 @@ function histBarPos() {
   if (!HS.fr) return;
   const i = HS.ci, trk = $('htrk'), hd = $('hbhd'); if (!hd) return;
   hd.style.left = histPct(HS.fr[i]);
+  { // the year labels that the handle circle would cover are hidden (the year is already shown big in #hbig)
+    const tr = trk.getBoundingClientRect(), hx = tr.left + HS.fr[i] * tr.width;
+    trk.querySelectorAll('.hb-yr').forEach((y) => { y.style.visibility = ''; const q = y.getBoundingClientRect(); if (q.width && q.right > hx - 14 && q.left < hx + 14) y.style.visibility = 'hidden'; });
+  }
   const old = trk.querySelector('.hb-tick.on'); if (old) old.classList.remove('on');
   const t = trk.querySelector(`.hb-tick[data-t="${i}"]`); if (t) t.classList.add('on');
   const cut = HS.data.cortes[i];
@@ -2472,7 +2563,7 @@ function histBox(on) {
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
 async function histOn(year) { teOff(true);
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
-  const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; HS.zonasErr = false; histUi(true); hover = null;
+  const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; V.on = false; HS.zonasErr = false; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); }
   HS.bw = -1; histBarFit(); if (!HS.fr || HS.bw < 0) histBarBuild();
   histSetCut(histNear(year == null ? HS.start : year), true); histStop(); const bh0 = HS.barH; histBarFit(); if (HS.barH !== bh0) resize(); histWarm();
@@ -2480,7 +2571,7 @@ async function histOn(year) { teOff(true);
 function histOff(redo) {
   histStop(); clearTimeout(HS.ct); HS.ct = 0; cancelAnimationFrame(HS.pf); HS.pf = 0;
   { const d = HS.drag; HS.drag = null; if (d) try { $('htrk').releasePointerCapture(d.id); } catch (_) { /* already released */ } }
-  HS.on = false; histBox(false); view.k = 1;
+  HS.on = false; HS.leg = ''; histBox(false); view.k = 1;
   // Back to the view from before Historia; a selection made inside it (or a direct entry at k=1) zooms onto that municipality as select() does.
   const c = st.sel != null ? CENT[CODES[st.sel]] : null;
   if (HS.saved && !(HS.saved.k === 1 && c)) Object.assign(view, HS.saved); else if (c) { view.k = 4; view.cx = c[0]; view.cy = c[1]; }
@@ -2510,7 +2601,7 @@ const histPobNear = (cut) => { let y = Math.floor(cut.year); if (y === 1939) y =
 const histPobOn = () => POB.on && HS.on && !!POB.data && histPobCensus() != null;
 function histPobLoad() {
   if (POB.data || POB.loading) return;
-  POB.loading = fetch(dataURL('../data/historia_poblacion.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { POB.data = d; POB.loading = null; POB.key = ''; if (HS.on) { histShow(); histPanel(); redraw(); } }).catch(() => { POB.loading = null; POB.on = false; if (HS.on) histPanel(); });
+  POB.loading = fetch(dataURL('../data/historia_poblacion.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { POB.data = d; POB.loading = null; POB.key = ''; if (HS.on) { histShow(); histPanel(); redraw(); } }).catch(() => { const was = POB.on; POB.loading = null; POB.on = false; if (HS.on) histPanel(); if (was) flashNote('No se pudieron cargar los datos de población. Prueba de nuevo en un rato.'); });
 }
 function histPobParse(p) {
   POB.on = p.get('pob') === '1'; const c = +p.get('pc'); POB.pcWant = POB_Y.includes(c) ? c : null; POB.pc = null; if (POB.on) histPobLoad();
@@ -2666,7 +2757,6 @@ function scFit() {
   const [x0, y0, x1, y1] = SC.d.raw.bbox, f = frame(), p = pads(), fw = Math.max(1, W - p.l - p.r), fh = Math.max(1, H - p.t - p.b);
   view.k = Math.max(1, Math.min(120, Math.min(fw / ((x1 - x0) * 1.1), fh / ((y1 - y0) * 1.1)) / f.s0)); view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2; clamp();
 }
-function scUi() { scCompute(); renderBar(); renderLegend(); renderNat(); renderYear(); mapLabel(); renderAttr(); renderPanel(); }
 async function scEnter(code) {
   if (SC.on && SC.code === code) return;
   const i = IDX[code]; if (i == null || HS.on) return;
@@ -2752,7 +2842,7 @@ function drawSecTop() {
   if (SC.sec != null) secOutline(SC.sec, 2.6, css('--b', '#b45309'));
 }
 function scButton(code) {
-  if (!scListed(code)) return '';
+  if (!scListed(code)) return !SC.list && SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : '';
   if (SC.loading === code) return '<button class="btn cmp-btn" id="scb" type="button" disabled>Cargando las secciones…</button>';
   return `<button class="btn cmp-btn" id="scb" type="button">🏘️ Ver por secciones censales</button>${SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : ''}`;
 }

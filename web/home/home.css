@@ -47,6 +47,7 @@ button,input{font:inherit;color:inherit}
 #note{max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;left:50%;top:12px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted);box-shadow:0 2px 8px rgba(22,33,31,.12)}
 #note[hidden]{display:none}
 #note.click{cursor:pointer;color:var(--ink)}
+body.hist #note.warn:not([hidden]){display:block!important}
 #note.click:hover{border-color:var(--accent);color:var(--accent)}
 #wnote{max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;left:50%;top:12px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted);box-shadow:0 2px 8px rgba(22,33,31,.12)}
 #wnote.click{cursor:pointer;color:var(--ink)}
@@ -214,6 +215,7 @@ a.full{text-decoration:none;text-align:center;line-height:44px;font-size:15px}
 .tr-mu{margin:0 0 12px;padding:0 0 12px;border-top:0}
 .sw-al{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
 .m-extra{margin:6px 0 0}
+.m-lazy{height:1px}
 .m-facts{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
 .m-facts .m-extra:first-child{margin-top:0}
 /* Historia mode (front page): button next to Capas, cut slider in the dock, side panel lists. */
@@ -252,7 +254,6 @@ body.hist .dock .lrow{max-width:100%}
 @media (min-width:761px){body.hist .legend{flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:3px;border-radius:14px}}
 /* Narrow desktop layouts (tablet portrait, landscape phone): the bar is only ~300-550 px wide, so the title drops to its own row. */
 @media (min-width:761px) and (max-width:1020px){.hb-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"y y n" "p t t";row-gap:6px}.hb-play{grid-area:p}#hbig{grid-area:y;min-width:0}.hb-nav{grid-area:n}.hb-t{grid-area:t}}
-.hb-cap{display:block}
 @media (max-width:760px){
 .hbar{left:2px;right:2px;bottom:56px;padding:6px 0 4px;border-radius:14px;transition:bottom .2s}
 body.sheet-open .hbar{bottom:calc(45vh + 8px)}
@@ -412,3 +413,7 @@ body.terr .legend{border-radius:999px}@media (max-width:760px){body.terr .legend
 .h-pl{margin:0 0 10px;font-size:14px}
 .legend i.pc{border-radius:50%;background:rgba(74,96,120,.75);border:1px solid #fff;box-sizing:border-box}
 @media (max-width:760px){.pobrow{width:100%}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (min-width:761px) and (max-width:1279px){.dock>.bar,.dock>.legend,.lrow>.legend{max-width:100%;min-width:0}.dock>.bar{overflow-x:auto;scrollbar-width:none}.dock>.legend,.lrow>.legend{overflow-x:auto;scrollbar-width:none}.search{min-width:200px}}
+@media (max-width:1099px){.nat{display:none}}
+@media (prefers-reduced-motion:reduce){.dock,.panel,.hbar{transition:none}}

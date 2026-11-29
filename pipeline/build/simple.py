@@ -49,7 +49,7 @@ SOUTH_PROVINCES = {"35", "38", "51", "52"}
 SOURCES = ("INE (Atlas de distribución de renta de los hogares 2015-2024, Censo anual de población 2021 y 2026 y relación con la actividad 2024, "
            "Censo de Población y Viviendas 2021, estadística experimental de viviendas turísticas 2026, Estadística de "
            "Migraciones y Cambios de Residencia 2022-2024, Índice de Precios de Vivienda en Alquiler 2015-2024, Directorio Central de Empresas 2025); Ministerio del Interior (Balance de Criminalidad 2025). "
-           "Paro registrado: Origen de los datos: Servicio Público de Empleo Estatal (SEPE). ")
+           "Paro registrado. Origen de los datos: Servicio Público de Empleo Estatal (SEPE). ")
 LIMITS_CREDIT = "Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial)."
 
 PROVINCES = """01 Araba/Álava|02 Albacete|03 Alicante/Alacant|04 Almería|05 Ávila|06 Badajoz|07 Illes Balears|08 Barcelona|09 Burgos|10 Cáceres|11 Cádiz|12 Castellón/Castelló|13 Ciudad Real|14 Córdoba|15 A Coruña|16 Cuenca|17 Girona|18 Granada|19 Guadalajara|20 Gipuzkoa|21 Huelva|22 Huesca|23 Jaén|24 León|25 Lleida|26 La Rioja|27 Lugo|28 Madrid|29 Málaga|30 Murcia|31 Navarra|32 Ourense|33 Asturias|34 Palencia|35 Las Palmas|36 Pontevedra|37 Salamanca|38 Santa Cruz de Tenerife|39 Cantabria|40 Segovia|41 Sevilla|42 Soria|43 Tarragona|44 Teruel|45 Toledo|46 Valencia/València|47 Valladolid|48 Bizkaia|49 Zamora|50 Zaragoza|51 Ceuta|52 Melilla""".split("|")

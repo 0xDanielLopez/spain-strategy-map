@@ -85,6 +85,21 @@ CAT = {
 CENTROID = {"28079": [400, 300], "08019": [600, 100], "31201": [450, 50], "99001": [10, 20]}
 
 
+class CleanNameTest(unittest.TestCase):
+    def test_space_before_comma_and_trailing_full_stop(self):
+        self.assertEqual(hospitales.clean_name("Hospital Santa Barbara ,Complejo Asistencial de Soria."), "Hospital Santa Barbara, Complejo Asistencial de Soria")
+        self.assertEqual(hospitales.clean_name("Hospital Arnau de Vilanova de Lleida."), "Hospital Arnau de Vilanova de Lleida")
+
+    def test_legal_forms_keep_their_full_stop(self):
+        for n in ("Clinica Uno S.A.", "Clinica Dos S.L.", "Clinica Tres S.A.U.", "Clinica Cuatro S.L.U.", "Sanatorio Cinco, S. L.", "Centre Sis, F.P.C."):
+            self.assertEqual(hospitales.clean_name(n), n)
+
+    def test_dates_are_dd_mm_yyyy_in_the_credit(self):
+        self.assertEqual(hospitales.dmy("2025-10-28"), "28-10-2025")
+        doc, _ = hospitales.build_doc(CAT, PLACES, CENTROID, list(PLACES))
+        self.assertIn("fichero actualizado el 28-10-2025", doc["meta"]["attribution"])
+
+
 class NearestTest(unittest.TestCase):
     def test_haversine_one_degree_of_latitude(self):
         self.assertAlmostEqual(hospitales.haversine_km(0, 40, 0, 41), 111.2, delta=0.2)

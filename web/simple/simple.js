@@ -1,8 +1,8 @@
 // "España, municipio a municipio": simple interface. ES module, no dependencies.
 // State lives in location.hash: i = indicator, m = municipality code, y = year, h = highlighted municipality.
 
-// data files carry the version of this script (home.js?v=N -> data/x.json?v=N), so a cached older file never meets newer code
-const DATA_V = new URL(import.meta.url).searchParams.get('v') || '';
+// data files carry the data version of the page (simple.js?v=N&d=D -> data/x.json?v=D; the front page uses the same D so the cache is shared), so a cached older file never meets newer code
+const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
@@ -74,7 +74,7 @@ const isMedian = (key) => !!(IND_BY[key] && IND_BY[key].aggregate === 'median');
 const natWord = (key) => (isMedian(key) ? 'mediana de los municipios con dato' : isPartial(key) ? `media de los ${NF0.format(nWithData(key))} municipios con dato` : 'media de España');
 const NatWord = (key) => { const s = natWord(key); return s[0].toUpperCase() + s.slice(1); };
 // Rates per 1,000 inhabitants carry no unit in fmt(): add it where a bare number would be unclear.
-const unitTail = (key) => { const i = IND_BY[key]; return i && i.format === 'dec1' && key !== 'household' && i.unit ? ' ' + i.unit : ''; };
+const unitTail = (key) => { const i = IND_BY[key]; return i && i.format === 'dec1' && key !== 'household' && key !== 'gini' && i.unit ? ' ' + i.unit : ''; };
 function sortedVals(key, yi) {
   const ck = key + '|' + yi;
   if (cache.sorted[ck]) return cache.sorted[ck];
@@ -86,25 +86,10 @@ function breaks(key) {
   const s = sortedVals(key, LAST), n = s.length;
   return (cache.breaks[key] = [0.2, 0.4, 0.6, 0.8].map((p) => s[Math.floor(p * n)]));
 }
-function bucketOf(v, b) {
-  if (Number.isNaN(v)) return 5;
-  let k = 0; for (let i = 0; i < 4; i++) if (v >= b[i]) k++;
-  return k;
-}
 function lessCount(s, v) {
   let lo = 0, hi = s.length;
   while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < v) lo = m + 1; else hi = m; }
   return lo;
-}
-const yearOf = (key, yi) => (key === 'income' ? YEARS[yi] : IND_BY[key].year);
-const natValue = (key, yi) => (key === 'income' && yi !== LAST ? D.series.nation[yi] : D.nation[key] ? D.nation[key].value : null);
-function provValue(code, key, yi) {
-  if (key === 'income' && yi !== LAST) { const s = D.series.provinces[code]; return s ? s[yi] : null; }
-  const p = PROV[code]; return p ? p.values[key] : null;
-}
-function sourceOf(key, yi) {
-  const s = IND_BY[key].source;
-  return key === 'income' && yi !== LAST ? s.replace(/\d{4}\s*$/, String(YEARS[yi])) : s;
 }
 
 /* ---------- geometry ---------- */
@@ -377,16 +362,20 @@ function buildSearchIndex() {
     return { i, n: norm(r[1]), alt: mt ? norm(mt[2] + ' ' + mt[1]) : '' };
   });
 }
+const ART_RE = /^(?:a|o|os|as|el|la|los|las|l'|les|es|sa)(?: |(?<=l')(?=.))/;
+// Exact name (also without the leading article and per "A / B" part) -> 0; starts with or a word starts with -> 1; contains -> 2.
+function searchRank(e, nq) {
+  if (e.n === nq) return 0;
+  for (const part of e.n.split(' / ')) { if (part === nq || part.replace(ART_RE, '') === nq) return 0; }
+  if (e.alt && e.alt === nq) return 0;
+  if (e.alt && e.alt.startsWith(nq)) return 1;
+  if (e.n.startsWith(nq) || e.n.includes(' ' + nq) || e.n.includes('-' + nq) || e.n.includes('/' + nq)) return 1;
+  return e.n.includes(nq) || (e.alt && e.alt.includes(nq)) ? 2 : 9;
+}
 function search(q) {
   const nq = norm(q.trim()); if (!nq) return [];
   const out = [];
-  for (const e of SEARCH.index) {
-    let rank = 9;
-    if (e.n.startsWith(nq) || (e.alt && e.alt.startsWith(nq))) rank = 0;
-    else if (e.n.includes(' ' + nq) || e.n.includes('-' + nq) || e.n.includes('/' + nq)) rank = 1;
-    else if (e.n.includes(nq) || (e.alt && e.alt.includes(nq))) rank = 2;
-    if (rank < 9) out.push([rank, -(ROWS[e.i][4] || 0), e.i]);
-  }
+  for (const e of SEARCH.index) { const rank = searchRank(e, nq); if (rank < 9) out.push([rank, -(ROWS[e.i][4] || 0), e.i]); }
   out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return out.slice(0, 8).map((x) => x[2]);
 }
@@ -440,7 +429,6 @@ function go(o) {
 }
 // The front page (./) opens the municipality on its own map: #m=<code>&i=<indicator>.
 const homeHash = (code) => (code ? '#m=' + encodeURIComponent(code) + '&i=' + encodeURIComponent(state.key) : '');
-function replaceHash(o) { history.replaceState(null, '', location.pathname + location.search + hashFor(o)); }
 
 function route() {
   const h = parseHash();
@@ -498,7 +486,7 @@ function sentenceFor(key, v) {
   return `${ph[1]} ${t <= 0 ? 'casi todos los municipios' : 10 - t + ' de cada 10 municipios'}${tail}.`;
 }
 function stripHTML(key, v, name) {
-  if (!isNum(v)) return `<div class="strip strip-na"><span>${NA}</span></div>`;
+  if (!isNum(v)) return ''; // no value: the big "sin dato" and the sentence already say it
   const q = D.nation[key].q, s = sortedVals(key, LAST);
   const T = key === 'density' ? (x) => Math.log10(Math.max(x, 0) + 1) : (x) => x;
   const lo = Math.min(T(s[Math.floor(s.length * 0.01)]), T(q[0])), hi = Math.max(T(s[Math.floor(s.length * 0.99)]), T(q[4]));
@@ -570,12 +558,12 @@ function measureHTML(ind, row) {
   const yr = key === 'growth' ? '2021 a 2026' : String(ind.year);
   return `<article class="measure">
     <h3 class="m-lab"><span aria-hidden="true">${ind.icon}</span> ${esc(ind.label)}</h3>
-    <div class="m-val${isNum(v) ? '' : ' miss'}">${fmt(v, key)}</div>
+    <div class="m-val${isNum(v) ? '' : ' miss'}">${fmt(v, key)}${isNum(v) && unitTail(key) ? `<span class="m-unit">${unitTail(key)}</span>` : ''}</div>
     <div class="m-yr">${yr}</div>
     <p class="m-sent">${esc(sentenceFor(key, v))}</p>
     ${stripHTML(key, v)}
     ${key === 'poverty' ? povertyMore(row) : ''}${key === 'interior_balance' ? balanceMore(row) : ''}${key === 'census_unemployment' ? employmentMore(row) : ''}${key === 'gini' ? giniMore(row) : ''}${key === 'pensions_income' ? mixMore(row) : ''}${key === 'companies' ? companiesMore(row) : ''}
-    <ul class="m-bench"><li><span>${NatWord(key)}</span><b>${fmt(nat.value, key)}</b></li>${isPartial(key) ? '' : `<li><span>${isMedian(key) ? 'Mediana' : 'Media'} de la provincia de ${esc(p ? p.name : '')}</span><b>${fmt(pv, key)}</b></li>`}</ul>
+    <ul class="m-bench"><li><span>${NatWord(key)}</span><b>${fmt(nat.value, key)}${isNum(nat.value) ? unitTail(key) : ''}</b></li>${isPartial(key) ? '' : `<li><span>${isMedian(key) ? 'Mediana' : 'Media'} de la provincia de ${esc(p ? p.name : '')}</span><b>${fmt(pv, key)}${isNum(pv) ? unitTail(key) : ''}</b></li>`}</ul>
   </article>`;
 }
 
@@ -718,7 +706,23 @@ let PERS = null;
 function loadPers() { return PERS || (PERS = fetch(dataURL('../data/personajes.json')).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
 
 /* ---------- boot ---------- */
+// Decide the route before downloading anything: no code -> the front page; ?m= / ?id= / #<code> -> normalise to #m=<code> in place.
+function preRoute() {
+  const q = new URLSearchParams(location.search);
+  const raw = location.hash.replace(/^#/, '');
+  const qc = q.get('m') || q.get('id');
+  const bare = /^\d{5}$/.test(raw) ? raw : null;
+  const hasM = new URLSearchParams(raw).get('m');
+  if (!hasM && (bare || (qc && /^\d{5}$/.test(qc)))) {
+    history.replaceState(null, '', location.pathname + '#m=' + (bare || qc) + (new URLSearchParams(raw).get('i') ? '&i=' + encodeURIComponent(new URLSearchParams(raw).get('i')) : ''));
+    return true;
+  }
+  if (!raw && !qc) { location.replace('./'); return false; }
+  return true;
+}
+
 async function boot() {
+  if (!preRoute()) return;
   const app = document.getElementById('app');
   try {
     const res = await fetch(dataURL('../data/simple.json')); // next to this script's folder, wherever the page lives
