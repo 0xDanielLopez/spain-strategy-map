@@ -7,7 +7,9 @@
 # - Entity order is paint order. Within a cut each shape is carved by the shapes that come AFTER it, so shapes do
 #   not overlap: put the umbrella (empire, al-Ándalus) first and what sits on top (Asturias, Castilla) last.
 # - linaje: roma, cartago, suevos, visigodos, bizancio, al-andalus, asturias-leon-castilla, pamplona-navarra,
-#   aragon, cataluna, portugal, carolingios, otros. Same colour in every cut.
+#   aragon, cataluna, portugal, carolingios, espana, otros. Same colour in every cut.
+#   `espana` is the ONE lineage of the State of Spain and of every internal division of it (regions of 1833, autonomous
+#   communities of 1983 and today): same colour, only the borders (white lines) tell them apart. No division gets a medieval colour.
 # - nombre: shown when OHM has no name:es; forzar_nombre: true shows ours even if OHM has one (lower case, wrong period...).
 # - sin_recorte: do not clip the shape to the Natural Earth land (Gibraltar is too small for the 1:50m coast).
 # - sustituto: the shape is that of another year of the same entity (drawn and labelled "aprox.").
@@ -347,8 +349,159 @@ cortes:
     texto: "Tras la guerra de Sucesión, Felipe V suprime las instituciones propias de la Corona de Aragón con los decretos de Nueva Planta: Valencia y Aragón en 1707, Mallorca en 1715 y Cataluña en 1716. Navarra y las provincias vascas conservan sus fueros. Portugal sigue siendo un reino independiente y Gibraltar es británico desde 1713."
     entidades:
       - {rel: 2878364, nombre: "Reino de Portugal", linaje: portugal}
-      - {rel: 2860668, nombre: "España", linaje: asturias-leon-castilla}
+      - {rel: 2860668, nombre: "España", linaje: espana}
       - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+
+  - id: 24
+    year: 1812
+    label: "1812"
+    titulo: "La Constitución de Cádiz y la guerra de la Independencia"
+    texto: "El 19 de marzo de 1812 las Cortes reunidas en Cádiz promulgan una constitución, mientras buena parte del territorio sigue ocupada por tropas francesas en la guerra de 1808-1814. José Bonaparte reina desde 1808 y en enero de 1812 Napoleón decreta la anexión de Cataluña a Francia. Portugal sigue siendo un reino independiente y Gibraltar es británico. El mapa dibuja el contorno de España según OpenHistoricalMap para 1812: no dibuja la anexión de Cataluña ni el reparto del control sobre el terreno."
+    entidades:
+      - {rel: 2860981, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2860664, nombre: "España", linaje: espana}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 25
+    year: 1833
+    label: "1833"
+    parcial: "Castilla la Nueva no tiene polígono propio en OpenHistoricalMap: queda como España sin subdividir. Las provincias de 1833 no se dibujan."
+    titulo: "La división provincial"
+    texto: "El decreto del 30 de noviembre de 1833 divide el territorio español en 49 provincias, agrupadas en 15 regiones. El mapa dibuja las regiones de la península y de Baleares según OpenHistoricalMap; Canarias queda fuera de la ventana. Navarra conserva su condición de reino hasta 1841. La región de Castilla la Nueva no tiene polígono propio en OpenHistoricalMap y aparece sin subdividir. Fernando VII muere en septiembre de 1833 y empieza la primera guerra carlista."
+    entidades:
+      - {rel: 2959471, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2860664, nombre: "España", linaje: espana}
+      - {rel: 2803708, nombre: "Galicia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805288, nombre: "Asturias", linaje: espana, forzar_nombre: true}
+      - {rel: 2828861, nombre: "León", linaje: espana, forzar_nombre: true}
+      - {rel: 2828834, nombre: "Castilla la Vieja", linaje: espana, forzar_nombre: true}
+      - {rel: 2974112, nombre: "Navarra", linaje: espana, forzar_nombre: true}
+      - {rel: 2855651, nombre: "Provincias Vascongadas", linaje: espana, forzar_nombre: true}
+      - {rel: 2806617, nombre: "Aragón", linaje: espana, forzar_nombre: true}
+      - {rel: 2806616, nombre: "Cataluña", linaje: espana, forzar_nombre: true}
+      - {rel: 2806614, nombre: "Valencia", linaje: espana, forzar_nombre: true}
+      - {rel: 2829037, nombre: "Murcia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805410, nombre: "Extremadura", linaje: espana, forzar_nombre: true}
+      - {rel: 2806609, nombre: "Andalucía", linaje: espana, forzar_nombre: true}
+      - {rel: 2806620, nombre: "Baleares", linaje: espana, forzar_nombre: true}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 26
+    year: 1873
+    label: "1873"
+    parcial: "Castilla la Nueva no tiene polígono propio en OpenHistoricalMap: queda como España sin subdividir. Las provincias no se dibujan."
+    titulo: "La Primera República"
+    texto: "El 11 de febrero de 1873, tras la abdicación de Amadeo I, las Cortes proclaman la República. Hay cuatro presidentes del poder ejecutivo hasta enero de 1874, y entre tanto coinciden la tercera guerra carlista (1872-1876) y la rebelión cantonal de 1873-1874. El golpe del 3 de enero de 1874 cierra el periodo parlamentario y el 29 de diciembre de 1874 un pronunciamiento en Sagunto proclama rey a Alfonso XII. OpenHistoricalMap no tiene un polígono propio para este periodo; el mapa usa las regiones de 1833 que OpenHistoricalMap da por vigentes en esta fecha como referencia, aunque la administración se organizaba por provincias."
+    entidades:
+      - {rel: 2959467, nombre: "Reino de Portugal", linaje: portugal}
+      - {rel: 2860664, nombre: "España", linaje: espana}
+      - {rel: 2803708, nombre: "Galicia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805288, nombre: "Asturias", linaje: espana, forzar_nombre: true}
+      - {rel: 2828861, nombre: "León", linaje: espana, forzar_nombre: true}
+      - {rel: 2828834, nombre: "Castilla la Vieja", linaje: espana, forzar_nombre: true}
+      - {rel: 2974111, nombre: "Navarra", linaje: espana, forzar_nombre: true}
+      - {rel: 2855651, nombre: "Provincias Vascongadas", linaje: espana, forzar_nombre: true}
+      - {rel: 2806617, nombre: "Aragón", linaje: espana, forzar_nombre: true}
+      - {rel: 2806616, nombre: "Cataluña", linaje: espana, forzar_nombre: true}
+      - {rel: 2806614, nombre: "Valencia", linaje: espana, forzar_nombre: true}
+      - {rel: 2829037, nombre: "Murcia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805410, nombre: "Extremadura", linaje: espana, forzar_nombre: true}
+      - {rel: 2806609, nombre: "Andalucía", linaje: espana, forzar_nombre: true}
+      - {rel: 2806620, nombre: "Baleares", linaje: espana, forzar_nombre: true}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 27
+    year: 1931
+    label: "1931"
+    fecha: "1931-04-14"
+    titulo: "La Segunda República"
+    texto: "El 14 de abril de 1931, dos días después de unas elecciones municipales, se proclama la Segunda República y Alfonso XIII sale de España. La Constitución se aprueba el 9 de diciembre de 1931 y el periodo dura hasta 1939. El mapa dibuja solo el contorno del Estado, sin divisiones interiores, y Portugal es una república desde 1910."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {rel: 2860484, nombre: "España", linaje: espana}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 28
+    year: 1939
+    label: "1939"
+    fecha: "1939-04-01"
+    titulo: "Fin de la guerra y comienzo de la dictadura"
+    texto: "El 1 de abril de 1939 termina la guerra civil iniciada con el golpe militar del 17 y 18 de julio de 1936. El régimen de Francisco Franco, jefe del Estado en la zona sublevada desde el 1 de octubre de 1936, se extiende a todo el territorio y dura hasta su muerte el 20 de noviembre de 1975. Las estimaciones de víctimas de la guerra varían mucho según la fuente y este mapa no las dibuja. Tampoco dibuja zonas ni frentes: solo el contorno del Estado."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {rel: 2862761, nombre: "España", linaje: espana}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 29
+    year: 1977
+    label: "1977"
+    fecha: "1977-06-15"
+    titulo: "Las primeras elecciones generales de la democracia"
+    texto: "El 15 de junio de 1977 se celebran las primeras elecciones generales desde febrero de 1936. Siguen a la muerte de Franco en 1975 y al referéndum de la Ley para la Reforma Política del 15 de diciembre de 1976. Las Cortes elegidas redactan la Constitución de 1978. El mapa dibuja el contorno del Estado: las comunidades autónomas aún no existen."
+    entidades:
+      - {rel: 2962107, nombre: "Portugal", linaje: portugal}
+      - {rel: 2860344, nombre: "España", linaje: espana}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 30
+    year: 1983
+    label: "1983"
+    titulo: "El Estado de las autonomías"
+    texto: "La Constitución de 1978 permite constituir comunidades autónomas. Los estatutos del País Vasco y de Cataluña se aprueban en 1979 y los cuatro últimos de los diecisiete, el 25 de febrero de 1983. El mapa dibuja las comunidades de la península y de Baleares según OpenHistoricalMap, todas con el mismo color: solo cambian sus límites. Canarias queda fuera de la ventana; Ceuta y Melilla no eran comunidades."
+    entidades:
+      - {rel: 2962107, nombre: "Portugal", linaje: portugal}
+      - {rel: 2860344, nombre: "España", linaje: espana}
+      - {rel: 2803708, nombre: "Galicia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805285, nombre: "Asturias", linaje: espana, forzar_nombre: true}
+      - {rel: 2805295, nombre: "Cantabria", linaje: espana, forzar_nombre: true}
+      - {rel: 2805381, nombre: "Euskadi", linaje: espana, forzar_nombre: true}
+      - {rel: 2806619, nombre: "Navarra", linaje: espana, forzar_nombre: true}
+      - {rel: 2806618, nombre: "La Rioja", linaje: espana, forzar_nombre: true}
+      - {rel: 2806617, nombre: "Aragón", linaje: espana, forzar_nombre: true}
+      - {rel: 2806616, nombre: "Cataluña", linaje: espana, forzar_nombre: true}
+      - {rel: 2805405, nombre: "Castilla y León", linaje: espana, forzar_nombre: true}
+      - {rel: 2806612, nombre: "Madrid", linaje: espana, forzar_nombre: true}
+      - {rel: 2806615, nombre: "Castilla-La Mancha", linaje: espana, forzar_nombre: true}
+      - {rel: 2806614, nombre: "Comunidad Valenciana", linaje: espana, forzar_nombre: true}
+      - {rel: 2806613, nombre: "Región de Murcia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805410, nombre: "Extremadura", linaje: espana, forzar_nombre: true}
+      - {rel: 2806609, nombre: "Andalucía", linaje: espana, forzar_nombre: true}
+      - {rel: 2806620, nombre: "Islas Baleares", linaje: espana, forzar_nombre: true}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 31
+    year: 2026
+    label: "hoy"
+    titulo: "España hoy"
+    texto: "España se organiza en diecisiete comunidades autónomas y dos ciudades autónomas, Ceuta y Melilla; ingresó en la Comunidad Económica Europea el 1 de enero de 1986. El mapa dibuja las comunidades de la península y de Baleares según OpenHistoricalMap, con el mismo color y sus límites. Canarias, Ceuta y Melilla quedan fuera de la ventana. Gibraltar es un territorio británico de ultramar."
+    entidades:
+      - {rel: 2943761, nombre: "Portugal", linaje: portugal}
+      - {rel: 2860344, nombre: "España", linaje: espana}
+      - {rel: 2803708, nombre: "Galicia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805285, nombre: "Asturias", linaje: espana, forzar_nombre: true}
+      - {rel: 2805295, nombre: "Cantabria", linaje: espana, forzar_nombre: true}
+      - {rel: 2805381, nombre: "Euskadi", linaje: espana, forzar_nombre: true}
+      - {rel: 2806619, nombre: "Navarra", linaje: espana, forzar_nombre: true}
+      - {rel: 2806618, nombre: "La Rioja", linaje: espana, forzar_nombre: true}
+      - {rel: 2806617, nombre: "Aragón", linaje: espana, forzar_nombre: true}
+      - {rel: 2806616, nombre: "Cataluña", linaje: espana, forzar_nombre: true}
+      - {rel: 2805405, nombre: "Castilla y León", linaje: espana, forzar_nombre: true}
+      - {rel: 2806612, nombre: "Madrid", linaje: espana, forzar_nombre: true}
+      - {rel: 2806615, nombre: "Castilla-La Mancha", linaje: espana, forzar_nombre: true}
+      - {rel: 2806614, nombre: "Comunidad Valenciana", linaje: espana, forzar_nombre: true}
+      - {rel: 2806613, nombre: "Región de Murcia", linaje: espana, forzar_nombre: true}
+      - {rel: 2805410, nombre: "Extremadura", linaje: espana, forzar_nombre: true}
+      - {rel: 2806609, nombre: "Andalucía", linaje: espana, forzar_nombre: true}
+      - {rel: 2806620, nombre: "Islas Baleares", linaje: espana, forzar_nombre: true}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
 
 hitos:
   - {year: 74, label: "73/74", titulo: "Derecho latino", texto: "Vespasiano concede el derecho latino a las comunidades de Hispania, base de los municipios flavios. La fecha exacta del edicto se discute.", corte: 2, debatida: true}
@@ -361,3 +514,22 @@ hitos:
   - {year: 1469, label: "1469", titulo: "Boda de Isabel y Fernando", texto: "Se casan la heredera de Castilla y el heredero de Aragón, un matrimonio que unirá a las dos dinastías.", corte: 19, debatida: false}
   - {year: 1580, label: "1580", titulo: "Felipe II, rey de Portugal", texto: "Felipe II es reconocido rey de Portugal y toda la península queda bajo un mismo monarca.", corte: 22, debatida: false}
   - {year: 1640, label: "1640", titulo: "Portugal recupera su rey", texto: "Una sublevación en Lisboa proclama rey a Juan IV de Braganza y comienza la guerra de Restauración.", corte: 22, debatida: false}
+  - {year: 1808, label: "1808", titulo: "Levantamiento del 2 de mayo", texto: "El 2 de mayo de 1808 Madrid se levanta contra las tropas francesas y empieza la guerra de la Independencia. Entre el 5 y el 6 de mayo las abdicaciones de Bayona pasan la corona a Napoleón, que en junio nombra rey a su hermano José.", corte: 24, debatida: false}
+  - {year: 1814, label: "1814", titulo: "Vuelve Fernando VII", texto: "En marzo de 1814 Fernando VII regresa a España y el decreto del 4 de mayo deja sin efecto la Constitución de 1812 y la obra de las Cortes de Cádiz.", corte: 24, debatida: false}
+  - {year: 1820, label: "1820", titulo: "Pronunciamiento de Riego", texto: "El 1 de enero de 1820 Rafael del Riego, al frente de un batallón del ejército expedicionario, se pronuncia en Las Cabezas de San Juan. En marzo Fernando VII jura la Constitución de 1812 y empieza el trienio liberal, que dura hasta 1823.", corte: 24, debatida: false}
+  - {year: 1833, label: "1833/1840", titulo: "Primera guerra carlista", texto: "Muerto Fernando VII, su hermano Carlos María Isidro no reconoce a la heredera, Isabel, y se proclama rey. La guerra enfrenta a carlistas e isabelinos entre 1833 y 1840; el convenio de Vergara de agosto de 1839 pone fin a la lucha en el norte y en 1840 acaban los combates en el Maestrazgo.", corte: 25, debatida: false}
+  - {year: 1868, label: "1868", titulo: "La revolución de septiembre", texto: "En septiembre de 1868 un pronunciamiento iniciado en Cádiz y la batalla de Alcolea derriban a Isabel II, que sale hacia Francia. La Constitución de 1869 establece una monarquía con sufragio universal masculino.", corte: 26, debatida: false}
+  - {year: 1874, label: "1874", titulo: "Golpe de Pavía y Restauración", texto: "El 3 de enero de 1874 el general Pavía disuelve las Cortes. El 29 de diciembre de 1874 el pronunciamiento de Martínez Campos en Sagunto proclama rey a Alfonso XII.", corte: 26, debatida: false}
+  - {year: 1898, label: "1898", titulo: "Guerra con Estados Unidos", texto: "Tras la guerra de 1898, el Tratado de París del 10 de diciembre renuncia a la soberanía sobre Cuba y cede Puerto Rico, Guam y Filipinas a Estados Unidos. Estos territorios quedan fuera de la ventana del mapa.", corte: 26, debatida: false}
+  - {year: 1900, label: "1900", titulo: "Cambio de siglo", texto: "En 1900 el censo registra unos 18,6 millones de habitantes en España. Las colonias perdidas en 1898 ya están fuera del mapa.", corte: 26, debatida: false}
+  - {year: 1923, label: "1923", titulo: "Dictadura de Primo de Rivera", texto: "El 13 de septiembre de 1923 el capitán general de Cataluña, Miguel Primo de Rivera, se pronuncia en Barcelona y el rey Alfonso XIII lo nombra jefe del Directorio. La dictadura dura hasta enero de 1930.", corte: 27, debatida: false}
+  - {year: 1932, label: "1932", titulo: "Estatuto de Cataluña", texto: "El 9 de septiembre de 1932 las Cortes aprueban el Estatuto de Autonomía de Cataluña, el primero de la Segunda República.", corte: 27, debatida: false}
+  - {year: 1933, label: "1933", titulo: "Primer voto de las mujeres en unas generales", texto: "El 19 de noviembre de 1933 se celebran las primeras elecciones generales en las que votan las mujeres, que tenían ese derecho desde la Constitución de 1931. Habían votado antes en elecciones municipales parciales, el 23 de abril de 1933.", corte: 27, debatida: false}
+  - {year: 1934, label: "1934", titulo: "Octubre de 1934", texto: "En octubre de 1934, tras la entrada de ministros de la CEDA en el gobierno, hay una huelga general revolucionaria y una insurrección armada en Asturias que el ejército sofoca en unas dos semanas. En Cataluña se proclama el 6 de octubre el Estado catalán dentro de la República federal, y la autonomía catalana queda suspendida.", corte: 27, debatida: false}
+  - {year: 1936, label: "1936", titulo: "Estatuto vasco", texto: "El 1 de octubre de 1936, ya empezada la guerra, las Cortes reunidas en Madrid aprueban el Estatuto de Autonomía del País Vasco. El 7 de octubre se constituye el primer Gobierno Vasco.", corte: 27, debatida: false}
+  - {year: 1960, label: "1960", titulo: "Plan de Estabilización", texto: "En julio de 1959 el gobierno aprueba el Plan de Estabilización, que se aplica a lo largo de 1960 y abre la economía al exterior.", corte: 29, debatida: false}
+  - {year: 1975, label: "1975", titulo: "Muerte de Franco", texto: "Francisco Franco muere el 20 de noviembre de 1975 y el 22 de noviembre Juan Carlos I es proclamado rey.", corte: 29, debatida: false}
+  - {year: 1978, label: "1978", titulo: "Constitución", texto: "La Constitución se aprueba en referéndum el 6 de diciembre de 1978, el rey la sanciona el 27 de diciembre y se publica en el BOE el 29 de diciembre.", corte: 29, debatida: false}
+  - {year: 1979, label: "1979", titulo: "Municipales de 1979", texto: "El 3 de abril de 1979 se celebran las primeras elecciones municipales democráticas desde la Segunda República.", corte: 29, debatida: false}
+  - {year: 1981, label: "1981", titulo: "23-F", texto: "El 23 de febrero de 1981 un grupo de guardias civiles entra en el Congreso durante la votación de investidura del presidente del gobierno. El rey emite un mensaje televisado esa madrugada y los asaltantes se rinden el 24 de febrero.", corte: 30, debatida: false}
+  - {year: 1986, label: "1986", titulo: "CEE y referéndum de la OTAN", texto: "España ingresa en la Comunidad Económica Europea el 1 de enero de 1986. El 12 de marzo de 1986 un referéndum pregunta si debe permanecer en la OTAN con condiciones y gana el sí.", corte: 30, debatida: false}

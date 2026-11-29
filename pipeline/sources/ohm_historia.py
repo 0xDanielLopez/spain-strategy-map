@@ -31,7 +31,7 @@ from .natural_earth import NaturalEarth
 
 ENDPOINT = "https://overpass-api.openhistoricalmap.org/api/interpreter"
 USER_AGENT = "spain-strategy-map/1.0 (open-source map project)"
-SNAPSHOT = "2026-11-28"  # pinned like natural_earth's TAG: a path built from today's date would re-download a changed database
+SNAPSHOT = "2026-11-29"  # pinned like natural_earth's TAG: a path built from today's date would re-download a changed database
 RAW_FILE = f"{SNAPSHOT}/ohm_relations.json"
 CORTES = DATA / "historia" / "cortes.yaml"
 
@@ -41,7 +41,7 @@ LAND_COUNTRIES = {"ESP": "iberia", "PRT": "iberia", "AND": "iberia", "GIB": "ibe
 BALEARIC_CENTRE = (1.0, 38.0, 4.8, 40.4)  # a ring whose bbox centre is here is an island, not the peninsula
 
 LINAJES = ("roma", "cartago", "suevos", "visigodos", "bizancio", "al-andalus", "asturias-leon-castilla",
-           "pamplona-navarra", "aragon", "cataluna", "portugal", "carolingios", "otros")
+           "pamplona-navarra", "aragon", "cataluna", "portugal", "carolingios", "espana", "otros")
 
 # licence value (lower case, normalised) -> (canonical name, rank). Higher rank = more restrictive. No tag = CC0.
 ALLOWED_LICENCES = {"cc0-1.0": ("CC0-1.0", 0), "cc0": ("CC0-1.0", 0), "cc-by-4.0": ("CC-BY-4.0", 1), "cc by 4.0": ("CC-BY-4.0", 1)}

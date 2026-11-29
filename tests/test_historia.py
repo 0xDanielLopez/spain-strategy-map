@@ -58,7 +58,7 @@ class Yaml(unittest.TestCase):
 
     def test_real_cortes_file(self):
         doc = O.load_cortes()
-        self.assertEqual(len(doc["cortes"]), 23)
+        self.assertEqual(len(doc["cortes"]), 31)
         ids = O.used_rel_ids(doc)
         self.assertTrue(set(ids).isdisjoint({2974349, 2974173}))  # CC BY-SA relations
         for c in doc["cortes"]:

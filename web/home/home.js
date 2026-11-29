@@ -2002,7 +2002,7 @@ function histLegend() {
 }
 /* Timeline bar: fixed along the bottom of the map; its place depends on nothing but the viewport. Desktop = proportional to time with era bands, a tick per cut and
    diamonds for the hitos; phone = equal steps (>= 16 px per cut). Pointer events with capture, snapping to the nearest tick in pixels. */
-const HERAS = [['Hispania romana', 'Roma', -218, 409, '#8e6bb0'], ['Visigodos', 'Visig.', 409, 711, '#a07b3c'], ['al-Ándalus y reinos cristianos', 'al-Ándalus y reinos', 711, 1440, '#2a9d8f'], ['Monarquía hispánica', 'Monarquía', 1440, 1716, '#b5483a']];
+const HERAS = [['Hispania romana', 'Roma', -218, 409, '#8e6bb0'], ['Visigodos', 'Visig.', 409, 711, '#a07b3c'], ['al-Ándalus y reinos cristianos', 'al-Ándalus y reinos', 711, 1440, '#2a9d8f'], ['Monarquía hispánica', 'Monarquía', 1440, 1716, '#b5483a'], ['De 1716 a hoy', '1716-hoy', 1716, 2026, '#6b7280']];
 const histYear = (c) => (c.year < 0 ? `${-c.year} a. C.` : String(c.year));
 const histPct = (f) => (f * 100).toFixed(3) + '%';
 function histBarBuild() {

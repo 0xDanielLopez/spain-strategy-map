@@ -1330,8 +1330,8 @@ After editing the yaml run `process ohm_historia` and `build historia --force`. 
 ```jsonc
 {
   "meta": {"attribution": "...", "ohm_credit": "...", "licencia": "CC BY 4.0 y CC0", "licencias_usadas": ["CC-BY-4.0","CC0-1.0"],
-           "ign": true, "fuente": "OpenHistoricalMap", "origen": "ohm_historia", "snapshot": "2026-11-28", "fetched": "2026-11-28",
-           "aviso": "Límites aproximados", "box": {"w": 1000, "h": 0}, "cell": 0.5, "cortes_total": 23,
+           "ign": true, "fuente": "OpenHistoricalMap", "origen": "ohm_historia", "snapshot": "2026-11-29", "fetched": "2026-11-29",
+           "aviso": "Límites aproximados", "box": {"w": 1000, "h": 0}, "cell": 0.5, "cortes_total": 31,
            "cortes_descartados": [{"corte": 0, "motivo": ""}], "descartes": [{"corte": 0, "rel": 0, "nombre": "", "motivo": ""}],
            "linajes_nombres": {"roma": "Roma"}},
   "linajes": {"roma": "#8e6bb0"},
@@ -1348,13 +1348,19 @@ After editing the yaml run `process ohm_historia` and `build historia --force`. 
   world coordinates, Canarias out of scope), one decimal; outer rings clockwise and holes counter-clockwise on screen, so nonzero and
   even-odd both work. Shapes of a cut never overlap: each is carved by those after it in `entidades` (paint order).
 - `linajes`: stable colour per lineage (roma, cartago, suevos, visigodos, bizancio, al-andalus, asturias-leon-castilla, pamplona-navarra,
-  aragon, cataluna, portugal, carolingios, otros). `desde`/`hasta`: OHM start and end date text without year padding ("722", "1139-07-25",
+  aragon, cataluna, portugal, carolingios, espana, otros). `desde`/`hasta`: OHM start and end date text without year padding ("722", "1139-07-25",
   "-218-03"), null when OHM has none. `aprox` (with `sustituto` = the year whose shape is drawn) marks a shape borrowed from another year.
 - `relleno: true` (rel null, nombre "Zona andalusí (límite sin fuente)"): peninsula land minus every shape of the cut, to hatch; only in the
   cuts 13-16. `cobertura` = share of the peninsula land covered by OHM shapes (no fill); `cobertura_relleno` with the fill.
 - `antes` (cuts 8 and 20): the state the day before; `entidades` is the state after. `parcial`: why the cut may cover less than 90 %.
 - `label` is the text to show (debated dates as ranges, "718/722"); `year` is the drawn year. `hitos` are milestones without their own cut,
   placed at the nearest cut (`corte`).
+- Cuts 24-31 (1812, 1833, 1873, 1931, 1939, 1977, 1983, today; the last one has `year` 2026 and `label` "hoy") extend the map to today. Lineage `espana`
+  (colour #b5483a, same as the 1716 outline) is the ONE lineage of the State of Spain and of every internal division of it (regions of 1833, autonomous
+  communities of 1983 and today): same colour, only the white borders differ, so no region gets a medieval colour. The optional dates 1900, 1923, 1960 and 1975
+  are milestones (`hitos`, one each, placed at the nearest cut), not cuts. Cuts 25 and 26 carry a `parcial` note (Castilla la Nueva has no OHM polygon and stays as undivided Spain);
+  the coverage of the new cuts is 100 %. The Napoleonic empire relation (2696587) is not drawn: one of its ways carries the licence text "CC-BY 4.0" (not in the
+  allow list of `ohm_historia.ALLOWED_LICENCES`, so it blocks the build; the filter is not relaxed).
 - Land: Natural Earth 1:50m (Spain, Portugal, Andorra, France inside the window); the 3-mile maritime buffer of OHM is clipped away.
   Gibraltar (`sin_recorte`) is not clipped. Licence: the most restrictive of the ways; CC BY-SA, ODbL and unknown values stop the build.
 - Checks (builder `check()`): cuts + dropped = `cortes_total`, path and colour of every entity, licences, size, coverage per cut (FAIL below 90 %

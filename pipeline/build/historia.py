@@ -62,6 +62,7 @@ LINAJE_COLORS = {
     "cataluna": "#d9822b",
     "portugal": "#7cc27d",
     "carolingios": "#8a93c9",
+    "espana": "#b5483a",
     "otros": "#9aa0a6",
 }
 LINAJE_NOMBRES = {
@@ -77,6 +78,7 @@ LINAJE_NOMBRES = {
     "cataluna": "Cataluña",
     "portugal": "Portugal",
     "carolingios": "Carolingios",
+    "espana": "España",
     "otros": "Otros",
 }
 RELLENO_NOMBRE = "Zona andalusí (límite sin fuente)"
