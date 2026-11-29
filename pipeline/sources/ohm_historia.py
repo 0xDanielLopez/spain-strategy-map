@@ -127,6 +127,8 @@ def load_cortes(path: Path = CORTES) -> dict:
     for h in doc.get("hitos") or []:
         if not isinstance(h, dict) or h.get("corte") not in ids or not h.get("titulo") or not isinstance(h.get("year"), int):
             raise ValueError(f"hito {h!r}: needs year, titulo and a corte that exists")
+        if h.get("fuente") is not None and not (isinstance(h["fuente"], str) and h["fuente"].startswith("https://") and " " not in h["fuente"]):
+            raise ValueError(f"hito {h!r}: fuente must be one https:// URL")
     if not all(isinstance(x, int) for x in doc.get("reserva") or []):
         raise ValueError("reserva must be a list of relation ids")
     return doc

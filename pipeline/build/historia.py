@@ -689,6 +689,11 @@ def check_doc(doc: dict, size: int, interim_path: Path | None = None, zonas: dic
     else:
         res.append(("FAIL", f"historia.json: {len(cuts)} cuts + {len(dropped)} dropped do not add up to cortes_total {total}"))
 
+    bad_fuente = [h.get("titulo") for h in doc.get("hitos") or [] if h.get("fuente") is not None
+                  and not (isinstance(h["fuente"], str) and h["fuente"].startswith("https://"))]
+    if bad_fuente:
+        res.append(("FAIL", f"historia.json: hitos with a fuente that is not an https:// URL: {bad_fuente}"))
+
     bad_ent = []
     n_ent = n_ext = 0
     zd = (zonas or {}).get("d") or {}

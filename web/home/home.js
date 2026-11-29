@@ -2337,7 +2337,7 @@ function histPanel() {
   const ents = cut.entidades.map((e) => `<li><span class="n"><i class="sw${e.relleno || e.aprox ? ' hatch' : ''}" style="--c:${esc(histColor(e))}"></i>${esc(e.nombre)}</span>${histDates(e) ? `<small>${esc(histDates(e))}</small>` : ''}</li>`).join('');
   h += `<h3 class="t-h">Entidades en este corte</h3><ul class="hl2">${ents}</ul><p class="cap">${esc(D2.meta.aviso || 'Límites aproximados')}. Lo rayado es aproximado o sin fuente. Las fechas son las de la versión del dibujo, no la vida del reino.</p>`;
   for (const k of histTraced(cut)) h += `<p class="cap">${histCredit(D2.meta.trazados[k] || {})}</p>`;
-  if (hitos.length) h += `<h3 class="t-h">Hitos de este periodo</h3><ul class="hh">${hitos.map(([x, k]) => `<li${HS.focus === k ? ' class="on"' : ''}><button type="button" data-h="${k}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}</p></li>`).join('')}</ul>`;
+  if (hitos.length) h += `<h3 class="t-h">Hitos de este periodo</h3><ul class="hh">${hitos.map(([x, k]) => `<li${HS.focus === k ? ' class="on"' : ''}><button type="button" data-h="${k}"><b>${esc(x.label)}</b> ${esc(x.titulo)}</button><p class="cap">${esc(x.texto)}${x.debatida ? ' Fecha debatida.' : ''}${x.fuente && /^https:\/\//.test(x.fuente) ? ` <a href="${esc(x.fuente)}" target="_blank" rel="noopener">Fuente</a>` : ''}</p></li>`).join('')}</ul>`;
   const keep = HS.pcut === i; HS.pcut = i; HS.focus = null;
   body.innerHTML = h; if (!keep) { body.scrollTop = 0; $('panel').scrollTop = 0; }
   body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { const t = body.scrollTop; histSetCut(+b.dataset.m); body.scrollTop = t; }; });

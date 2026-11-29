@@ -1515,7 +1515,7 @@ It also writes `historia_zonas.json`. Target under 800 kB, `check` fails at 1 MB
                              "aprox": false, "relleno": false, "licencia": "CC-BY-4.0", "sustituto": 1199, "d": "M10 20 L30 40 Z"},
                             {"rel": null, "nombre": "Zona sublevada", "linaje": "zona-sublevada", "desde": null, "hasta": null, "aprox": true,
                              "relleno": false, "licencia": "CC-BY-4.0", "trazado": "zonas-1936", "ext": "zonas-1936/zona_b"}]}],
-  "hitos": [{"year": 74, "label": "73/74", "titulo": "", "texto": "", "corte": 2, "debatida": true}]
+  "hitos": [{"year": 74, "label": "73/74", "titulo": "", "texto": "", "corte": 2, "debatida": true, "fuente": "https://example.org/source"}]
 }
 ```
 
@@ -1530,7 +1530,7 @@ It also writes `historia_zonas.json`. Target under 800 kB, `check` fails at 1 MB
 - `antes` (cuts 8 and 20): the state the day before; `entidades` is the state after. `parcial`: why the cut may cover less than 90 %.
 - `label` is the text to show (debated dates as ranges, "718/722"); `year` is the drawn year, a number that grows from cut to cut: it
   is also the link (`#h=<year>`) and the place on the timeline, so cuts of the same year take a decimal (1936.5, 1936.9) and the
-  tick shows the whole year. A whole year in the link (`#h=1937`) opens the first cut of that year (1937.9); a decimal, the nearest cut. `hitos` are milestones without their own cut, placed at the nearest cut (`corte`).
+  tick shows the whole year. A whole year in the link (`#h=1937`) opens the first cut of that year (1937.9); a decimal, the nearest cut. `hitos` are milestones without their own cut, placed at the nearest cut (`corte`). `fuente` is optional: one `https://` URL, shown as a "Fuente" link after the hito text; the check and `load_cortes` reject any other value.
 - Cuts 24-35 (1812, 1833, 1873, 1931, the Civil War cuts 28-31, 1939, 1977, 1983, today; the last one has `year` 2026 and `label` "hoy") extend the map to today. Lineage `espana`
   (colour #b5483a, same as the 1716 outline) is the ONE lineage of the State of Spain and of every internal division of it (regions of 1833, autonomous
   communities of 1983 and today): same colour, only the white borders differ, so no region gets a medieval colour. The optional dates 1900, 1923, 1960 and 1975

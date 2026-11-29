@@ -90,6 +90,24 @@ class Yaml(unittest.TestCase):
             with self.assertRaises(ValueError, msg=ent):
                 self._load(base % (ent, year))
 
+    def test_hito_fuente(self):
+        base = ('cortes:\n  - {id: 1, year: 1900, label: "a", titulo: "t", texto: "x. y.", entidades: [{rel: 1, nombre: "A", linaje: espana}]}\n'
+                'hitos:\n  - {year: 1900, label: "1900", titulo: "t", texto: "x", corte: 1%s}\n')
+        doc = self._load(base % ', fuente: "https://example.org/a.pdf"')
+        self.assertEqual(doc["hitos"][0]["fuente"], "https://example.org/a.pdf")
+        self._load(base % "")  # optional
+        for bad in ', fuente: "http://example.org"', ', fuente: "ftp://x"', ', fuente: ""', ', fuente: "https://a b"', ", fuente: 5":
+            with self.assertRaises(ValueError, msg=bad):
+                self._load(base % bad)
+        res = H.check_doc({"meta": {}, "linajes": {}, "cortes": [], "hitos": [{"titulo": "t", "fuente": "http://x"}]}, 100)
+        self.assertTrue(any(r[0] == "FAIL" and "fuente" in r[1] for r in res))
+
+    def test_real_hitos_fuente(self):
+        doc = O.load_cortes()
+        eta = [h for h in doc["hitos"] if h.get("fuente")]
+        self.assertEqual(len(eta), 9)
+        self.assertTrue(all(h["fuente"].startswith("https://") for h in eta))
+
     def test_real_civil_war_cuts(self):
         doc = O.load_cortes()
         gc = [c for c in doc["cortes"] if any("trazado" in e for e in c["entidades"])]
