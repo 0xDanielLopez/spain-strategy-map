@@ -5,6 +5,7 @@
 - Solo agregados: códigos (INE, provincia, comunidad), nombres de organismos públicos y números.
 - Cifras de delitos conocidos por municipio, provincia y comunidad (Ministerio del Interior).
 - Recuentos de disposiciones del BOJA por año, sección y organismo emisor.
+- Víctimas mortales del terrorismo (listado de indemnizados del Ministerio del Interior) solo como recuentos por municipio del acto y por año: nunca nombres ni detalle por atentado; los municipios con menos de 5 se agrupan como "1-4".
 - Contratación menor de la Junta de Andalucía agregada por provincia y órgano de contratación: número de contratos, euros sin IVA, ofertas únicas y tramos de importe.
 
 ## Qué no publica nunca
@@ -12,10 +13,11 @@
 - Nombres, NIF, DNI o NIE de personas físicas ni de autónomos.
 - Adjudicatarios, licitadores, títulos, descripciones o textos de anuncios.
 - Datos de contacto, direcciones de personas ni filas individuales de contratos.
+- Nombres, edades ni detalle por atentado (fecha, lugar y número) de víctimas del terrorismo.
 - Los ficheros descargados en bruto: viven en `data/raw/` y `data/interim/`, que Git ignora.
 
 Los emisores del BOJA que no parecen un organismo público se agrupan como "Otros emisores", sin nombre. El pipeline
-comprueba la estructura de cada fichero de salida antes de escribirlo y rechaza claves de persona y patrones de
+comprueba la estructura de cada fichero de salida antes de escribirlo y rechaza claves de persona (también nombre, name, edad, age y víctima en terrorismo.json) y patrones de
 DNI, NIE o NIF. Los tests usan solo datos inventados.
 
 ## Cómo pedir una retirada

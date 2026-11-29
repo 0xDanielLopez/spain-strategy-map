@@ -384,3 +384,18 @@ body.hist .rcard,body.sc .rcard{display:none!important}
 .ps-sel span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .ps-sel select{width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:0 8px}
 .ps-top{counter-reset:ps}
+
+/* terrorismo */
+.te-circles{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}
+.te-c{fill:#3f5163;fill-opacity:.8;stroke:#fff;stroke-width:1}.te-h{fill:none;stroke:#3f5163;stroke-width:1.3}
+.eyebrow.te-eb{color:#3f5163}
+.te-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.te-n li{border:1px solid var(--line);border-radius:12px;padding:8px 8px 6px;text-align:center}
+.te-n b{display:block;font:700 22px/1.2 var(--head);color:#3f5163}.te-n span{font-size:12px;color:var(--muted)}
+.te-sel{font-size:15px;margin:0 0 14px;padding:10px 12px;border-left:4px solid #3f5163;background:#f0f3f6;border-radius:6px}
+.te-chart{margin:0 0 2px}.te-ch{display:block;max-width:100%}.te-g{stroke:#dfe5e2;stroke-width:1}.te-t{font-size:10px;fill:#5b6b68}.te-l{font-size:10px;font-weight:700;fill:#16211f}
+a.full.te-eta{background:#3f5163;border-color:#3f5163}
+.legend svg{flex:none;display:block}
+body.terr .legend{border-radius:999px}@media (max-width:760px){body.terr .legend{border-radius:14px}.legend .te-lh{display:none}.legend .te-ns{font-style:italic}}
+@media (max-width:760px){.te-n b{font-size:19px}}
+.legend .te-lh{color:var(--ink);font-weight:600}
+.te-s{fill:none;stroke:#b45309;stroke-width:2.2}

@@ -1486,6 +1486,33 @@ holding ONE Access file, `Liquidaciones2024.accdb`, 445 MB), builder `pipeline/b
 - Licence: Hacienda's aviso legal (same as `pmp.json`): reuse allowed if the source is cited ("Origen de los datos: Ministerio de Hacienda"), the date of
   the last update is mentioned, the meaning is not distorted and no endorsement is suggested. The data are public bodies and amounts only.
 
+### terrorismo.json
+
+Deaths by terrorism per Spanish municipality of the act and per year, all authorships (the source does not say who did it). Source
+`interior_fallecidos` (`pipeline/sources/interior_fallecidos.py`: the Ministerio del Interior PDF "Fallecidos terrorismo indemnizados Ministerio
+Interior", document of 2022-03-21, read from the Wayback copy pinned by SHA-1 because the ministry answers 403 to scripts), builder
+`pipeline/build/terrorismo.py` (`fetch interior_fallecidos`, `process interior_fallecidos`, `build terrorismo`). Under 10 kB.
+
+```jsonc
+{
+  "meta": {"titulo", "universo", "origen": "Origen de los datos: Ministerio del Interior", "url", "fecha_documento": "2022-03-21", "fecha_enlace": "2022-08-11",
+           "elaboracion", "total": 1451, "en_espana": 0, "extranjero": 0, "umbral": 5},
+  "municipios": {"28079": 400, "01001": "1-4"},        // INE code -> persons; "1-4" when fewer than `umbral`
+  "anual": {"espana": {"1980": 0}, "extranjero": {"1980": 0}}   // persons by year of the act
+}
+```
+
+- Counts are persons, not acts. The PDF has one row per victim (with the name); `process` counts each row and drops the name. Nothing else about a
+  person, and no per-act record (date + place + count), is kept in `data/interim` or published.
+- A municipality with 1 to 4 victims is the string `"1-4"`, never the exact number, anywhere public. Municipalities without victims are absent.
+- `process` fails unless the parsed victims equal the `TOTAL` line printed by the PDF, every place matches a municipality (or is abroad, province
+  `PAISES EXTRANJEROS`) and matched + abroad = total. Places are matched by normalised name inside the province; `data/terrorismo/lugares.yaml` holds the
+  reviewed overrides ("PLACE|PROVINCE" -> INE code + note: spelling variants such as Rentería -> Errenteria, short names such as Vitoria).
+- Check (`pipeline check`): yearly counts add up to `meta.total`; `en_espana` = sum of `anual.espana`; no municipal integer below 5; every key is an
+  INE code of `simple.json`; no key named name, nombre, age, edad or victim; under 60 kB.
+- Licence: Ley 37/2007 and the aviso legal of interior.gob.es: cite "Origen de los datos: Ministerio del Interior", mention the date of the last update
+  (2022-03-21), do not distort the meaning or suggest the ministry takes part.
+
 
 ### historia_poblacion.json
 

@@ -1,0 +1,11 @@
+# Reviewed matches "PLACE|PROVINCE" (as the Interior PDF writes them) -> current INE municipality. Only places the automatic
+# match (normalised name inside the province) cannot resolve. Place names only: no victim data here.
+"AMOREBIETA-ECHANO|VIZCAYA": {ine: "48003", nota: "Amorebieta-Etxano (spelling)"}
+"ARRASATE O MONDRAGÓN|GUIPÚZCOA": {ine: "20055", nota: "Arrasate / Mondragón (two names joined by O)"}
+"BARACALDO|VIZCAYA": {ine: "48013", nota: "Barakaldo (Spanish spelling)"}
+"IZURZA|VIZCAYA": {ine: "48050", nota: "Izurtza (spelling)"}
+"LEGUTIANO|ÁLAVA": {ine: "01058", nota: "Legutio (Spanish spelling)"}
+"RENTERÍA|GUIPÚZCOA": {ine: "20067", nota: "Errenteria (Spanish spelling)"}
+"SALVATIERRA O AGURAIN|ÁLAVA": {ine: "01051", nota: "Agurain / Salvatierra (two names joined by O)"}
+"SOPELANA|VIZCAYA": {ine: "48085", nota: "Sopela (Spanish spelling)"}
+"VITORIA|ÁLAVA": {ine: "01059", nota: "Vitoria-Gasteiz (short name)"}

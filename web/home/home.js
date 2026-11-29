@@ -149,6 +149,7 @@ let W = 0, H = 0, dpr = 1, raf = 0;
 const view = { k: 1, cx: 500, cy: 460 };
 const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
+  if (TE.on) { if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: open ? H * 0.45 - 20 : 48 + 20 + 84 }; } return { l: 0, r: 384, t: 4, b: 12 + 96 + 8 }; }
   if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : 48) + 110 }; }
   if (HS.on) return { l: 0, r: 384, t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 }; // the timeline bar and the legend above it
   return { l: 0, r: 384, t: 4, b: 128 };
@@ -204,6 +205,7 @@ function drawTop() {
   if (st.sel != null && PATHS[st.sel] && !(HS.on && histCanary(st.sel))) outline(st.sel, 2.4, css('--b', '#b45309'));
   drawFuel();
   drawRadar(performance.now());
+  teDraw();
 }
 /* city labels */
 let LABELS = [], MARKS = [];
@@ -220,8 +222,8 @@ function buildLabels() {
 function updateLabels() {
   const key = st.key, b = breaks(key);
   LABELS.forEach((L) => {
-    if (PS.on) { // Personajes: the name only, no value of the indicator (the dot has the colour of the map)
-      L.el.innerHTML = `<i style="background:${palette[PS.data ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
+    if (PS.on || TE.on) { // Personajes / Terrorismo: the name only, no value of the indicator (the dot has the colour of the map)
+      L.el.innerHTML = `<i style="background:${palette[(PS.on ? PS.data : TE.data) ? colors[L.i] : 5]}"></i>${esc(ROWS[L.i][1])}`;
       L.el.style.display = ''; L.w = L.el.offsetWidth; L.el.classList.toggle('on', st.sel === L.i); return;
     }
     const v = val(L.i, key), k = !isNum(v) ? 5 : bucketOf(v, b);
@@ -1220,7 +1222,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = w; H = h;
   if (HS.on && HS.data) histBarFit();
   [cv, cvt].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; });
-  clamp(); redraw(); posHistBtn();
+  clamp(); redraw(); posHistBtn(); 
 }
 /* hit test */
 const probe = document.createElement('canvas').getContext('2d');
@@ -1263,7 +1265,7 @@ cvt.addEventListener('pointermove', (e) => {
     const i = hitAt(p[0], p[1]), h = i >= 0 ? i : null;
     if (h !== hover) { hover = h; cvt.style.cursor = h == null ? 'default' : 'pointer'; schedule(false); }
     if (h == null) tip.hidden = true; else {
-      showTip(EL.on && EL.data ? elTip(h) : PS.on && PS.data ? psTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
+      showTip(EL.on && EL.data ? elTip(h) : TE.on && TE.data ? teTip(h) : PS.on && PS.data ? psTip(h) : `<b>${esc(ROWS[h][1])}</b><span>${esc(SHORT[st.key])}: ${esc(fmt(val(h, st.key), st.key) + unitTail(st.key))}</span>`, p[0] + 14, p[1] + 14);
     }
   }
 });
@@ -1296,13 +1298,14 @@ new ResizeObserver(resize).observe(map);
 function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted = the snapshot
   if (yi == null) { yi = snapIdx(key); stopPlay(); }
   st.key = key; st.yi = hasSeries(key) ? Math.min(yi, snapIdx(key)) : LAST;
-  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel || EL.on || PS.on); }).catch(() => {});
-  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; EL.on = false; PS.on = false; } // the late data load must not close Sueldos / trains
+  if (S2.keys.includes(key) && !S2.data) loadSeries2().then(() => { if (st.key === key && !HS.on) setIndicator(key, st.yi, V.on || T.panel || WX.panel || EL.on || PS.on || TE.on); }).catch(() => {});
+  if (!keepView) { T.panel = false; WX.panel = false; V.on = false; EL.on = false; PS.on = false; teOff(true); } // the late data load must not close Sueldos / trains
   const b = breaks(key), v = values(key);
   palette = [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')).concat([css('--nodata', '#d6d2c8')]);
   colors = new Uint8Array(N); for (let i = 0; i < N; i++) colors[i] = Number.isNaN(v[i]) ? 5 : bucketOf(v[i], b);
   if (EL.on && EL.data) elPaint();
   if (PS.on && PS.data) psPaint();
+  if (TE.on && TE.data) tePaint();
   if (SC.on) scCompute();
   renderBar(); renderLegend(); renderNat(); renderYear(); updateLabels(); renderPanel();
   mapLabel();
@@ -1312,6 +1315,7 @@ function setIndicator(key, yi, keepView) { // yi: slider stop to show; omitted =
 function mapLabel() {
   if (SC.on) { cvt.setAttribute('aria-label', `Mapa de ${SC.d.name} por secciones censales: ${IND_BY[SC.key].label}. Pulsa una sección para ver sus datos.`); return; }
   if (EL.on && EL.data) { cvt.setAttribute('aria-label', `Mapa de España por municipios: lista más votada en las municipales de ${EL.year}. Pulsa un municipio para abrir su ficha.`); return; }
+  if (TE.on) { cvt.setAttribute('aria-label', 'Mapa de España por municipios: víctimas mortales del terrorismo por municipio del atentado, todas las autorías. Pulsa un municipio para ver su dato.'); return; }
   if (PS.on && PS.data) { cvt.setAttribute('aria-label', 'Mapa de España por municipios: personajes con artículo en Wikipedia nacidos en cada municipio. Pulsa un municipio para abrir su ficha.'); return; }
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
 }
@@ -1322,7 +1326,8 @@ function renderBar() {
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
-  $('legend').classList.toggle('el', !!((EL.on && EL.data || PS.on && PS.data) && !SC.on && !HS.on));
+  $('legend').classList.toggle('el', !!((EL.on && EL.data || PS.on && PS.data || TE.on && TE.data) && !SC.on && !HS.on));
+  if (TE.on && TE.data && !SC.on && !HS.on) { $('legend').innerHTML = teLegendHTML(); return; }
   if (PS.on && PS.data && !SC.on && !HS.on) { $('legend').innerHTML = psLegendHTML(); return; }
   if (EL.on && EL.data && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
@@ -1332,6 +1337,7 @@ function renderLegend() {
 }
 function renderNat() {
   if (SC.on) { const d = SC.d, k = SC.key, i = SC.ki; $('nat').innerHTML = `<span><b>${esc(d.name)}</b> · ${NF0.format(d.raw.sections.length)} secciones censales</span><span>${esc(SHORT[k])}: <b>${esc(fmt(d.raw.city[i], k) + unitTail(k))}</b> · municipio</span>`; return; }
+  if (TE.on) { $('nat').innerHTML = `<span><b>${NF0.format(N)}</b> municipios</span>` + (TE.data ? `<span>Terrorismo: <b>${NF0.format(TE.data.meta.total)}</b> víctimas mortales</span>` : ''); return; }
   const key = st.key, nv = nationOf(key).value;
   const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
   $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))}` : natWord(key))}</span>`;
@@ -1341,7 +1347,7 @@ let playT = 0;
 function stopPlay() { const was = playT; clearInterval(playT); playT = 0; const b = $('play'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Reproducir los años'); }
   if (was) writeHash(); } // setIndicator skips the hash while playing: write the stop it ended on
 function renderYear() {
-  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on || EL.on || PS.on; if (!on || SC.on) return;
+  const on = hasSeries(st.key); $('yr').hidden = !on || HS.on || SC.on || EL.on || PS.on || TE.on; if (!on || SC.on) return;
   const top = snapIdx(st.key); $('yrr').max = String(top);
   $('yrbig').innerHTML = st.yi > LAST ? `${CENSUS}<small>Censo</small>` : esc(YEARS[st.yi]); $('yrr').value = String(st.yi);
 }
@@ -1429,6 +1435,7 @@ function fitBoth() {
 }
 function renderPanel() {
   if (HS.on) { histPanel(); return; }
+  if (TE.on) { tePanel(); return; }
   const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle');
   if (T.panel && st.sel == null && st.layers.trains) {
     tt.textContent = 'Trenes ahora'; body.innerHTML = trainsPanelHTML(); $('xbtn').onclick = closeTrainsPanel; syncCaret(); renderAttr(); return;
@@ -1466,6 +1473,7 @@ function renderPanel() {
 }
 function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
+  if (TE.on) { $('attr').textContent = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados actualizado el 21-3-2022. Elaboración propia.'; return; }
   if (HS.on) { $('attr').textContent = [HS.data.meta.attribution, ...histTraced(histCut()).map((k) => (HS.data.meta.trazados[k] || {}).credito)].filter(Boolean).join(' '); return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
   const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
@@ -1502,6 +1510,7 @@ function writeHash() {
   const ly = LAYER_KEYS.filter((k) => st.layers[k]); if (ly.length) p.set('ly', ly.join(','));
   if (V.on) p.set('v', V.kind === 'transp' ? 'transparencia' : 'sueldos');
   if (PS.on) p.set('v', 'personajes');
+  if (TE.on) p.set('v', 'terrorismo');
   if (EL.on) { p.set('v', 'elecciones'); if (EL.year !== '2023') p.set('ey', EL.year); }
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
@@ -1509,7 +1518,7 @@ function writeHash() {
 function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
-  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
+  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(true); histApply(+p.get('h'), m); return; }
   if (HS.on) { histOff(false); redraw(); }
   const key = i && IND_BY[i] ? i : 'income', yn = YEARS.indexOf(+p.get('y')), yi = hasSeries(key) && yn >= 0 ? yn : snapIdx(key);
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
@@ -1521,6 +1530,8 @@ function applyHash() {
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   const wantE = p.get('v') === 'elecciones';
   if (wantE) { const ey = p.get('ey') === '2019' ? '2019' : '2023'; if (!EL.on || EL.year !== ey) openElec(ey, true); } else if (EL.on) elOff();
+  const wantT = p.get('v') === 'terrorismo';
+  if (wantT) { if (!TE.on) openTerr(true); } else teOff(false);
   const wantP = p.get('v') === 'personajes';
   if (wantP) { if (!PS.on) openPers(true); } else if (PS.on) psOff();
   renderAttr(); placeMarks(); placeLabels();
@@ -1540,7 +1551,7 @@ function loadSueldos() {
   if (!V.p) V.p = fetch(dataURL('../data/sueldos.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (V.data = d)).catch((e) => { V.p = null; throw e; });
   return V.p;
 }
-function openSueldos() {
+function openSueldos() { teOff(true);
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
   elOff(); psOff(); scExit(); V.on = true; V.kind = 'sueldos'; V.err = false; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
   if (phone()) { $('panel').classList.add('open'); syncCaret(); }
@@ -1674,7 +1685,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else if (a.id === 'm-pers') openPers(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec(); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -1714,7 +1725,7 @@ function elPaint() { // colour the map by the party key of the most-voted list
 }
 function elOff() { if (!EL.on) return; EL.on = false; setIndicator(st.key, st.yi, true); } // back to the indicator colours
 function closeElec() { elOff(); renderPanel(); resize(); writeHash(); }
-function openElec(year, fromHash) {
+function openElec(year, fromHash) { teOff(true);
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
   psOff(); scExit(); EL.on = true; if (year) EL.year = year; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
@@ -1791,7 +1802,7 @@ function psPaint() {
 }
 function psOff() { if (!PS.on) return; PS.on = false; setIndicator(st.key, st.yi, true); }
 function closePers() { psOff(); renderPanel(); resize(); writeHash(); }
-function openPers(fromHash) {
+function openPers(fromHash) { teOff(true);
   const wasH = HS.on; if (wasH) histOff(false);
   elOff(); scExit(); PS.on = true; V.on = false; T.panel = false; WX.panel = false; hover = null;
   if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
@@ -1841,6 +1852,95 @@ function psHTML() {
 }
 $('pbody').addEventListener('click', (e) => { const b = e.target.closest('[data-psm]'); if (b && IDX[b.dataset.psm] != null) select(b.dataset.psm); });
 $('pbody').addEventListener('change', (e) => { if (e.target.id === 'ps-scope' && PS.on) { PS.scope = e.target.value; renderPanel(); const s = $('ps-scope'); if (s) s.focus(); } });
+/* terrorismo: persons killed by terrorism per municipality of the act (terrorismo.json, Ministerio del Interior list, all authorships):
+   proportional circles over the map, annual chart and notes in the panel. */
+const TE = { on: false, data: null, p: null, err: false, svg: null };
+const TE_COL = '#3f5163', TE_EXT = '#a9b8c6';
+function loadTerr() {
+  if (TE.data) return Promise.resolve(TE.data);
+  if (!TE.p) TE.p = fetch(dataURL('../data/terrorismo.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (TE.data = d)).catch((e) => { TE.p = null; TE.err = true; throw e; });
+  return TE.p;
+}
+const teN = (code) => { const v = TE.data && TE.data.municipios[code]; return v == null ? 0 : v === '1-4' ? -1 : v; }; // 0 none, -1 "1 a 4", else the count
+const teRad = (n) => (n < 0 ? 3 : 34 * Math.sqrt(n / 400));
+const teSentence = (n) => (n > 0 ? `${NF0.format(n)} personas fallecidas (todas las autorías)` : n < 0 ? 'entre 1 y 4 personas fallecidas' : 'Sin registros en este listado');
+function tePaint() { // base map in the neutral colour; the data are the circles
+  const nod = css('--nodata', '#d6d2c8');
+  palette = [nod, nod, nod, nod, nod, nod]; colors = new Uint8Array(N).fill(5);
+}
+/* view chrome: dock chips hidden while the view is on */
+function teChrome() { $('bar').hidden = TE.on; document.body.classList.toggle('terr', TE.on); }
+function teOff(quiet) {
+  if (!TE.on) return; TE.on = false; teChrome(); if (TE.svg) TE.svg.textContent = '';
+  renderNat(); renderAttr();
+  if (!quiet) setIndicator(st.key, st.yi, true);
+}
+function closeTerr() { teOff(false); renderPanel(); resize(); writeHash(); }
+function openTerr(fromHash) {
+  const wasH = HS.on; if (wasH) histOff(false);
+  elOff(); scExit(); PS.on = false; TE.on = true; V.on = false; T.panel = false; WX.panel = false; hover = null;
+  if (!fromHash) { st.sel = null; st.cmp = null; st.pick = false; if (phone()) { $('panel').classList.add('open'); syncCaret(); } }
+  if (TE.data) tePaint(); else { palette = palette.slice(); colors = new Uint8Array(N).fill(5); palette[5] = css('--nodata', '#d6d2c8'); }
+  teChrome(); renderLegend(); renderNat(); renderYear(); mapLabel(); updateLabels(); renderPanel(); resize(); if (!fromHash) writeHash(); $('pbody').scrollTop = 0; if (wasH) redraw();
+  loadTerr().then(() => { if (TE.on) { tePaint(); teChrome(); renderLegend(); renderNat(); mapLabel(); renderPanel(); renderAttr(); resize(); } }).catch(() => { if (TE.on) renderPanel(); });
+}
+/* circles over the municipal map: SVG in the overlay, area proportional to the count, larger first so small ones stay on top */
+function teDraw() {
+  if (!TE.svg) { TE.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); TE.svg.setAttribute('class', 'te-circles'); TE.svg.setAttribute('aria-hidden', 'true'); ov.insertBefore(TE.svg, ov.firstChild); }
+  if (!TE.on || !TE.data || HS.on) { if (TE.svg.firstChild) TE.svg.textContent = ''; return; }
+  TE.svg.setAttribute('width', W); TE.svg.setAttribute('height', H);
+  const list = [];
+  for (const code in TE.data.municipios) { const c = CENT[code]; if (!c) continue; const n = teN(code), [x, y] = toScreen(c[0], c[1]), r = teRad(n); if (x + r < 0 || y + r < 0 || x - r > W || y - r > H) continue; list.push([n, x, y, r]); }
+  list.sort((p, q) => q[0] - p[0]); // "1 a 4" (-1) last, so on top
+  const sc = st.sel != null && CENT[CODES[st.sel]] ? toScreen(...CENT[CODES[st.sel]]) : null, sn = sc ? teN(CODES[st.sel]) : 0;
+  TE.svg.innerHTML = list.map(([n, x, y, r]) => (n < 0 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" class="te-h"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="te-c"/>`)).join('') + (sn ? `<circle cx="${sc[0].toFixed(1)}" cy="${sc[1].toFixed(1)}" r="${(teRad(sn) + 3).toFixed(1)}" class="te-s"/>` : '');
+}
+function teTip(i) { const n = teN(CODES[i]); return `<b>${esc(ROWS[i][1])}</b><span>${esc(n ? teSentence(n) : 'Sin registros en este listado')}</span>`; }
+function teLegendHTML() {
+  const sm = phone() ? 0.6 : 1; // phones: smaller reference circles (not to scale) so the legend fits in two rows
+  const ref = (n) => { const r = teRad(n) * sm, s = Math.ceil(r * 2 + 2); return `<li><svg width="${s}" height="${s}" aria-hidden="true"><circle cx="${s / 2}" cy="${s / 2}" r="${r.toFixed(1)}" class="te-c"/></svg>${n}</li>`; };
+  return '<li class="te-lh">Personas fallecidas por municipio:</li>' + [5, 50, 400].map(ref).join('') + '<li><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3" class="te-h"/></svg>1 a 4</li>' + (phone() ? '<li class="te-ns">tamaño no a escala</li>' : '');
+}
+/* annual bars (1960-2021): España in the view colour, extranjero stacked on top; the 3 tallest labelled */
+function teChartSVG(w, h) {
+  const A = TE.data.anual, Y0 = 1960, Y1 = 2021, L = 28, R = 6, T = 16, B = 18, pw = w - L - R, ph = h - T - B, bw = pw / (Y1 - Y0 + 1);
+  const es = (y) => A.espana[y] || 0, ex = (y) => A.extranjero[y] || 0, tot = (y) => es(y) + ex(y), ys = []; for (let y = Y0; y <= Y1; y++) ys.push(y);
+  const max = Math.ceil(Math.max(...ys.map(tot)) / 50) * 50, Y = (v) => T + ph - (v / max) * ph, X = (y) => L + (y - Y0) * bw;
+  let s = `<svg class="te-ch" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Gráfico de barras: personas fallecidas por año, de 1960 a 2021, todas las autorías">`;
+  for (let v = 0; v <= max; v += 50) s += `<line x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="te-g"/>` + (v % 100 === 0 ? `<text x="${L - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" class="te-t">${v}</text>` : '');
+  for (const y of ys) {
+    const a = es(y), b = ex(y), x = (X(y) + 0.5).toFixed(1), wd = Math.max(1, bw - 1).toFixed(1);
+    if (a) s += `<rect x="${x}" y="${Y(a).toFixed(1)}" width="${wd}" height="${(Y(0) - Y(a)).toFixed(1)}" fill="${TE_COL}"/>`;
+    if (b) s += `<rect x="${x}" y="${Y(a + b).toFixed(1)}" width="${wd}" height="${(Y(a) - Y(a + b)).toFixed(1)}" fill="${TE_EXT}"/>`;
+  }
+  for (let y = Y0; y <= 2020; y += 10) s += `<line x1="${(X(y) + bw / 2).toFixed(1)}" x2="${(X(y) + bw / 2).toFixed(1)}" y1="${Y(0)}" y2="${Y(0) + 3}" class="te-g"/><text x="${(X(y) + bw / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" class="te-t">${y}</text>`;
+  const placed = [], top = ys.slice().sort((p, q) => tot(q) - tot(p)).slice(0, 3);
+  for (const y of top) { // label above its bar; slide to a side where no taller bar is under the text and no other label is
+    const txt = `${y} · ${tot(y)}`, tw = txt.length * 5.6 + 2, cx = X(y) + bw / 2, ly = Y(tot(y)) - 4;
+    for (const [x0, anchor] of [[cx - tw / 2, 'middle'], [cx - 2, 'start'], [cx - tw + 2, 'end']]) {
+      const x1 = x0 + tw, under = ys.filter((q) => X(q) + bw > x0 && X(q) < x1 && q !== y).map(tot);
+      if (x0 < 0 || x1 > w || (under.length && Math.max(...under) > tot(y)) || placed.some((p) => x0 < p[1] && x1 > p[0] && Math.abs(ly - p[2]) < 12)) continue;
+      placed.push([x0, x1, ly]); s += `<text x="${(anchor === 'middle' ? cx : anchor === 'start' ? cx - 2 : cx + 2).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" class="te-l">${txt}</text>`; break;
+    }
+  }
+  return s + '</svg>';
+}
+function teHTML() {
+  const x = st.sel != null ? `<button class="x" id="xbtn" aria-label="Quitar la selección">×</button>` : `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button>`;
+  let h = `${x}<div class="eyebrow te-eb">Terrorismo</div><h2 class="p-h sw-h">Víctimas mortales del terrorismo</h2><p class="p-sub">Todas las autorías · listado de indemnizados del Ministerio del Interior (a 21-3-2022)</p>`;
+  if (!TE.data) return h + `<p class="cap">${TE.err ? 'No se pudieron cargar los datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
+  const m = TE.data.meta;
+  if (st.sel != null) h += `<p class="te-sel"><b>${esc(ROWS[st.sel][1])}</b>: ${esc(teSentence(teN(CODES[st.sel])))}</p>`;
+  h += `<ul class="te-n"><li><b>${NF0.format(m.total)}</b><span>personas fallecidas</span></li><li><b>${NF0.format(m.en_espana)}</b><span>en España</span></li><li><b>${NF0.format(m.extranjero)}</b><span>en el extranjero</span></li></ul>`;
+  h += `<div class="te-chart">${teChartSVG(328, 160)}</div><p class="cap">Personas por año del atentado, todas las autorías</p>`;
+  h += `<p class="cap te-note">Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría: incluye ETA, otros grupos y atentados yihadistas. Los municipios con menos de 5 víctimas se muestran como «1 a 4».</p>`;
+  h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (listado actualizado el 21-3-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
+  return h + `<a class="full te-eta" href="#h=1983">Hitos de ETA en el modo Historia</a>`;
+}
+function tePanel() {
+  $('ptitle').textContent = 'Terrorismo'; $('pbody').innerHTML = teHTML();
+  $('xbtn').onclick = st.sel != null ? () => select(null) : closeTerr; syncCaret(); renderAttr();
+}
 /* transparencia: the "Transparencia" view (Junta contracts, BOJA, crime; aggregates only, each file fetched when its tab is first shown) */
 const TR = { tab: 'c', y: {}, files: {}, err: {}, muni: null };
 const TR_TABS = [['c', 'Contratos de la Junta', 'contracts_junta'], ['b', 'Boletín (BOJA)', 'boja'], ['d', 'Delitos', 'safety'], ['p', 'Pago a proveedores', 'pmp'], ['v', 'Deuda viva', 'deuda_viva'], ['e', 'Presupuesto ejecutado', 'conprel']];
@@ -1852,7 +1952,7 @@ function loadTransp(tab) {
     .then((d) => { TR.files[n] = d; delete TR.err[n]; }).catch(() => { TR.err[n] = 'err'; })
     .finally(() => { if (V.on && V.kind === 'transp') renderPanel(); });
 }
-function openTransp() {
+function openTransp() { teOff(true);
   const wasH = HS.on; if (wasH) histOff(false); // opening a view closes Historia
   const muni = st.sel != null ? CODES[st.sel] : null;
   elOff(); psOff(); scExit(); V.on = true; V.kind = 'transp'; V.err = false; TR.muni = muni; st.sel = null; st.cmp = null; st.pick = false; hover = null; T.panel = false; WX.panel = false;
@@ -2364,7 +2464,7 @@ function histBox(on) {
   Object.assign(VB, HS.box);
 }
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
-async function histOn(year) {
+async function histOn(year) { teOff(true);
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
   const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; HS.zonasErr = false; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); }
