@@ -58,6 +58,7 @@ button,input{font:inherit;color:inherit}
 .als.wxl li{border-left:3px solid var(--line);padding-left:10px;margin-bottom:2px}
 .als.wxl.lv-rojo li{border-left-color:#d64545}.als.wxl.lv-naranja li{border-left-color:#e8741a}.als.wxl.lv-amarillo li{border-left-color:#e0a020}
 .wxl .cap a{color:var(--accent)}
+#pbody .cap a{color:var(--accent)}
 .zoom{left:12px;bottom:12px;display:grid;gap:6px}
 .zoom button{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:18px;line-height:1;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(22,33,31,.1)}
 .zoom button:hover{border-color:var(--accent);color:var(--accent)}
@@ -258,6 +259,7 @@ body.sheet-open .hbar{bottom:calc(45vh + 8px)}
 .hb-top{gap:8px;min-height:44px;padding:0 6px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"p y n" "t t t"}
 .hb-play{height:44px;min-width:44px;border-radius:22px;grid-area:p}
 #hbig{font-size:21px;min-width:0;grid-area:y;overflow:hidden;text-overflow:ellipsis}
+#hbig.long{font-size:16px}
 .hb-play.again{padding:0 10px;font-size:12.5px}
 .hb-t{grid-area:t;font-size:12.5px;padding:0 6px}
 .hb-nav{grid-area:n}.hb-nav button{width:44px;height:44px;font-size:24px}

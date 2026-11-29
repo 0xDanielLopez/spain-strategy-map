@@ -14,6 +14,11 @@ outlines and simplified.
   4. `relleno`: peninsula land minus every shape of the cut, opened to remove slivers.
 Coverage of a cut = share of the peninsula land that its OHM shapes cover (reported, never padded).
 
+Own-traced polygons (`trazado` entities: the Civil War zones of tools/gc_zonas.py, GeoJSON under data/historia/gc/) go
+through the same steps 2-3: rasterised on the same grid, clipped to the same land mask (no maritime buffer) and carved
+in paint order. Their licence comes from the GeoJSON and must be in the same allow list. Their paths go to a separate
+file, historia_zonas.json, that the front page loads only when one of those cuts is shown (historia.json stays small).
+
 Format: docs/DATA_CONTRACTS.md "historia.json". Build: uv run python -m pipeline build historia
 After editing data/historia/cortes.yaml run `process ohm_historia` and `build historia --force`.
 """
@@ -25,19 +30,23 @@ import math
 from pathlib import Path
 
 from ..core.geo import MapProjection
-from ..core.paths import INTERIM, WEB_DATA
+from ..core.paths import DATA, INTERIM, WEB_DATA
 from ..core.simplify import simplify
 from ..core.store import load_interim, write_web
 from ..sources.ohm_historia import CANON_ALLOWED, LINAJES, WINDOW, load_cortes, used_rel_ids
 
 REQUIRES = ["ohm_historia", "simple.json", "projection.json"]
-PRODUCES = ["historia.json"]
+PRODUCES = ["historia.json", "historia_zonas.json"]
+ZONAS_FILE = "historia_zonas.json"  # paths of the trazado entities (loaded by the front page on demand)
+TRAZADOS_DIR = DATA / "historia"  # `trazado: gc/zonas-1936.geojson` is read from data/historia/gc/zonas-1936.geojson
 
 CELL = 0.5  # box units per raster cell (the box is 1000 wide: 1 unit is about 1.2 km)
 SIMPLIFY_EPS = 0.65  # Douglas-Peucker tolerance in box units, on the traced outlines
 MIN_RING_AREA = 1.0  # box units squared; smaller outlines are dropped (Gibraltar is about 5)
 OPEN_CELLS = 2  # relleno: morphological opening radius, removes slivers between neighbours
 MAX_BYTES = 800_000  # target; check() fails at 1 MB
+MAX_ZONAS_BYTES = 400_000  # target of historia_zonas.json; check() fails at 1 MB
+TRAZADO_MAX_DIFF = 0.01  # zones of a cut vs the clipped mask of their OHM outline: share of differing cells (check FAIL above)
 MIN_COVERAGE = 0.90
 PARCIAL_OK = {1, 4, 10, 11}  # cuts allowed below MIN_COVERAGE (spec: 1 and 4; 10 and 11 added by the builder, pending the user's OK)
 
@@ -63,6 +72,9 @@ LINAJE_COLORS = {
     "portugal": "#7cc27d",
     "carolingios": "#8a93c9",
     "espana": "#b5483a",
+    # PROVISIONAL (the owner confirms them): the two Civil War zones, neutral colours, never the colours of a party.
+    "zona-republicana": "#c9a45c",
+    "zona-sublevada": "#6f7f8f",
     "otros": "#9aa0a6",
 }
 LINAJE_NOMBRES = {
@@ -79,6 +91,9 @@ LINAJE_NOMBRES = {
     "portugal": "Portugal",
     "carolingios": "Carolingios",
     "espana": "España",
+    # PROVISIONAL names (the owner confirms them). The only place they are written: trazado entities take their name from here.
+    "zona-republicana": "Zona republicana",
+    "zona-sublevada": "Zona sublevada",
     "otros": "Otros",
 }
 RELLENO_NOMBRE = "Zona andalusí (límite sin fuente)"
@@ -290,6 +305,15 @@ def carve(masks: list[list[int]]) -> list[list[int]]:
     return out
 
 
+def ent_key(e: dict):
+    """Key of an entity's mask: the OHM relation id, or "gc/zonas-1936.geojson#zona_a" for a trazado."""
+    return e["rel"] if "rel" in e else f"{e['trazado']}#{e['zona']}"
+
+
+def ent_name(e: dict) -> str:
+    return e["nombre"] if "nombre" in e else LINAJE_NOMBRES[e["linaje"]]
+
+
 def build_cut(grid: Grid, cut_ents: list[dict], masks: dict, peninsula, iberia, relleno: bool, drops: list, cid, norte=None) -> dict:
     """The entities of one cut state. cut_ents are yaml entities; masks[rel] is the (already clipped) mask of each.
 
@@ -298,7 +322,7 @@ def build_cut(grid: Grid, cut_ents: list[dict], masks: dict, peninsula, iberia, 
 
     Returns {"entidades": [...], "cobertura": share of the peninsula covered by OHM shapes, "cobertura_relleno": ...}.
     """
-    full = [masks[e["rel"]] for e in cut_ents]
+    full = [masks[ent_key(e)] for e in cut_ents]
     carved = carve(full)
     union = grid.empty()
     for m in full:
@@ -309,7 +333,7 @@ def build_cut(grid: Grid, cut_ents: list[dict], masks: dict, peninsula, iberia, 
     for e, m in zip(cut_ents, carved):
         d, area = mask_to_path(grid, m)
         if not d:
-            drops.append({"corte": cid, "rel": e["rel"], "nombre": e["nombre"], "motivo": "sin geometría tras recortar a la costa" if not m_count(masks[e["rel"]]) else "cubierta por otras entidades"})
+            drops.append({"corte": cid, "rel": e.get("rel"), "nombre": ent_name(e), "motivo": "sin geometría tras recortar a la costa" if not m_count(masks[ent_key(e)]) else "cubierta por otras entidades"})
             continue
         shapes.append((e, d))
     result = {"cobertura": round(cover, 4), "_shapes": shapes}
@@ -379,6 +403,61 @@ def relation_mask(grid: Grid, to_box, rec: dict, window) -> list[int]:
     return m_and(m, window)
 
 
+def polygons_mask(grid: Grid, to_box, polys, window) -> list[int]:
+    """Mask of GeoJSON MultiPolygon coordinates (lon/lat): each polygon's exterior minus its holes, inside the window."""
+    out = grid.empty()
+    for poly in polys:
+        m = raster_rings(grid, to_box, [poly[0]])
+        if len(poly) > 1:
+            m = m_sub(m, raster_rings(grid, to_box, poly[1:]))
+        out = m_or(out, m)
+    return m_and(out, window)
+
+
+def lic_label(v: str) -> str:
+    return {"CC-BY-4.0": "CC BY 4.0", "CC0-1.0": "CC0"}.get(v, v)
+
+
+def load_trazado(rel: str) -> dict:
+    """data/historia/<rel> -> {zona: feature}; every feature a MultiPolygon with an allowed licence and its source."""
+    doc = json.loads((TRAZADOS_DIR / rel).read_text(encoding="utf-8"))
+    out = {}
+    for f in doc.get("features") or []:
+        p = f.get("properties") or {}
+        if f.get("geometry", {}).get("type") != "MultiPolygon" or not p.get("zona"):
+            raise ValueError(f"{rel}: every feature needs a zona and a MultiPolygon")
+        if p.get("licencia") not in CANON_ALLOWED:
+            raise RuntimeError(f"{rel} {p['zona']}: licence {p.get('licencia')!r} not allowed (the licence filter is not relaxed)")
+        if not (p.get("fuente") or {}).get("titulo") or not p.get("cambios"):
+            raise ValueError(f"{rel} {p['zona']}: needs fuente.titulo and cambios (CC BY: source and changes)")
+        out[p["zona"]] = f
+    return out
+
+
+def trazado_attribution(p: dict) -> str:
+    """The credit of one traced map (source, author as given on Commons, licence, changes) as the site shows it."""
+    f = p["fuente"]
+    title = f["titulo"].removesuffix(".svg")
+    s = (f"Zonas de la Guerra Civil: «{title}», de {f['autor']} (Atlas Abierto, {f['sitio']}), Wikimedia Commons, "
+         f"{lic_label(f['licencia'])}. Cambios de este proyecto: {p['cambios']}.")
+    m = p.get("provincia_1930")
+    if m:
+        s += (f" Límite provincial de 1930: {m['autor']}, «{m['titulo']}», {m['version']}, Zenodo doi:{m['doi']} "
+              f"({lic_label(m['licencia'])}, a partir de SIANE, IGN).")
+    return s + " Zonas aproximadas."
+
+
+def trazado_credit(p: dict) -> str:
+    """The short credit of one traced map for the attribution line (the panel shows trazado_attribution)."""
+    f = p["fuente"]
+    s = (f"Zonas de la Guerra Civil: «{f['titulo'].removesuffix('.svg')}», de {f['autor']} (Atlas Abierto), Wikimedia Commons, "
+         f"{lic_label(f['licencia'])}, con cambios de este proyecto")
+    m = p.get("provincia_1930")
+    if m:
+        s += f"; límite de Granada de 1930: mapSpainHist, {m['autor']}, {lic_label(m['licencia'])}"
+    return s + "."
+
+
 def display_name(ent: dict, rec: dict) -> str:
     return ent["nombre"] if ent.get("forzar_nombre") else (rec.get("name_es") or ent["nombre"])
 
@@ -410,8 +489,23 @@ def assemble(doc: dict, interim: dict, grid: Grid, window, to_box) -> dict:
 
     # Masks per (relation, clipped?) once: a relation is reused by many cuts.
     raw_masks, clipped = {}, {}
+    trazados, traced_masks, zonas_d, meta_trazados, qa = {}, {}, {}, {}, []
+
+    def feature_of(ent):
+        if ent["trazado"] not in trazados:
+            trazados[ent["trazado"]] = load_trazado(ent["trazado"])
+        feats = trazados[ent["trazado"]]
+        if ent["zona"] not in feats:
+            raise ValueError(f"{ent['trazado']} has no feature with zona {ent['zona']!r}")
+        return feats[ent["zona"]]
 
     def mask_of(ent):
+        if "trazado" in ent:
+            k = ent_key(ent)
+            if k not in traced_masks:
+                feat = feature_of(ent)
+                traced_masks[k] = m_and(polygons_mask(grid, to_box, feat["geometry"]["coordinates"], window), land_clip)
+            return traced_masks[k]
         rid = ent["rel"]
         if rid not in raw_masks:
             raw_masks[rid] = relation_mask(grid, to_box, rels[str(rid)], window)
@@ -437,9 +531,25 @@ def assemble(doc: dict, interim: dict, grid: Grid, window, to_box) -> dict:
             ring = [(-12.0 + 0.1 * i, lat) for i in range(int(18 / 0.1) + 1)] + [(6.0, 50.0), (-12.0, 50.0)]
             norte = raster_rings(grid, to_box, [ring])
         for state, ents, relleno in states:
-            masks = {e["rel"]: mask_of(e) for e in ents}
+            masks = {ent_key(e): mask_of(e) for e in ents}
             res = build_cut(grid, ents, masks, peninsula, iberia, relleno, drops, c["id"], norte)
-            shapes = [make_entity(e, rels[str(e["rel"])], d) for e, d in res["_shapes"]]
+            shapes = []
+            for e, d in res["_shapes"]:
+                if "trazado" not in e:
+                    shapes.append(make_entity(e, rels[str(e["rel"])], d))
+                    continue
+                props = feature_of(e)["properties"]
+                tkey = Path(e["trazado"]).stem
+                ext = f"{tkey}/{e['zona']}"
+                zonas_d[ext] = d
+                meta_trazados.setdefault(tkey, {"titulo": props["fuente"]["titulo"].removesuffix(".svg"), "url": props["fuente"]["url"],
+                                                "autor": props["fuente"]["autor"], "licencia": lic_label(props["fuente"]["licencia"]),
+                                                "credito": trazado_credit(props), "atribucion": trazado_attribution(props)})
+                shapes.append({"rel": None, "nombre": ent_name(e), "linaje": e["linaje"], "desde": None, "hasta": None,
+                               "aprox": True, "relleno": False, "licencia": props["licencia"], "trazado": tkey, "ext": ext})
+            traced = [e for e in ents if "trazado" in e]
+            if traced:
+                qa.append(trazado_qa(c["id"], traced, masks, feature_of, mask_of))
             for s, (e, _) in zip(shapes, res["_shapes"]):
                 if e.get("sustituto"):
                     s["sustituto"] = e["sustituto"]
@@ -459,7 +569,8 @@ def assemble(doc: dict, interim: dict, grid: Grid, window, to_box) -> dict:
         cortes_out.append(out)
 
     used = used_rel_ids(doc)
-    lic = sorted({rels[str(r)]["licencia"] for r in used if str(r) in rels and rels[str(r)]["licencia"]})
+    lic = sorted({rels[str(r)]["licencia"] for r in used if str(r) in rels and rels[str(r)]["licencia"]}
+                 | {e["licencia"] for c in cortes_out for e in c["entidades"] if e.get("trazado")})
     return {
         "meta": {
             "attribution": ATTRIBUTION,
@@ -478,11 +589,39 @@ def assemble(doc: dict, interim: dict, grid: Grid, window, to_box) -> dict:
             "cortes_descartados": dropped_cuts,
             "descartes": drops,
             "linajes_nombres": LINAJE_NOMBRES,
+            "trazados": meta_trazados,
+            "trazados_qa": qa,
+            "zonas_fichero": ZONAS_FILE,
         },
         "linajes": dict(LINAJE_COLORS),
         "cortes": cortes_out,
         "hitos": [dict(h) for h in doc.get("hitos") or []],
+        "_zonas": zonas_d,
     }
+
+
+def trazado_qa(cid, traced: list[dict], masks: dict, feature_of, mask_of) -> dict:
+    """Zones of one cut against the clipped mask of the OHM outline they were cut from: the share of cells that differ
+    (gaps or excess of the tracing) and the share where two zones overlap before carving (should both be about 0)."""
+    rid = {feature_of(e)["properties"]["contorno"]["ohm_relacion"] for e in traced}
+    if len(rid) != 1:
+        return {"corte": cid, "contorno": sorted(rid), "diferencia": None, "solape": None}
+    try:
+        ref = mask_of({"rel": rid.pop()})
+    except KeyError:  # the outline relation is not in the interim (no cut draws it)
+        return {"corte": cid, "contorno": None, "diferencia": None, "solape": None}
+    union, over = None, None
+    for e in traced:
+        m = masks[ent_key(e)]
+        if union is None:
+            union, over = m, [0] * len(m)
+        else:
+            over = m_or(over, m_and(union, m))
+            union = m_or(union, m)
+    total = max(1, m_count(ref))
+    diff = m_count(m_sub(union, ref)) + m_count(m_sub(ref, union))
+    return {"corte": cid, "contorno": feature_of(traced[0])["properties"]["contorno"]["ohm_relacion"],
+            "diferencia": round(diff / total, 5), "solape": round(m_count(over) / total, 5)}
 
 
 def build() -> None:
@@ -501,12 +640,19 @@ def build() -> None:
     print(f"    grid {grid.w} x {grid.h} cells of {grid.cell} units")
     out = assemble(doc, interim, grid, window, to_box)
     out["meta"]["box"] = {"w": box_w, "h": box_h}
+    zonas = out.pop("_zonas")
     write_web("historia.json", out)
+    write_web(ZONAS_FILE, {"meta": {"licencia": "CC BY 4.0", "origen": "historia (trazado entities of cortes.yaml)",
+                                    "atribucion": {k: v["atribucion"] for k, v in out["meta"]["trazados"].items()},
+                                    "attribution": out["meta"]["attribution"]},
+                           "d": zonas})
     for c in out["cortes"]:
         extra = f" (con relleno {c['cobertura_relleno']:.0%})" if "cobertura_relleno" in c else ""
         print(f"    cut {c['id']:2} {c['label']:10} {len(c['entidades']):2} shapes, peninsula covered {c['cobertura']:.0%}{extra}")
     for d in out["meta"]["descartes"]:
         print(f"    ! dropped {d}")
+    for q in out["meta"]["trazados_qa"]:
+        print(f"    traced zones of cut {q['corte']} vs OHM {q['contorno']}: {q['diferencia']:.2%} of cells differ, {q['solape']:.2%} overlap")
 
 
 # ---------------------------------------------------------------- check (discovered by pipeline/check.py)
@@ -519,10 +665,14 @@ def check(web_dir: Path) -> list[tuple[str, str]]:
         return [("NOTE", "historia.json not built (uv run python -m pipeline build historia)")]
     raw = path.read_bytes()
     doc = json.loads(raw)
-    return check_doc(doc, len(raw), interim_path=INTERIM / "ohm_historia.json" if Path(web_dir).resolve() == WEB_DATA.resolve() else None)
+    zp = Path(web_dir) / ZONAS_FILE
+    zraw = zp.read_bytes() if zp.exists() else None
+    return check_doc(doc, len(raw), interim_path=INTERIM / "ohm_historia.json" if Path(web_dir).resolve() == WEB_DATA.resolve() else None,
+                     zonas=json.loads(zraw) if zraw is not None else None, zonas_size=len(zraw or b""))
 
 
-def check_doc(doc: dict, size: int, interim_path: Path | None = None) -> list[tuple[str, str]]:
+def check_doc(doc: dict, size: int, interim_path: Path | None = None, zonas: dict | None = None, zonas_size: int = 0) -> list[tuple[str, str]]:
+    """`zonas` = historia_zonas.json (the paths of the trazado entities), None when that file does not exist."""
     res: list[tuple[str, str]] = []
     meta = doc.get("meta") or {}
     cuts = doc.get("cortes") or []
@@ -540,7 +690,9 @@ def check_doc(doc: dict, size: int, interim_path: Path | None = None) -> list[tu
         res.append(("FAIL", f"historia.json: {len(cuts)} cuts + {len(dropped)} dropped do not add up to cortes_total {total}"))
 
     bad_ent = []
-    n_ent = 0
+    n_ent = n_ext = 0
+    zd = (zonas or {}).get("d") or {}
+    trazados = meta.get("trazados") or {}
     for c in cuts:
         states = [c.get("entidades") or []] + ([c["antes"]["entidades"]] if c.get("antes") else [])
         for ents in states:
@@ -548,7 +700,18 @@ def check_doc(doc: dict, size: int, interim_path: Path | None = None) -> list[tu
                 bad_ent.append(f"cut {c.get('id')}: no entities")
             for e in ents:
                 n_ent += 1
-                if not (isinstance(e.get("d"), str) and e["d"].startswith("M")):
+                if e.get("ext"):  # trazado: the path lives in historia_zonas.json, the credit in meta.trazados
+                    n_ext += 1
+                    if zonas is None:
+                        bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: path in {ZONAS_FILE}, which is missing")
+                    elif not (isinstance(zd.get(e["ext"]), str) and zd[e["ext"]].startswith("M")):
+                        bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: no path {e['ext']!r} in {ZONAS_FILE}")
+                    t = trazados.get(e.get("trazado")) or {}
+                    if not (t.get("titulo") and t.get("autor") and t.get("licencia") and t.get("atribucion") and t.get("credito")):
+                        bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: trazado {e.get('trazado')!r} without source, author, licence and credit")
+                    if not e.get("aprox"):
+                        bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: a traced zone must be marked aprox")
+                elif not (isinstance(e.get("d"), str) and e["d"].startswith("M")):
                     bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: no path")
                 if e.get("linaje") not in colors:
                     bad_ent.append(f"cut {c.get('id')} {e.get('nombre')}: linaje {e.get('linaje')!r} has no colour")
@@ -574,6 +737,18 @@ def check_doc(doc: dict, size: int, interim_path: Path | None = None) -> list[tu
     res.append(("FAIL" if size >= 1_000_000 else "PASS", f"historia.json: {size / 1e3:.0f} kB (limit 1000 kB, target {MAX_BYTES // 1000} kB)"))
     if size >= MAX_BYTES and size < 1_000_000:
         res.append(("WARN", f"historia.json: above the {MAX_BYTES // 1000} kB target"))
+    if zonas is not None:
+        res.append(("FAIL" if zonas_size >= 1_000_000 else "PASS",
+                    f"{ZONAS_FILE}: {zonas_size / 1e3:.0f} kB, {len(zd)} paths for {n_ext} traced entities (limit 1000 kB, target {MAX_ZONAS_BYTES // 1000} kB)"))
+        if MAX_ZONAS_BYTES <= zonas_size < 1_000_000:
+            res.append(("WARN", f"{ZONAS_FILE}: above the {MAX_ZONAS_BYTES // 1000} kB target"))
+    for q in meta.get("trazados_qa") or []:
+        d, o = q.get("diferencia"), q.get("solape")
+        if d is None or o is None:
+            res.append(("WARN", f"historia.json: cut {q.get('corte')}: traced zones not compared with their outline"))
+        else:
+            res.append(("FAIL" if d > TRAZADO_MAX_DIFF or o > TRAZADO_MAX_DIFF else "PASS",
+                        f"historia.json: cut {q.get('corte')}: traced zones vs OHM {q.get('contorno')}: {d:.2%} of cells differ, {o:.2%} overlap (limit {TRAZADO_MAX_DIFF:.0%})"))
 
     low = []
     for c in cuts:

@@ -128,6 +128,19 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(m["url"], self.base + "/ok")
         self.assertEqual(self._leftovers(), [])
 
+    def test_pinned_hash(self):
+        dest = self._dl("/ok", expect_hash=("md5", hashlib.md5(BODY).hexdigest()))
+        self.assertEqual(dest.read_bytes(), BODY)
+        self.assertTrue(fetch.read_manifest("src")["f.csv"]["pinned"].startswith("md5:"))
+        with self.assertRaises(fetch.ChecksumError):  # wrong pin: nothing cached, no retry, no leftovers
+            self._dl("/ok", rel="g.csv", expect_hash=("sha1", "0" * 40))
+        self.assertFalse((self.raw / "src" / "g.csv").exists())
+        self.assertEqual(Handler.hits["/ok"], 2)
+        self.assertEqual(self._leftovers(), [])
+        with self.assertRaises(fetch.ChecksumError):  # a cached file is checked too and left in place
+            self._dl("/ok", expect_hash=("sha1", "0" * 40))
+        self.assertTrue(dest.exists())
+
     def test_cached_file_is_not_refetched(self):
         self._dl("/ok")
         self._dl("/ok")

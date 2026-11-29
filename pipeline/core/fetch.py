@@ -46,6 +46,19 @@ class UnexpectedContentError(RuntimeError):
     """The server answered 200 but with an HTML page instead of the expected file."""
 
 
+class ChecksumError(RuntimeError):
+    """The downloaded file does not have the pinned checksum (the publisher changed it): nothing is cached."""
+
+
+def file_digest(path: Path, algo: str) -> str:
+    """Hex digest of a file with any hashlib algorithm ("md5", "sha1", "sha256"...)."""
+    h = hashlib.new(algo)
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def _request(url: str, method: str = "GET", headers: dict | None = None) -> urllib.request.Request:
     return urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})})
 
@@ -161,16 +174,30 @@ def download(
     headers: dict | None = None,
     expect_binary: bool = False,
     context: ssl.SSLContext | None = None,
+    expect_hash: tuple[str, str] | None = None,
 ) -> Path:
     """Download `url` to data/raw/<source_id>/<rel_path> unless already cached.
 
     `headers` are extra request headers. With `expect_binary=True` a text/html
     response is an error (some publishers answer missing files with a 200 page).
     `context` is an SSL context for hosts whose chain needs one extra certificate (never an unverified one).
+    `expect_hash` = (algorithm, hex digest), e.g. ("md5", "7fd7..."): a pinned file. A download with another digest
+    raises ChecksumError before anything is cached (no retry); an already cached file is checked the same way.
     """
-    return _download_with(
-        source_id, url, rel_path, lambda tmp: _fetch_to(url, tmp, timeout, headers, expect_binary, context), force=force
-    )
+
+    def attempt(tmp: Path) -> tuple[str, int]:
+        sha, size = _fetch_to(url, tmp, timeout, headers, expect_binary, context)
+        if expect_hash:
+            got = file_digest(tmp, expect_hash[0])
+            if got != expect_hash[1].lower():
+                raise ChecksumError(f"{url}: {expect_hash[0]} {got} != pinned {expect_hash[1]}")
+        return sha, size
+
+    dest = _download_with(source_id, url, rel_path, attempt, force=force,
+                          extra={"pinned": f"{expect_hash[0]}:{expect_hash[1].lower()}"} if expect_hash else None)
+    if expect_hash and (got := file_digest(dest, expect_hash[0])) != expect_hash[1].lower():
+        raise ChecksumError(f"cached {source_id}/{rel_path}: {expect_hash[0]} {got} != pinned {expect_hash[1]} (left in place; check it)")
+    return dest
 
 
 def _stream_prefix(url: str, tmp: Path, prefix: bytes, header_start: bytes, timeout: int) -> tuple[str, int, int]:

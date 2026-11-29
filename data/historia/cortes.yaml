@@ -10,6 +10,11 @@
 #   aragon, cataluna, portugal, carolingios, espana, otros. Same colour in every cut.
 #   `espana` is the ONE lineage of the State of Spain and of every internal division of it (regions of 1833, autonomous
 #   communities of 1983 and today): same colour, only the borders (white lines) tell them apart. No division gets a medieval colour.
+#   zona-republicana and zona-sublevada are the two Civil War zones (cuts 28-31), only for `trazado` entities; their names
+#   and colours are written once, in LINAJE_NOMBRES / LINAJE_COLORS of pipeline/build/historia.py (provisional).
+# - trazado: an own-traced polygon instead of an OHM relation: `{trazado: gc/<file>.geojson, zona: <feature>, linaje: ...}`,
+#   read from data/historia/gc/ (written by tools/gc_zonas.py from the Atlas Abierto maps, CC BY 4.0). No nombre: the name
+#   is the lineage's. Drawn hatched and "aproximado", clipped to the same land, with the licence and source of the file.
 # - nombre: shown when OHM has no name:es; forzar_nombre: true shows ours even if OHM has one (lower case, wrong period...).
 # - sin_recorte: do not clip the shape to the Natural Earth land (Gibraltar is too small for the 1:50m coast).
 # - sustituto: the shape is that of another year of the same entity (drawn and labelled "aprox.").
@@ -19,6 +24,8 @@
 #   Urgell, Bidasoa), so they are not hatched as al-Andalus.
 # - antes: optional state just before the date of the cut (same keys as the cut: fecha, entidades).
 # - parcial: the cut may cover less than 90 % of the peninsula; the text says why.
+# - year: a number that grows from cut to cut; it is the link (#h=1936.9) and the place on the timeline. Cuts of the same
+#   year take decimals (1936.5 = July, 1936.9 = end of the year); the tick shows the whole year and #h=1937 opens the first cut of 1937.
 # - reserva: relations fetched in the same request but not used (kept for gaps without a second download). Señorío de
 #   Vizcaya (2974349) and Reino de Galicia (2974173) are CC BY-SA in OHM: never use them.
 #
@@ -426,18 +433,66 @@ cortes:
       - {rel: 2739874, nombre: "Andorra", linaje: otros}
 
   - id: 28
+    year: 1936.5
+    label: "julio de 1936"
+    titulo: "El golpe de julio divide el territorio en dos zonas"
+    texto: "El 17 de julio de 1936 una parte del ejército se subleva en Melilla contra el gobierno de la República, y el 18 de julio el golpe se extiende a la península. Se impone en Galicia, la mayor parte de Castilla la Vieja, León, Navarra, Álava, el oeste de Aragón y parte de Extremadura y de Andalucía (con Sevilla, Cádiz, Córdoba y Granada), además de en Mallorca, Ibiza, Canarias y el Protectorado de Marruecos. No se impone en Madrid, Barcelona, Valencia, Bilbao ni en la mayor parte del centro, el este y el sur. Empieza una guerra civil entre la zona republicana y la zona sublevada. Zonas aproximadas a final de cada periodo, según el Atlas Abierto (CC BY 4.0); el frente real era más irregular y cambiaba cada semana. Canarias, fuera de la ventana del mapa, está en la zona sublevada desde el principio. El atlas deja la ciudad de Teruel en la zona republicana; estuvo en la zona sublevada hasta enero de 1938. Este mapa no dibuja Oviedo, que quedó en manos sublevadas y cercada."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {trazado: gc/zonas-1936-07.geojson, zona: zona_a, linaje: zona-republicana}
+      - {trazado: gc/zonas-1936-07.geojson, zona: zona_b, linaje: zona-sublevada}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 29
+    year: 1936.9
+    label: "final de 1936"
+    titulo: "El frente llega a Madrid"
+    texto: "En agosto de 1936 las columnas sublevadas que avanzan desde Sevilla toman Badajoz y unen las dos partes de su zona. En septiembre ocupan San Sebastián y Toledo. El 1 de octubre Francisco Franco asume en Burgos la jefatura del Estado en la zona sublevada, y ese mismo día las Cortes de la República aprueban el Estatuto de Autonomía del País Vasco. En noviembre el frente llega a Madrid, que sigue en la zona republicana, y el gobierno de la República se traslada a Valencia. Zonas aproximadas a final de cada periodo, según el Atlas Abierto (CC BY 4.0); el frente real era más irregular y cambiaba cada semana. Canarias, fuera de la ventana del mapa, sigue en la zona sublevada. El atlas deja la ciudad de Teruel en la zona republicana; estuvo en la zona sublevada hasta enero de 1938. Este mapa no dibuja Oviedo ni el pasillo que lo une desde octubre de 1936 con la zona sublevada, y dibuja Granada aislada del resto de la zona sublevada, aunque desde mediados de agosto de 1936 estaba unida a ella."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {trazado: gc/zonas-1936.geojson, zona: zona_a, linaje: zona-republicana}
+      - {trazado: gc/zonas-1936.geojson, zona: zona_b, linaje: zona-sublevada}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 30
+    year: 1937.9
+    label: "final de 1937"
+    titulo: "El norte pasa a la zona sublevada"
+    texto: "En febrero de 1937 las tropas sublevadas toman Málaga, y en marzo su ofensiva sobre Guadalajara se detiene. Entre marzo y octubre ocupan la franja republicana del norte: Bilbao en junio, Santander en agosto y Gijón en octubre. Las ofensivas republicanas de Brunete, en julio, y de Belchite, entre agosto y septiembre, apenas mueven el frente, y a final de año el gobierno de la República está en Barcelona. Zonas aproximadas a final de cada periodo, según el Atlas Abierto (CC BY 4.0); el frente real era más irregular y cambiaba cada semana. El atlas raya el norte ocupado a lo largo de 1937; aquí se dibuja ya en la zona sublevada, como estaba a final de año. Canarias, fuera de la ventana del mapa, sigue en la zona sublevada."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {trazado: gc/zonas-1937.geojson, zona: zona_a, linaje: zona-republicana}
+      - {trazado: gc/zonas-1937.geojson, zona: zona_b, linaje: zona-sublevada}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 31
+    year: 1938.7
+    label: "verano-otoño de 1938"
+    titulo: "La zona republicana queda dividida en dos"
+    texto: "Entre diciembre de 1937 y febrero de 1938 la ciudad de Teruel pasa a la zona republicana y vuelve a la sublevada. Tras su ofensiva en Aragón, las tropas sublevadas llegan al Mediterráneo en Vinaroz el 15 de abril de 1938 y la zona republicana queda dividida en dos: Cataluña al norte, y el centro, el este y el sureste al sur. El 25 de julio el ejército republicano cruza el Ebro y empieza la batalla del Ebro, que dura hasta mediados de noviembre y termina con su retirada al otro lado del río. El mapa muestra el frente durante esa batalla, entre finales de julio y mediados de noviembre de 1938, sin un día exacto. Zonas aproximadas, durante la batalla del Ebro; el frente real era más irregular y cambiaba cada semana. Canarias, fuera de la ventana del mapa, sigue en la zona sublevada."
+    entidades:
+      - {rel: 2807009, nombre: "Portugal", linaje: portugal}
+      - {trazado: gc/zonas-1938.geojson, zona: zona_a, linaje: zona-republicana}
+      - {trazado: gc/zonas-1938.geojson, zona: zona_b, linaje: zona-sublevada}
+      - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
+      - {rel: 2739874, nombre: "Andorra", linaje: otros}
+
+  - id: 32
     year: 1939
     label: "1939"
     fecha: "1939-04-01"
     titulo: "Fin de la guerra y comienzo de la dictadura"
-    texto: "El 1 de abril de 1939 termina la guerra civil iniciada con el golpe militar del 17 y 18 de julio de 1936. El régimen de Francisco Franco, jefe del Estado en la zona sublevada desde el 1 de octubre de 1936, se extiende a todo el territorio y dura hasta su muerte el 20 de noviembre de 1975. Las estimaciones de víctimas de la guerra varían mucho según la fuente y este mapa no las dibuja. Tampoco dibuja zonas ni frentes: solo el contorno del Estado."
+    texto: "El 1 de abril de 1939 termina la guerra civil iniciada con el golpe militar del 17 y 18 de julio de 1936. El régimen de Francisco Franco, jefe del Estado en la zona sublevada desde el 1 de octubre de 1936, se extiende a todo el territorio y dura hasta su muerte el 20 de noviembre de 1975. Las estimaciones de víctimas de la guerra varían mucho según la fuente y este mapa no las dibuja. Desde este corte el mapa vuelve a dibujar solo el contorno del Estado, sin zonas."
     entidades:
       - {rel: 2807009, nombre: "Portugal", linaje: portugal}
       - {rel: 2862761, nombre: "España", linaje: espana}
       - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
       - {rel: 2739874, nombre: "Andorra", linaje: otros}
 
-  - id: 29
+  - id: 33
     year: 1977
     label: "1977"
     fecha: "1977-06-15"
@@ -449,7 +504,7 @@ cortes:
       - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
       - {rel: 2739874, nombre: "Andorra", linaje: otros}
 
-  - id: 30
+  - id: 34
     year: 1983
     label: "1983"
     titulo: "El Estado de las autonomías"
@@ -476,7 +531,7 @@ cortes:
       - {rel: 2692855, nombre: "Gibraltar", linaje: otros, sin_recorte: true}
       - {rel: 2739874, nombre: "Andorra", linaje: otros}
 
-  - id: 31
+  - id: 35
     year: 2026
     label: "hoy"
     titulo: "España hoy"
@@ -526,10 +581,10 @@ hitos:
   - {year: 1932, label: "1932", titulo: "Estatuto de Cataluña", texto: "El 9 de septiembre de 1932 las Cortes aprueban el Estatuto de Autonomía de Cataluña, el primero de la Segunda República.", corte: 27, debatida: false}
   - {year: 1933, label: "1933", titulo: "Primer voto de las mujeres en unas generales", texto: "El 19 de noviembre de 1933 se celebran las primeras elecciones generales en las que votan las mujeres, que tenían ese derecho desde la Constitución de 1931. Habían votado antes en elecciones municipales parciales, el 23 de abril de 1933.", corte: 27, debatida: false}
   - {year: 1934, label: "1934", titulo: "Octubre de 1934", texto: "En octubre de 1934, tras la entrada de ministros de la CEDA en el gobierno, hay una huelga general revolucionaria y una insurrección armada en Asturias que el ejército sofoca en unas dos semanas. En Cataluña se proclama el 6 de octubre el Estado catalán dentro de la República federal, y la autonomía catalana queda suspendida.", corte: 27, debatida: false}
-  - {year: 1936, label: "1936", titulo: "Estatuto vasco", texto: "El 1 de octubre de 1936, ya empezada la guerra, las Cortes reunidas en Madrid aprueban el Estatuto de Autonomía del País Vasco. El 7 de octubre se constituye el primer Gobierno Vasco.", corte: 27, debatida: false}
-  - {year: 1960, label: "1960", titulo: "Plan de Estabilización", texto: "En julio de 1959 el gobierno aprueba el Plan de Estabilización, que se aplica a lo largo de 1960 y abre la economía al exterior.", corte: 29, debatida: false}
-  - {year: 1975, label: "1975", titulo: "Muerte de Franco", texto: "Francisco Franco muere el 20 de noviembre de 1975 y el 22 de noviembre Juan Carlos I es proclamado rey.", corte: 29, debatida: false}
-  - {year: 1978, label: "1978", titulo: "Constitución", texto: "La Constitución se aprueba en referéndum el 6 de diciembre de 1978, el rey la sanciona el 27 de diciembre y se publica en el BOE el 29 de diciembre.", corte: 29, debatida: false}
-  - {year: 1979, label: "1979", titulo: "Municipales de 1979", texto: "El 3 de abril de 1979 se celebran las primeras elecciones municipales democráticas desde la Segunda República.", corte: 29, debatida: false}
-  - {year: 1981, label: "1981", titulo: "23-F", texto: "El 23 de febrero de 1981 un grupo de guardias civiles entra en el Congreso durante la votación de investidura del presidente del gobierno. El rey emite un mensaje televisado esa madrugada y los asaltantes se rinden el 24 de febrero.", corte: 30, debatida: false}
-  - {year: 1986, label: "1986", titulo: "CEE y referéndum de la OTAN", texto: "España ingresa en la Comunidad Económica Europea el 1 de enero de 1986. El 12 de marzo de 1986 un referéndum pregunta si debe permanecer en la OTAN con condiciones y gana el sí.", corte: 30, debatida: false}
+  - {year: 1936, label: "1936", titulo: "Estatuto vasco", texto: "El 1 de octubre de 1936, ya empezada la guerra, las Cortes reunidas en Madrid aprueban el Estatuto de Autonomía del País Vasco. El 7 de octubre se constituye el primer Gobierno Vasco.", corte: 29, debatida: false}
+  - {year: 1960, label: "1960", titulo: "Plan de Estabilización", texto: "En julio de 1959 el gobierno aprueba el Plan de Estabilización, que se aplica a lo largo de 1960 y abre la economía al exterior.", corte: 33, debatida: false}
+  - {year: 1975, label: "1975", titulo: "Muerte de Franco", texto: "Francisco Franco muere el 20 de noviembre de 1975 y el 22 de noviembre Juan Carlos I es proclamado rey.", corte: 33, debatida: false}
+  - {year: 1978, label: "1978", titulo: "Constitución", texto: "La Constitución se aprueba en referéndum el 6 de diciembre de 1978, el rey la sanciona el 27 de diciembre y se publica en el BOE el 29 de diciembre.", corte: 33, debatida: false}
+  - {year: 1979, label: "1979", titulo: "Municipales de 1979", texto: "El 3 de abril de 1979 se celebran las primeras elecciones municipales democráticas desde la Segunda República.", corte: 33, debatida: false}
+  - {year: 1981, label: "1981", titulo: "23-F", texto: "El 23 de febrero de 1981 un grupo de guardias civiles entra en el Congreso durante la votación de investidura del presidente del gobierno. El rey emite un mensaje televisado esa madrugada y los asaltantes se rinden el 24 de febrero.", corte: 34, debatida: false}
+  - {year: 1986, label: "1986", titulo: "CEE y referéndum de la OTAN", texto: "España ingresa en la Comunidad Económica Europea el 1 de enero de 1986. El 12 de marzo de 1986 un referéndum pregunta si debe permanecer en la OTAN con condiciones y gana el sí.", corte: 34, debatida: false}

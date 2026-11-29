@@ -1398,22 +1398,29 @@ holding ONE Access file, `Liquidaciones2024.accdb`, 445 MB), builder `pipeline/b
 "La Península en la historia": the cuts (snapshots) of the history map. Produced by `pipeline/build/historia.py` (REQUIRES the
 interim `ohm_historia`, `simple.json`, `projection.json`); run `uv run python -m pipeline fetch ohm_historia`, `process ohm_historia`,
 `build historia`. Inputs: `data/historia/cortes.yaml` (committed: which OpenHistoricalMap relations make each cut, texts, milestones;
-see its header) and the OHM answer frozen in `data/raw/ohm_historia/<snapshot>/` (one Overpass request; the browser never calls OHM).
-After editing the yaml run `process ohm_historia` and `build historia --force`. Target under 800 kB, `check` fails at 1 MB.
+see its header), the OHM answer frozen in `data/raw/ohm_historia/<snapshot>/` (one Overpass request; the browser never calls OHM)
+and the own-traced zones of `data/historia/gc/*.geojson` (committed; see "Civil War zones" below). After editing the yaml or the
+GeoJSON run `process ohm_historia` and `build historia --force` (the GeoJSON are not in `REQUIRES`, so only `--force` sees them).
+It also writes `historia_zonas.json`. Target under 800 kB, `check` fails at 1 MB.
 
 ```jsonc
 {
   "meta": {"attribution": "...", "ohm_credit": "...", "licencia": "CC BY 4.0 y CC0", "licencias_usadas": ["CC-BY-4.0","CC0-1.0"],
            "ign": true, "fuente": "OpenHistoricalMap", "origen": "ohm_historia", "snapshot": "2026-11-29", "fetched": "2026-11-29",
-           "aviso": "Límites aproximados", "box": {"w": 1000, "h": 0}, "cell": 0.5, "cortes_total": 31,
+           "aviso": "Límites aproximados", "box": {"w": 1000, "h": 0}, "cell": 0.5, "cortes_total": 35,
            "cortes_descartados": [{"corte": 0, "motivo": ""}], "descartes": [{"corte": 0, "rel": 0, "nombre": "", "motivo": ""}],
-           "linajes_nombres": {"roma": "Roma"}},
+           "linajes_nombres": {"roma": "Roma"},
+           "trazados": {"zonas-1936": {"titulo": "Atlas Abierto - La Guerra Civil española - 1936 - La guerra se extiende", "url": "https://commons...",
+                                       "autor": "Atlasabierto", "licencia": "CC BY 4.0", "credito": "short credit", "atribucion": "full credit"}},
+           "trazados_qa": [{"corte": 29, "contorno": 2860484, "diferencia": 0.00001, "solape": 0.0}], "zonas_fichero": "historia_zonas.json"},
   "linajes": {"roma": "#8e6bb0"},
   "cortes": [{"id": 1, "year": -218, "label": "218 a. C.", "fecha": "1492-01-02", "titulo": "", "texto": "", "parcial": "reason",
               "cobertura": 0.49, "cobertura_relleno": 1.0,
               "antes": {"fecha": "1491-12-31", "cobertura": 0.95, "entidades": []},
               "entidades": [{"rel": 2740133, "nombre": "Reino de Asturias", "linaje": "asturias-leon-castilla", "desde": "722", "hasta": "749",
-                             "aprox": false, "relleno": false, "licencia": "CC-BY-4.0", "sustituto": 1199, "d": "M10 20 L30 40 Z"}]}],
+                             "aprox": false, "relleno": false, "licencia": "CC-BY-4.0", "sustituto": 1199, "d": "M10 20 L30 40 Z"},
+                            {"rel": null, "nombre": "Zona sublevada", "linaje": "zona-sublevada", "desde": null, "hasta": null, "aprox": true,
+                             "relleno": false, "licencia": "CC-BY-4.0", "trazado": "zonas-1936", "ext": "zonas-1936/zona_b"}]}],
   "hitos": [{"year": 74, "label": "73/74", "titulo": "", "texto": "", "corte": 2, "debatida": true}]
 }
 ```
@@ -1422,14 +1429,15 @@ After editing the yaml run `process ohm_historia` and `build historia --force`. 
   world coordinates, Canarias out of scope), one decimal; outer rings clockwise and holes counter-clockwise on screen, so nonzero and
   even-odd both work. Shapes of a cut never overlap: each is carved by those after it in `entidades` (paint order).
 - `linajes`: stable colour per lineage (roma, cartago, suevos, visigodos, bizancio, al-andalus, asturias-leon-castilla, pamplona-navarra,
-  aragon, cataluna, portugal, carolingios, espana, otros). `desde`/`hasta`: OHM start and end date text without year padding ("722", "1139-07-25",
+  aragon, cataluna, portugal, carolingios, espana, zona-republicana, zona-sublevada, otros). `desde`/`hasta`: OHM start and end date text without year padding ("722", "1139-07-25",
   "-218-03"), null when OHM has none. `aprox` (with `sustituto` = the year whose shape is drawn) marks a shape borrowed from another year.
 - `relleno: true` (rel null, nombre "Zona andalusí (límite sin fuente)"): peninsula land minus every shape of the cut, to hatch; only in the
   cuts 13-16. `cobertura` = share of the peninsula land covered by OHM shapes (no fill); `cobertura_relleno` with the fill.
 - `antes` (cuts 8 and 20): the state the day before; `entidades` is the state after. `parcial`: why the cut may cover less than 90 %.
-- `label` is the text to show (debated dates as ranges, "718/722"); `year` is the drawn year. `hitos` are milestones without their own cut,
-  placed at the nearest cut (`corte`).
-- Cuts 24-31 (1812, 1833, 1873, 1931, 1939, 1977, 1983, today; the last one has `year` 2026 and `label` "hoy") extend the map to today. Lineage `espana`
+- `label` is the text to show (debated dates as ranges, "718/722"); `year` is the drawn year, a number that grows from cut to cut: it
+  is also the link (`#h=<year>`) and the place on the timeline, so cuts of the same year take a decimal (1936.5, 1936.9) and the
+  tick shows the whole year. A whole year in the link (`#h=1937`) opens the first cut of that year (1937.9); a decimal, the nearest cut. `hitos` are milestones without their own cut, placed at the nearest cut (`corte`).
+- Cuts 24-35 (1812, 1833, 1873, 1931, the Civil War cuts 28-31, 1939, 1977, 1983, today; the last one has `year` 2026 and `label` "hoy") extend the map to today. Lineage `espana`
   (colour #b5483a, same as the 1716 outline) is the ONE lineage of the State of Spain and of every internal division of it (regions of 1833, autonomous
   communities of 1983 and today): same colour, only the white borders differ, so no region gets a medieval colour. The optional dates 1900, 1923, 1960 and 1975
   are milestones (`hitos`, one each, placed at the nearest cut), not cuts. Cuts 25 and 26 carry a `parcial` note (Castilla la Nueva has no OHM polygon and stays as undivided Spain);
@@ -1438,7 +1446,45 @@ After editing the yaml run `process ohm_historia` and `build historia --force`. 
 - Land: Natural Earth 1:50m (Spain, Portugal, Andorra, France inside the window); the 3-mile maritime buffer of OHM is clipped away.
   Gibraltar (`sin_recorte`) is not clipped. Licence: the most restrictive of the ways; CC BY-SA, ODbL and unknown values stop the build.
 - Checks (builder `check()`): cuts + dropped = `cortes_total`, path and colour of every entity, licences, size, coverage per cut (FAIL below 90 %
-  unless `parcial`).
+  unless `parcial`); for traced entities also their path in `historia_zonas.json`, their credit in `meta.trazados`, `aprox`, the size of
+  that file (target 400 kB, FAIL at 1 MB) and `trazados_qa` (FAIL above 1 %).
+
+### Civil War zones (`trazado` entities, `historia_zonas.json`)
+
+Cuts 28-31 ("julio de 1936", "final de 1936", "final de 1937", "verano-otoño de 1938"; `year` 1936.5, 1936.9, 1937.9, 1938.7) are normal
+cuts of the timeline: Portugal, the two zones, Gibraltar and Andorra. Canarias, Ceuta, Melilla and the Protectorate are in the GeoJSON
+(zona_b) but outside the map window.
+
+- Source of the zones: the 4 SVG maps "Atlas Abierto - La Guerra Civil española" on Wikimedia Commons (author as given on Commons:
+  Atlasabierto, https://atlasabierto.org; CC BY 4.0), pinned by sha1 and revision time in `tools/gc_zonas.py`. The 1936.5, 1936.9
+  and 1937.9 maps show the zones at the end of their period ("zonas aproximadas"); the 1938.7 map is the exception: it shows the Ebro
+  front, late July to mid November 1938, no exact day, and its text says "durante la batalla del Ebro".
+- `tools/gc_zonas.py` (build tool, run by hand; downloads into `data/raw/gc_zonas/` with `core.fetch.download(..., expect_hash=...)`,
+  so a file with another checksum is never cached) georeferences the SVG with its own graticule (degree 3 polynomial, RMS 0.08 km,
+  city checks under 1 km) and cuts the OHM relation 2860484 (España 1931-1939, pinned ohm_historia snapshot) with the zone clip
+  polygons of the SVG. No coast, border or province line of the SVG (GISCO, Natural Earth) is copied; GISCO is not used at all. The
+  1936 Granada pocket follows the 1930 province border of mapSpainHist (Vall-Prat 2026, v1.0.0, Zenodo doi:10.5281/zenodo.23663208,
+  CC BY 4.0, from SIANE/IGN; `mapSpainHist_geometries_v1.0.0.topojson.gz`, layer `prov_hist_1930`, md5 pinned). Canarias: zona_b by rule.
+  The 1937 hatch (north taken during 1937) counts as zona_b. The first two maps do not draw the Oviedo pocket.
+- `data/historia/gc/zonas-<key>.geojson` (key 1936-07, 1936, 1937, 1938): FeatureCollection of two MultiPolygon features, `zona` =
+  `zona_a` (republican zone) and `zona_b` (rebel zone), lon/lat with 4 decimals and the 3-mile OHM buffer. Properties: `licencia`
+  (`CC-BY-4.0`, the most restrictive of OHM, the atlas and mapSpainHist; it must pass the allow list), `fuente` (title, Commons URL,
+  file URL, `autor`, `sitio`, licence, sha1, revision), `contorno` (OHM relation, dates, licence, snapshot), `provincia_1930` (or
+  null), `cambios` (what this project changed, shown on the site), QA numbers (`georref_rms_km`, `control_km`, `area_km2`, `notas`).
+- cortes.yaml entity `{trazado: gc/zonas-1936.geojson, zona: zona_a, linaje: zona-republicana}` (no `nombre`). The builder
+  rasterises the feature on the same grid, clips it to the same Natural Earth land mask and window as the OHM relations, carves it in
+  paint order and simplifies it like the rest. Output entity: `rel` null, `nombre` = the lineage name, `desde`/`hasta` null, `aprox`
+  true (drawn hatched, legend "límites aproximados"), `licencia`, `trazado` (key into `meta.trazados`) and `ext` (key into
+  `historia_zonas.json` `d`); it has no `d`.
+- Names and colours, written once in `LINAJE_NOMBRES` / `LINAJE_COLORS` (PROVISIONAL, the owner confirms them): `zona-republicana`
+  "Zona republicana" #c9a45c (sand), `zona-sublevada` "Zona sublevada" #6f7f8f (slate); neutral, never the colours of a party.
+- `historia_zonas.json` = `{"meta": {"licencia": "CC BY 4.0", "origen", "atribucion": {trazado: text}, "attribution"}, "d": {ext: path}}`
+  (48 kB). The front page fetches it the first time it draws a cut with `ext` entities; historia.json stays under its 800 kB target.
+- `meta.trazados[k].credito` is appended to the attribution line while that cut is shown; `atribucion` (file title, author, licence,
+  changes, mapSpainHist) goes in the panel. `trazados_qa`: per cut, the share of grid cells where the union of the zones differs from
+  the clipped mask of their OHM outline, and where two zones overlap before carving.
+- No municipality is assigned a zone: "Tu municipio en la historia" says "zonas aproximadas, sin asignar por municipio" for these cuts,
+  and nothing per municipality is computed or stored.
 
 ## Census sections (city-scale maps)
 

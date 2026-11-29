@@ -116,6 +116,12 @@ def main(argv):
         else:
             out = a
     doc = json.loads((WEB_DATA / "historia.json").read_text(encoding="utf-8"))
+    zp = WEB_DATA / H.ZONAS_FILE  # traced zones: their paths live in a separate file
+    zd = json.loads(zp.read_text(encoding="utf-8"))["d"] if zp.exists() else {}
+    for c in doc["cortes"]:
+        for e in c["entidades"] + ((c.get("antes") or {}).get("entidades") or []):
+            if e.get("ext"):
+                e["d"] = zd[e["ext"]]
     interim = json.loads((INTERIM / "ohm_historia.json").read_text(encoding="utf-8"))["data"]
     tf, _, _ = H.load_box_transform()
     to_box = H.make_projector(tf)
