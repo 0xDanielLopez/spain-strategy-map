@@ -1570,7 +1570,7 @@ function writeHash() {
 function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
-  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(true); histPobParse(p); histApply(+p.get('h'), m); return; }
+  if (/^-?\d+(?:\.\d+)?$/.test(p.get('h') || '')) { teOff(false); histPobParse(p); histApply(+p.get('h'), m); return; }
   if (HS.on) { histOff(false); redraw(); }
   const key = i && IND_BY[i] ? i : 'income', yn = YEARS.indexOf(+p.get('y')), yi = hasSeries(key) && yn >= 0 ? yn : snapIdx(key);
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
@@ -2561,7 +2561,7 @@ function histBox(on) {
   Object.assign(VB, HS.box);
 }
 function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
-async function histOn(year) { teOff(true);
+async function histOn(year) { teOff(false); // not quiet: like elOff/psOff, restore the indicator colours so leaving Historia does not keep the grey Terrorismo palette
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
   const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; V.on = false; HS.zonasErr = false; histUi(true); hover = null;
   if (!was) { HS.saved = { k: view.k, cx: view.cx, cy: view.cy }; histBox(true); view.k = 1; clamp(); }
