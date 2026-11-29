@@ -1631,6 +1631,82 @@ Decision D4, option A: the figures are assigned to TODAY's municipalities (`gisc
   national total grows, `parte_de` consistent, attribution complete, under 1.5 MB, privacy structure clean.
 - The census of 1940 is a post-war census: any comparison with 1930 needs a notice in the text and no conclusions about war deaths.
 
+### historia_elecciones_republica.json
+
+The general elections of 19 November 1933 and 16 February 1936 by present-day municipality, from the Electoral Atlas of the Spanish Second
+Republic (Rodon, Vall-Prat and Martin Alvarez 2026, CORA, doi 10.34810/DATA3274, version 2.1, **CC BY-NC-SA 4.0**). Data only, no front-end yet.
+It is the SECOND non-commercial exception of the repository (the first is GISCO): the file sits in `web/data/` with the others but keeps its own licence (README "Licencia" section and its own `meta`) and **nothing derived from the Atlas is in any other file** (`check` fails if a bloc key, the source id or the DOI
+appears in another file; only the bibliography `sources.json` names the source). Source `atlas_elecciones_republica` (`pipeline/sources/atlas_republica.py`:
+`dataset_muni_vote_shares_wide.csv`, Dataverse datafile 521357, 10.6 MB, pinned by the md5 `e443f234240e98789ee076955ec41889` that the Dataverse API reports
+for version 2.1), builder `pipeline/build/historia_elecciones_republica.py` (`fetch`, `process atlas_elecciones_republica`, `build historia_elecciones_republica`;
+it REQUIRES `mapspainhist_censos` and `gisco_lau`). About 1.06 MB, `check` fails at 1.5 MB.
+
+```jsonc
+{
+  "meta": {"titulo", "licencia": "CC BY-NC-SA 4.0", "licencia_url" /* legalcode */, "aviso", "cita" /* the citation the authors ask for */, "doi", "version": "2.1",
+           "md5": {"dataset_muni_vote_shares_wide.csv": "..."}, "url", "medida", "cambios": ["..."],
+           "categorias": {"<Atlas key>": {"clave", "etiqueta" /* neutral Spanish */, "descripcion" /* codebook Table 4, translated */}},   // the 15 keys
+           "columnas": ["estado", "componentes", "con_dato", "votos", "electores", "votantes", "primera", "sin_asignar", "..."], "estados": {"0": "sin dato", "1": "dato completo", "2": "incompleto"},
+           "cobertura": {"1933": {"29": {"provincia", "municipios", "completo", "incompleto", "sin_dato", "agregado", "filas_atlas", "emparejadas"}, "_total": {}}},
+           "filas": {"1933": {"atlas": 8863, "emparejadas": 8858, "sin_emparejar": 5, "con_recuento": 8709, "sin_recuento": 149, "solo_porcentaje": 87, "sin_ningun_dato": 62, "descartadas_segunda_vuelta": 0}},
+           "unmatched": {"1933": {"n": 5, "codigos": [{"cod": "055012", "provincia": "Avila", "motivo": "..."}, "... + 44138 to 44141 (Teruel)"]}},
+           "atribucion_mapspainhist", "notas": ["..."], "municipios": 8132},
+  "elecciones": {"1933": {"fecha": "1933-11-19", "categorias": ["<Atlas key>", "... only the blocs with votes that election, Atlas order"],
+                          "municipios": {"28079": [1, 14, 14, 4146977, null, null, 5, 0, 123, "... one share per category"], "02001": [0]},
+                          "parte_de": {"03902": "03099"}},
+                 "1936": {"...": "..."}}
+}
+```
+
+- **Measure**: the Atlas's `pct_votes_sumbased`, recomputed from the counts: **100 x votes of the bloc / total votes** (candidates plus blank and null). The shares
+  are integers = percent x 10, nearest rounding. They are votes, not voters: with the **limited vote** each elector could vote for up to `majority_seats` candidates
+  (about 80 % of the seats), so a bloc with more candidates gets more votes by construction (the Atlas says it inflates larger lists; for blocs it also adds when
+  platforms are merged, which is why it is the recommended one). Not published: `pct_votes_meanbased` (mean votes per candidate / voters: the codebook says it
+  is "strongly biased" for blocs, needs `votant` that is missing in about 40 % of the rows, can pass 100), `pct_votes_original` (printed by a secondary source, unknown formula) and
+  `pct_votes_combined` (mixes the two). Recomputing from the counts reproduces the Atlas `pct_votes_sumbased` in all 43,829 (1933) and 35,536 (1936) numeric values (the non-null
+  shares of the municipalities that were not merged), with 0 differences.
+- **Blocs** (`platform_summ`): election-specific groupings of the district platforms "with a relatively common ideological profile". 15 keys, 11 with votes in 1933
+  and 6 in 1936 (`other`, `blank_and_null` and four 1936 blocs: basque_nat_coal, left_coalition, right_coalition, centrist_platforms). The Atlas's own names are kept, with Spanish labels
+  that translate them literally. **No left/centre/right grouping, no mapping to present-day parties.** The same name is not guaranteed to hold the same alliances in both elections,
+  and inside one election the composition of a bloc changes with the district. `other` = small platforms and candidates under 500 votes in the district. `republican_socialist_coalition`
+  has votes in 1933 but is not in codebook Table 4 (labelled so).
+- **Atlas variables** (codebook v2.1): `sum_votes_<bloc>` = sum of the votes of all candidates of the bloc in the municipality (NA = the bloc did not run in the district, 0 = ran and got none);
+  `mean_votes_<bloc>` = `sum_votes` / candidates of the bloc; `total_votes` = candidate votes + blank and null (not the number of voters); `elect` / `votant` = registered electors / actual voters (NA if
+  missing or 0); `first_platform` = plurality bloc (not published: it differs from the highest `sum_votes` in about 20 rows per election); `elect_round` = 1 first round, 2 runoff (the file has only 1);
+  `total_sections`, `missing_sections` = precincts of the municipality and precincts without data; `completeness_pct` = share of precincts WITH data (the codebook prints the formula inverted as
+  missing / total; the data is 100 - 100 x missing / total on every row that has it); it is NA in every row that comes from an aggregate table of a secondary source
+  (`platform_data`: 2,029 rows in 1933, 956 in 1936), which means unknown, not below 100. The Atlas removes a municipality with no voting data at all, so "absent" = no data.
+- **Row** of `municipios`: `[estado, componentes, con_dato, votos, electores, votantes, primera, sin_asignar, share per category]`. `estado` 0 = **sin dato** (the row is `[0]`),
+  1 = **dato completo**, 2 = **incompleto**. `componentes` = municipalities of the 1930s that make today's one (its own code and the codes mapped to it, from the 1930 census file and from the Atlas);
+  `con_dato` = how many have a usable row (`total_votes` > 0); `votos` = sum of their `total_votes`; `electores` / `votantes` = sums, null unless every usable component has the figure;
+  `primera` = index into `categorias` of the bloc with most votes, excluding `blank_and_null`, null on a tie of the published integers or when `sin_asignar` is at least the leader's share (not the Atlas `first_platform`);
+  `sin_asignar` = per mille of the votes in no bloc; a share is null when the bloc did not run in the district (NA in every component). All 8,132 municipalities of `gisco_lau` are in both elections.
+- **Merging**: today's municipality adds the COUNTS of its usable components (a bloc is null only if it is NA in all of them) and divides once; percentages are never averaged.
+- **States**: *incompleto* = at least one usable component and a component without row or count (the Atlas removed it), or a component with `completeness_pct` < 100, or more than 1 % of the votes in no bloc;
+  *dato completo* = none of that (a component with unknown completeness, NA, is not downgraded and is counted in `cobertura.*.agregado`); *sin dato* = no usable component: not in the Atlas, `total_votes` NA or 0,
+  or only a printed percentage (Albacete, a few others; parked, default sin dato). A municipality that did not exist in 1930 is sin dato and may have `parte_de` (code only, `parents` of mapSpainHist for 1930,
+  written only if that parent has dato completo or incompleto). Missing is never 0.
+- **Unassigned votes**: mostly in Huesca and Teruel (aggregate tables) the sums of the blocs are below `total_votes` (1933: 373 rows, Teruel 280, Huesca 92 and one of Zamora, down to 0.7 %; 1936: 30 rows, 29 of Teruel and one of Lleida, down to 94 %) and the Atlas's own `pct_votes_sumbased` has the same
+  gap: the rest is published as `sin_asignar`, never hidden in a bloc.
+- **Crosswalk**: reused from `mapspainhist_censos` (not reimplemented): an Atlas code that is a present-day code stays itself, otherwise `to[code]`, otherwise unmatched. The Atlas code `055012` (6 digits, Avila) matches nothing and is
+  listed in `meta.unmatched` with its province in both elections. First round only (`elect_round` = 1).
+  **Identity check**: the Atlas names were compared with the 1930 names of mapSpainHist for the same code (9,193 codes). About 80 differ only by a renaming or a merger and are kept. Four do not
+  name the same municipality: Teruel 44138 to 44141 (each Atlas code carries the name of the next code of mapSpainHist, cyclically: a rotation). They are NOT assigned (`CODE_CONFLICTS` in the builder): they go to
+  `meta.unmatched` with a `motivo`, and their present-day municipalities are sin dato (or incompleto). Names are not kept in the interim, so the list is part of the code; the Atlas's Begudà (17185, merged into Sant Joan les Fonts) is kept.
+- **Constituencies**: a present-day municipality whose components voted in different electoral constituencies (different `majority_seats` or `circuns`; today Madrid, 09211 and 34005) adds their votes all the same (the merging rule),
+  but the votes of the capital and of the province constituency are not in the same unit (different votes per elector and different blocs): they are listed in `meta.varias_circunscripciones` and a note says so.
+- **Accounting (the build fails otherwise)**: per election Atlas rows = matched + unmatched; matched = rows with count + rows without (`solo_porcentaje` + `sin_ningun_dato`); the sum of `votos` of the municipalities = the sum of
+  `total_votes` of the usable matched rows; completo + incompleto + sin dato = 8,132.
+- **Coverage** is computed per province and election (`meta.cobertura`), not hard-coded: 1933 has no row of Malaga, Las Palmas and Pontevedra; 1936 has 8 rows of Pontevedra, 20 of Las Palmas and 33 of Cuenca (290 in 1933; the context page of the Atlas
+  says the Cuenca and Granada results of February 1936 were annulled and repeated in May). They are sin dato, with their province counts in meta.
+- **Source anomalies are not corrected**: `electores`, `votantes` and `votos` are the Atlas figures. Some pass straight through (a municipality with more voters than electors, electors far above the 1930 population,
+  total votes above voters x seats, low electors in the province of Madrid); the shares are internal ratios and are not affected. Do not read `electores` or `votantes` as turnout without checking them.
+- **Parked (owner option)**: the Teruel rotation could be remapped (Atlas 44138 -> 44139, 44139 -> 44140, 44140 -> 44141, 44141 -> 44138; the name of each Atlas code is the 1930 name of the next code, and electors / 1930 population by name is 0.52 to 0.64 against a national median of 0.545). Default: keep the four codes out.
+- Not published: names of municipalities of the Atlas, `data_source`, the percentages of the Atlas, `mean_votes`, `elect_est`, turnout.
+- `check`: meta complete; licence CC BY-NC-SA 4.0 with the legalcode URL, the DOI and the citation; under 1.5 MB; `meta.aviso` says it is CC BY-NC-SA 4.0 and not MIT; the README "Licencia" section names the file and the licence;
+  no other file of `web/data` holds a bloc key, the source id or the DOI (except `sources.json`, the bibliography, which names the source and DOI but no bloc key); `sources.json` carries the NC licence; known INE codes; every row
+  `[0]` or the right length with whole numbers; shares + unassigned = 1000 +- 6 for completo and at most 1006 for incompleto; unassigned at most 10 per mille for completo; leading blocs valid; counts and states agree with meta; rows = matched + unmatched; `parte_de` consistent; no name fields.
+
 ## historia.json
 
 "La Península en la historia": the cuts (snapshots) of the history map. Produced by `pipeline/build/historia.py` (REQUIRES the

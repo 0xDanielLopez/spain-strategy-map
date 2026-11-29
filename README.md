@@ -173,6 +173,7 @@ Los ficheros salen en `web/data/city/<id>/` y no tocan los del mapa de España. 
 | [OpenHistoricalMap](https://www.openhistoricalmap.org/) (instantánea del 29-11-2026, relaciones fijadas en `data/historia/cortes.yaml`) | Colaboradores de OpenHistoricalMap | Dominio público (CC0) salvo partes CC BY 4.0. Fronteras históricas: OpenHistoricalMap (openhistoricalmap.org), dominio público CC0 salvo partes con licencia CC BY 4.0. Obra derivada de Líneas límite municipales (LILIM) CC-BY 4.0 ign.es (© Instituto Geográfico Nacional de España, CNIG). Simplificadas y recortadas a la costa de Natural Earth (dominio público) por este proyecto. Límites aproximados | La Península en la historia: fronteras de 35 cortes entre el 218 a. C. y hoy, con divisiones interiores en 1833, 1873, 1983 y hoy, y unos 25 hitos; el contorno de las zonas de la Guerra Civil |
 | [Atlas Abierto, «La Guerra Civil española»](https://atlasabierto.org/guerra-civil-espanola.html): 4 mapas SVG en Wikimedia Commons (julio de 1936, 1936, 1937 y 1938), revisiones fijadas por sha1 en `tools/gc_zonas.py` | Atlasabierto ([atlasabierto.org](https://atlasabierto.org)) | CC BY 4.0. Cambios de este proyecto: georreferenciados con su retícula, zonas recortadas sobre el contorno de OpenHistoricalMap y la costa de Natural Earth (sin copiar costas, fronteras ni provincias del mapa), simplificadas; Canarias en la zona sublevada por regla; el norte rayado de 1937 en la zona sublevada. Zonas aproximadas | Zonas republicana y sublevada en 4 cortes de la Guerra Civil (`data/historia/gc/`), sin asignar zona a ningún municipio |
 | [mapSpainHist](https://doi.org/10.5281/zenodo.23663208) v1.0.0 (Zenodo), capa `prov_hist_1930` | Pau Vall-Prat (2026), a partir de SIANE (IGN) | CC BY 4.0 | Límite provincial de Granada de 1930 para la bolsa de 1936 de las zonas de la Guerra Civil |
+| [Atlas Electoral de la Segunda República](https://doi.org/10.34810/DATA3274) v2.1 (CORA, Universitat Pompeu Fabra): fichero municipal `dataset_muni_vote_shares_wide.csv`, fijado por md5 | Toni Rodon, Pau Vall-Prat y Diego Martín Álvarez | **CC BY-NC-SA 4.0** (solo uso no comercial, compartir igual). Rodon, Toni; Vall-Prat, Pau; Martín Álvarez, Diego, 2026, "Electoral Atlas of the Spanish Second Republic (1931-1936)", https://doi.org/10.34810/DATA3274, CORA. Repositori de Dades de Recerca. Cambios de este proyecto: municipios de entonces asignados a los de hoy con el cruce de mapSpainHist, cifras sumadas y porcentajes recalculados, solo primera vuelta. Fichero con licencia propia, ver «Licencia» | Elecciones generales de 1933 y 1936 por municipio actual (`web/data/historia_elecciones_republica.json`, solo datos) |
 
 El mapa muestra la línea de atribución en una esquina, como piden las condiciones de GISCO. El pipeline guarda la URL,
 el sha256, el tamaño y la fecha de cada fichero descargado en `web/data/sources.json`, y `web/data/world.json` lleva
@@ -245,6 +246,12 @@ cd live/worker && node --test test/*.test.mjs
   el aviso de EuroGeographics. No están bajo la licencia MIT. Las descargas en bruto no están en este repositorio.
   `web/data/simple.json` contiene además la geometría simplificada de los municipios, derivada de GISCO LAU: tiene
   las mismas condiciones (solo uso no comercial, © EuroGeographics) y tampoco está bajo la licencia MIT.
+- **Segunda excepción no comercial: `web/data/historia_elecciones_republica.json`**. Deriva del Atlas Electoral de la Segunda
+  República (Rodon, Vall-Prat y Martín Álvarez, 2026, doi [10.34810/DATA3274](https://doi.org/10.34810/DATA3274)) y está bajo
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode): solo uso no comercial, citando a los autores,
+  indicando los cambios (municipios asignados a los de hoy, cifras sumadas, porcentajes recalculados, solo primera vuelta) y
+  compartiendo igual. No está bajo la licencia MIT. Cita, cambios y aviso están también en su `meta`, y nada derivado del Atlas
+  está en ningún otro fichero de `web/data/` (`pipeline check` lo comprueba).
 
 ## Cómo funciona
 
