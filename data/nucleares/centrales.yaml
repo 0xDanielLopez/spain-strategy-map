@@ -1,0 +1,258 @@
+# Spanish nuclear power plant sites (every one that ever generated power) plus the El Cabril waste store.
+# Hand-checked on 2026-11-28; this file is the source of truth (the build never guesses a value). Every fact has a source:
+# `fuentes` lists them, and each reactor says which one backs its MW (`f_mw`), its start year (`f_inicio`) and its closure (`f_cese`).
+# A date that no official document gives is null with the reason in `cese_nota`. Coordinates and municipality codes are
+# Wikidata (CC0); pipeline/sources/nucleares.py cross-checks them online (fetch) and warns when they differ by over 3 km.
+# MW are NET electrical MW (WNA, from IAEA PRIS); `mw_bruta` is the gross MW (MITECO, Enresa). Plants never finished (Lemóniz,
+# Valdecaballeros, Sayago, Santillán, Regodola) never generated power and are not listed.
+# `cese` = year the reactor stopped (closed ones); `cese_previsto` = planned closure year (operating ones), with `cese_base`:
+# "pgrr" (7º PGRR calendar) or "autorizacion" (a newer operating authorisation) or "real" (already happened).
+# Values are JSON (a YAML subset): the reader is pipeline/core/miniyaml.py.
+
+meta:
+  fecha: "2026-11-28"
+  pgrr_nota: "El 7º PGRR (BOE 8-1-2024) solo publica la resolución; la tabla de ceses por reactor está en el texto del plan, apartado 1.5 (p. 14)."
+  zona1_km: 10
+  zona2_km: 30
+  planificacion_nota: "PLABEN (RD 1546/2004), anexo: zona I = círculo de 10 km de radio; zona II = corona entre 10 y 30 km. El RD 524/2023 lo deroga con efectos del 11-7-2023, pero sigue aplicándose hasta que se apruebe el plan que lo sustituya (disposición derogatoria única, apartado 3); no hay radios publicados más recientes."
+  planificacion_fuente: "plaben"
+
+fuentes:
+  miteco_tabla:
+    titulo: "MITECO, Centrales nucleares en España (reactores en explotación, potencia bruta y año de explotación comercial)"
+    url: "https://www.miteco.gob.es/es/energia/nuclear/centrales/espana.html"
+  wna:
+    titulo: "World Nuclear Association, Nuclear Power in Spain (MW netos, de IAEA PRIS; reactores parados)"
+    url: "https://world-nuclear.org/information-library/country-profiles/countries-o-s/spain"
+  pgrr:
+    titulo: "7º Plan General de Residuos Radiactivos, 27-12-2023 (MITECO), apartado 1.5, tabla de ceses de explotación"
+    url: "https://www.miteco.gob.es/content/dam/miteco/es/energia/files-1/nuclear/Residuos/Documents/20231227%20PGRR%207_Version%2027%20diciembre%202023.pdf"
+  pgrr_boe:
+    titulo: "BOE núm. 7, 8-1-2024: Resolución de 28-12-2023 que publica el Acuerdo del Consejo de Ministros de 27-12-2023 por el que se aprueba el 7º PGRR"
+    url: "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2024-440"
+  orden_almaraz:
+    titulo: "BOE 14-8-2026: Orden TED/864/2026, renovación de la autorización de explotación de Almaraz I y II hasta el 8-6-2030"
+    url: "https://www.boe.es/boe/dias/2026/08/14/pdfs/BOE-A-2026-17756.pdf"
+  wna_cabrera:
+    titulo: "World Nuclear Association, reactor database, José Cabrera 1 (criticidad 30-6-1968, conexión a la red 14-7-1968, operación comercial 13-8-1969)"
+    url: "https://world-nuclear.org/nuclear-reactor-database/details/Jose-Cabrera-1"
+  enresa_id:
+    titulo: "Enresa, Plan de I+D 2019-2023, apartados 3.5.3 a 3.5.5 (Vandellós I, José Cabrera, Garoña)"
+    url: "https://www.enresa.es/documentos/Plan_I_D_2018_2023_versio_n_1.pdf"
+  plaben:
+    titulo: "BOE-A-2004-13061: Real Decreto 1546/2004, Plan Básico de Emergencia Nuclear, anexo (zonas I y II)"
+    url: "https://www.boe.es/buscar/act.php?id=BOE-A-2004-13061"
+
+sitios:
+  - id: "almaraz"
+    nombre: "Central nuclear de Almaraz"
+    tipo: "central"
+    ine: "10019"
+    wikidata: "Q1431041"
+    lat: 39.80805556
+    lon: -5.69694444
+    estado: "en funcionamiento"
+    f_estado: "miteco_tabla"
+    propietarios: ["Iberdrola Generación Nuclear (52,7 %)", "Endesa Generación (36,0 %)", "Naturgy Energy Group (11,3 %)"]
+    reactores:
+      - nombre: "Almaraz I"
+        mw: 1011
+        mw_bruta: 1049.4
+        f_mw: "wna"
+        inicio: 1983
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2030
+        cese_base: "autorizacion"
+        cese_nota: "Autorizada hasta el 8-6-2030 (Orden TED/864/2026). El 7º PGRR preveía noviembre de 2027."
+        pgrr: "2027-11"
+        f_cese: "orden_almaraz"
+      - nombre: "Almaraz II"
+        mw: 1006
+        mw_bruta: 1044.5
+        f_mw: "wna"
+        inicio: 1984
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2030
+        cese_base: "autorizacion"
+        cese_nota: "Autorizada hasta el 8-6-2030 (Orden TED/864/2026). El 7º PGRR preveía octubre de 2028."
+        pgrr: "2028-10"
+        f_cese: "orden_almaraz"
+  - id: "asco"
+    nombre: "Central nuclear de Ascó"
+    tipo: "central"
+    ine: "43019"
+    wikidata: "Q1640098"
+    lat: 41.2
+    lon: 0.56944444
+    estado: "en funcionamiento"
+    f_estado: "miteco_tabla"
+    propietarios: ["Endesa Generación (Ascó I 100 %; Ascó II 85 %)", "Iberdrola Generación Nuclear (Ascó II 15 %)"]
+    reactores:
+      - nombre: "Ascó I"
+        mw: 995
+        mw_bruta: 1032.5
+        f_mw: "wna"
+        inicio: 1984
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2030
+        cese_base: "pgrr"
+        cese_nota: "Cese previsto en octubre de 2030 (7º PGRR)."
+        pgrr: "2030-10"
+        f_cese: "pgrr"
+      - nombre: "Ascó II"
+        mw: 997
+        mw_bruta: 1027.21
+        f_mw: "wna"
+        inicio: 1986
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2032
+        cese_base: "pgrr"
+        cese_nota: "Cese previsto en septiembre de 2032 (7º PGRR)."
+        pgrr: "2032-09"
+        f_cese: "pgrr"
+  - id: "cofrentes"
+    nombre: "Central nuclear de Cofrentes"
+    tipo: "central"
+    ine: "46097"
+    wikidata: "Q1715858"
+    lat: 39.21666667
+    lon: -1.05
+    estado: "en funcionamiento"
+    f_estado: "miteco_tabla"
+    propietarios: ["Iberdrola Generación Nuclear (100 %)"]
+    reactores:
+      - nombre: "Cofrentes"
+        mw: 1064
+        mw_bruta: 1092.02
+        f_mw: "wna"
+        inicio: 1985
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2030
+        cese_base: "pgrr"
+        cese_nota: "Cese previsto en noviembre de 2030 (7º PGRR)."
+        pgrr: "2030-11"
+        f_cese: "pgrr"
+  - id: "vandellos"
+    nombre: "Central nuclear de Vandellós"
+    tipo: "central"
+    ine: "43162"
+    wikidata: "Q507704"
+    lat: 40.95138889
+    lon: 0.86666667
+    estado: "en funcionamiento"
+    f_estado: "miteco_tabla"
+    propietarios: ["Endesa Generación (Vandellós II 72 %)", "Iberdrola Generación Nuclear (Vandellós II 28 %)"]
+    nota: "Vandellós I (parada en 1989) comparte emplazamiento: en latencia tras su desmantelamiento parcial, a la espera del desmantelamiento total (7º PGRR)."
+    reactores:
+      - nombre: "Vandellós I"
+        mw: 480
+        mw_bruta: null
+        f_mw: "wna"
+        inicio: 1972
+        f_inicio: "enresa_id"
+        cese: 1989
+        cese_previsto: null
+        cese_base: "real"
+        cese_nota: "Cesó su operación en octubre de 1989 (7º PGRR). Otro apartado del Plan de I+D de Enresa y la WNA dan 1990."
+        pgrr: null
+        f_cese: "pgrr"
+      - nombre: "Vandellós II"
+        mw: 1047
+        mw_bruta: 1087.14
+        f_mw: "wna"
+        inicio: 1988
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2035
+        cese_base: "pgrr"
+        cese_nota: "Cese previsto en febrero de 2035 (7º PGRR)."
+        pgrr: "2035-02"
+        f_cese: "pgrr"
+  - id: "trillo"
+    nombre: "Central nuclear de Trillo"
+    tipo: "central"
+    ine: "19291"
+    wikidata: "Q1739484"
+    lat: 40.70138889
+    lon: -2.62222222
+    estado: "en funcionamiento"
+    f_estado: "miteco_tabla"
+    propietarios: ["Iberdrola Generación Nuclear (49 %)", "Naturgy Energy Group (34,5 %)", "EDP HC Energía (15,5 %)", "Endesa Generación (1 %)"]
+    reactores:
+      - nombre: "Trillo"
+        mw: 1003
+        mw_bruta: 1066
+        f_mw: "wna"
+        inicio: 1988
+        f_inicio: "miteco_tabla"
+        cese: null
+        cese_previsto: 2035
+        cese_base: "pgrr"
+        cese_nota: "Cese previsto en mayo de 2035 (7º PGRR)."
+        pgrr: "2035-05"
+        f_cese: "pgrr"
+  - id: "jose-cabrera"
+    nombre: "Central nuclear José Cabrera (Zorita)"
+    tipo: "central"
+    ine: "19022"
+    wikidata: "Q1561460"
+    lat: 40.349167
+    lon: -2.884444
+    estado: "en desmantelamiento"
+    f_estado: "pgrr"
+    propietarios: ["Enresa (titular desde 2010)"]
+    nota: "En la fase final de su desmantelamiento total (7º PGRR, 2023). Ninguna fuente consultada dice que esté terminado, así que no se marca como desmantelada."
+    reactores:
+      - nombre: "José Cabrera"
+        mw: 141
+        mw_bruta: 160
+        f_mw: "wna"
+        inicio: 1969
+        f_inicio: "wna_cabrera"
+        cese: 2006
+        cese_previsto: null
+        cese_base: "real"
+        cese_nota: "Dejó de operar en abril de 2006 (7º PGRR)."
+        pgrr: null
+        f_cese: "pgrr"
+  - id: "garona"
+    nombre: "Central nuclear de Santa María de Garoña"
+    tipo: "central"
+    ine: "09412"
+    wikidata: "Q1695264"
+    lat: 42.775
+    lon: -3.20833333
+    estado: "en desmantelamiento"
+    f_estado: "pgrr"
+    propietarios: ["Enresa (titular desde julio de 2023)"]
+    nota: "Parada desde 2012; cese definitivo de explotación en agosto de 2017; fase 1 de desmantelamiento desde julio de 2023 (7º PGRR)."
+    reactores:
+      - nombre: "Santa María de Garoña"
+        mw: 446
+        mw_bruta: null
+        f_mw: "wna"
+        inicio: 1971
+        f_inicio: "wna"
+        cese: 2012
+        cese_previsto: null
+        cese_base: "real"
+        cese_nota: "Parada desde 2012; cese definitivo de explotación en agosto de 2017 (7º PGRR)."
+        pgrr: null
+        f_cese: "pgrr"
+  - id: "el-cabril"
+    nombre: "Centro de almacenamiento de El Cabril"
+    tipo: "almacen"
+    ine: "14036"
+    wikidata: "Q1323907"
+    lat: 38.08194444
+    lon: -5.41861111
+    estado: "en funcionamiento"
+    f_estado: "pgrr"
+    propietarios: ["Enresa"]
+    nota: "Almacén definitivo de residuos radiactivos de baja, media y muy baja actividad, en el término municipal de Hornachuelos (Córdoba) (7º PGRR). No es una central: no genera electricidad."
+    reactores: []

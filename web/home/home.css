@@ -111,11 +111,15 @@ button,input{font:inherit;color:inherit}
 .pt{pointer-events:auto;cursor:pointer;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);font-size:14px;line-height:23px;text-align:center;box-shadow:0 2px 5px rgba(22,33,31,.2);color:var(--ink)}
 .pt-energy.en1{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:11px;line-height:17px}.pt-energy.en3{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:17px;line-height:29px;border-width:2px}
 .pt-hospitals.ho1{width:20px;height:20px;margin:-10px 0 0 -10px;font-size:11px;line-height:17px}.pt-hospitals.ho3{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:17px;line-height:29px;border-width:2px}
+.pt-nuclear.nu2{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}.pt-nuclear.nu3{width:30px;height:30px;margin:-15px 0 0 -15px;font-size:16px;line-height:27px;border-width:2px}.pt-nuclear.nu-off{background:#eef0f2}
+.nu-card{width:max-content;max-width:300px}.nu-card .nu-n{opacity:.75;font-size:12px;margin-top:3px}.m-nuc{margin-top:6px}
+.nu-rings{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}.nu-r1,.nu-r2{fill:none;stroke:#d99a00;stroke-width:1;stroke-opacity:.55}.nu-r2{stroke-dasharray:4 4;stroke-opacity:.4}.nu-r1{fill:#d99a00;fill-opacity:.06}
 .pt-ports{border-color:#1d4e89}.pt-heritage{border-color:var(--b)}
 .pt[data-n]::after{content:attr(data-n);position:absolute;right:-8px;top:-8px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--ink);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center}
 .pt-hospitals[data-n]::after{background:var(--c,#2b79a6)}.m-hosp{margin-top:6px}.pt-ports[data-n]::after{background:#1d4e89}.pt-heritage[data-n]::after{background:var(--b)}
 .mk-small .pt{width:18px;height:18px;margin:-9px 0 0 -9px;font-size:10px;line-height:15.5px;border-width:1.2px}
 .mk-small .pt-energy.en1{width:14px;height:14px;margin:-7px 0 0 -7px;font-size:8px;line-height:11px}.mk-small .pt-energy.en3{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}
+.mk-small .pt-nuclear.nu2{width:16px;height:16px;margin:-8px 0 0 -8px;font-size:9px;line-height:13px}.mk-small .pt-nuclear.nu3{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}
 .mk-small .pt-hospitals.ho1{width:14px;height:14px;margin:-7px 0 0 -7px;font-size:8px;line-height:11px}.mk-small .pt-hospitals.ho3{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:12px;line-height:19px}
 .mk-small .pt[data-n]::after{right:-9px;top:-9px;min-width:14px;height:14px;line-height:14px;font-size:9px;padding:0 3px}
 .more{margin-left:0;position:relative}

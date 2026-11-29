@@ -1171,6 +1171,40 @@ Every transparency file is built by `pipeline/build/transparency.py` and has `vi
 `attribution` [{data, source, license}]. Only codes, public-body names and numbers (`check.privacy_violations` runs on
 each file before it is written).
 
+### nucleares.json (centrales nucleares de España)
+
+Source `nucleares` (`pipeline/sources/nucleares.py`): the hand-checked `data/nucleares/centrales.yaml` (a JSON-valued YAML subset,
+read by `core/miniyaml.py`) cross-checked with Wikidata (CC0, one SPARQL query by item id, cached in `data/raw/nucleares/wikidata.json`;
+a coordinate more than 3 km away or another municipality code is printed as a warning, the yaml wins). Builder
+`pipeline/build/nucleares.py` (needs `simple.json` and the map projection). Every fact in the yaml carries a source (`fuentes`:
+title + https URL): MW (`f_mw`), start year (`f_inicio`), closure (`f_cese`) and site status (`f_estado`). A date no official
+document gives would be `null` with the reason in `cese_nota`; today every date is sourced.
+
+- `meta`: `date`, `attribution`, `rings` {`ring1_km` 10, `ring2_km` 30, `source`, `note`}: the PLABEN emergency planning zones (RD 1546/2004,
+  annex: zona I = circle of 10 km, zona II = ring between 10 and 30 km; the RD is shown as repealed since 11-7-2023 by RD 524/2023 and the radii
+  of the text now in force are NOT verified), `pgrr_note`, `counts` {`plants` (7 sites), `stores` (1), `operating_reactors` (7)}.
+- `sources`: `{key: {titulo, url}}` for every key used by `f` and `f_estado`.
+- `items[]`: `id`, `name`, `kind` ("central" | "almacen"), `estado` ("en funcionamiento" | "parada definitiva" | "en desmantelamiento" |
+  "desmantelada"), `ine`, `muni` (name in simple.json), `lat`, `lon` (Wikidata P625), `x`, `y` (world map km: front page box =
+  `shapes.from_world` s * x + dx), `owners` (legal entities), `nota`, `f_estado`, `mw_live` (net MW of the reactors still planned to run, else
+  null), `reactors[]`: `n`, `mw` (NET, WNA/IAEA PRIS), `mw_bruta` (gross, MITECO or Enresa; null if unsourced), `inicio` (year of commercial start;
+  for Vandellós I and Garoña the year the plant started, see `f.inicio`; José Cabrera 1969 per WNA, grid connection was 1968), `cese` (year it stopped, closed reactors), `previsto`
+  (planned closure year, operating reactors; null when no official source gives it, with the reason in `nota`), `base` ("pgrr" = calendar of the 7th Plan General de Residuos Radiactivos, 2019 protocol ENRESA
+  and owners; "autorizacion" = a newer operating authorisation; "real" = already closed), `nota`, `pgrr` ("YYYY-MM" of the PGRR table, null for closed),
+  `f` {`mw`, `inicio`, `cese`}.
+- Almaraz I and II: `previsto` 2030 with `base: "autorizacion"` (Orden TED/864/2026, BOE 14-8-2026: authorisation until 8-6-2030, requested by CNAT on
+  30-10-2025); `pgrr` keeps the plan's 2027-11 and 2028-10. The Government says the closure of the whole fleet stays in 2035. The other five reactors
+  use the PGRR table (apartado 1.5, p. 14 of the plan; the BOE of 8-1-2024 only publishes the approving resolution and says "entre 2027 y 2035").
+- `near`: `{INE: [km, index into items]}` for the municipalities whose centroid is within `ring2_km` of a plant site (any status; not El Cabril):
+  great-circle km, 1 decimal, 0 if the plant is inside the municipality; the nearest site wins.
+- Front page: layer "Centrales nucleares" (`ly=nuclear`): marker per site (amber operating, grey otherwise), click card, PLABEN rings of the operating
+  plants only with the layer on and zoom 3 or more; municipality panel line "Central nuclear de X a N km" from `near`. The WRI layer "Centrales
+  eléctricas" still draws its own (older, coarser) nuclear points.
+- `check`: 7 plant sites + El Cabril, file under 40 kB, 7 operating reactors each with a planned closure year and a reason, closed reactors with a
+  shutdown year, every site INE code in `simple.json`, coordinates present, every fact points to a source with an https URL, rings 10/30 km
+  with their source, `near` with valid distances.
+
+
 ### safety.json
 
 ```jsonc

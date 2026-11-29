@@ -123,11 +123,11 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, planes: false, weather: false, energy: false, hospitals: false, fuel: false } };
-const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'planes', 'weather', 'energy', 'hospitals', 'fuel'];
-const PT_KEYS = ['airports', 'ports', 'heritage', 'energy', 'hospitals']; // layers drawn as point markers
-const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas', 'hospitals']; // one group family per point kind; energy is split per plant type so a group never mixes types
-const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, planes: false, weather: false, energy: false, nuclear: false, hospitals: false, fuel: false } };
+const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'planes', 'weather', 'energy', 'nuclear', 'hospitals', 'fuel'];
+const PT_KEYS = ['airports', 'ports', 'heritage', 'energy', 'nuclear', 'hospitals']; // layers drawn as point markers
+const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas', 'nuclear', 'hospitals']; // one group family per point kind; energy is split per plant type so a group never mixes types
+const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], nuclear: ['☢️', 'Centrales nucleares', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const MQ = matchMedia('(max-width:760px)'); // one MediaQueryList: phone() runs thousands of times per redraw
@@ -305,6 +305,84 @@ function energyAttr() {
   const a = EN.data && EN.data.attribution && EN.data.attribution[0];
   return a ? `Centrales eléctricas: ${a.source} (${a.license}), inventario de 2021.` : 'Centrales eléctricas: World Resources Institute, Global Power Plant Database v1.3 (CC BY 4.0), inventario de 2021.';
 }
+/* nuclear layer: every Spanish nuclear plant site, open or closed, plus El Cabril (nucleares.json, hand-checked file), fetched when the layer is turned on or a municipality is opened */
+const NU = { p: null, data: null, built: false, err: false, svg: null };
+function nuclearLoad() {
+  if (!NU.p) NU.p = fetch(new URL('../data/nucleares.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { NU.data = d; NU.err = false; }).catch((e) => { NU.p = null; NU.err = true; throw e; });
+  return NU.p;
+}
+const NU_ON = '#d99a00', NU_OFF = '#8a8f98';
+const monthShort = (ym) => { const a = /^(\d{4})-(\d{2})$/.exec(ym || ''); return a ? MESES[+a[2] - 1].slice(0, 3) + '. ' + a[1] : ''; };
+function nuReactor(r) {
+  const mw = isNum(r.mw) ? NF0.format(r.mw) + ' MW' : '';
+  let end;
+  if (r.base === 'real') end = `${r.inicio}-${r.cese}`; else end = `desde ${r.inicio}`;
+  const close = r.base === 'real' ? `cerrado en ${r.cese}` : isNum(r.previsto) ? `cierre previsto en ${r.previsto}` : 'sin fecha oficial de cierre';
+  const was = r.base === 'autorizacion' && r.pgrr ? ` (el 7º PGRR preveía ${monthShort(r.pgrr)})` : '';
+  return `<span>${esc(r.n)} · ${esc([mw, end, close].filter(Boolean).join(' · '))}${esc(was)}</span>`;
+}
+function nuCard(p) {
+  if (p.kind !== 'central') return `<div class="nu-card"><b>${esc(p.name)}</b><span>${esc(p.muni)} · en funcionamiento</span><span class="nu-n">${esc(p.nota || '')}</span></div>`;
+  const own = p.owners && p.owners.length && p.estado === 'en funcionamiento' ? `<span class="nu-n">Titulares: ${esc(p.owners.join(', '))}</span>` : '';
+  const note = p.nota && p.estado !== 'en funcionamiento' ? `<span class="nu-n">${esc(p.nota)}</span>` : '';
+  const tot = p.mw_live ? ` · ${NF0.format(p.mw_live)} MW` : '';
+  return `<div class="nu-card"><b>${esc(p.name)}</b><span>${esc(p.muni)} · ${esc(p.estado)}${esc(tot)}</span>${p.reactors.map(nuReactor).join('')}${own}${note}</div>`;
+}
+function buildNuclearMarks() {
+  if (NU.built || !NU.data || !hasTrains()) return; NU.built = true;
+  const f = D.shapes.from_world;
+  for (const p of NU.data.items || []) {
+    if (!isNum(p.x) || !isNum(p.y)) continue;
+    const on = p.estado === 'en funcionamiento', big = p.kind === 'central' && on;
+    const el = document.createElement('div'); el.className = 'mk pt pt-nuclear nu' + (big ? 3 : 2) + (on ? '' : ' nu-off'); el.textContent = p.kind === 'central' ? '☢️' : '🛢️'; el.style.display = 'none'; el.style.borderColor = on ? NU_ON : NU_OFF;
+    el.tabIndex = -1; el.setAttribute('role', 'img'); el.setAttribute('aria-label', p.name);
+    const m = { kind: 'nuclear', x: f.s * p.x + f.dx, y: f.s * p.y + f.dy, el, name: p.name, html: nuCard(p), tip: '', site: p };
+    const show = () => { const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect(); showTip(m.tip || m.html, r.left - mr.left + 14, r.top - mr.top + 14); };
+    el.addEventListener('mouseenter', show); el.addEventListener('click', (e) => { e.stopPropagation(); show(); });
+    el.addEventListener('mouseleave', () => { tip.hidden = true; });
+    ov.appendChild(el); MARKS.push(m);
+  }
+  NU.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); NU.svg.setAttribute('class', 'nu-rings'); NU.svg.setAttribute('aria-hidden', 'true');
+  ov.insertBefore(NU.svg, ov.firstChild);
+}
+/* PLABEN emergency planning zones (10 km and 30 km) of the plants in operation: only with the layer on and zoomed in, thin lines under the markers */
+function drawNuclearRings() {
+  const svg = NU.svg; if (!svg) return;
+  const R = NU.data && NU.data.meta && NU.data.meta.rings;
+  if (!st.layers.nuclear || !R || view.k < 3 || HS.on) { if (svg.firstChild) svg.textContent = ''; return; }
+  const f = D.shapes.from_world, sc = scale() * f.s, parts = [];
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  for (const p of NU.data.items) {
+    if (p.kind !== 'central' || p.estado !== 'en funcionamiento') continue;
+    const [x, y] = toScreen(f.s * p.x + f.dx, f.s * p.y + f.dy), r2 = R.ring2_km * sc;
+    if (x + r2 < 0 || y + r2 < 0 || x - r2 > W || y - r2 > H) continue;
+    parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r2.toFixed(1)}" class="nu-r2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(R.ring1_km * sc).toFixed(1)}" class="nu-r1"/>`);
+  }
+  svg.innerHTML = parts.join('');
+}
+function setNuclear(on) {
+  st.layers.nuclear = on; NU.err = false;
+  if (on && !NU.built) nuclearLoad().then(() => { buildNuclearMarks(); placeMarks(); updateLabelsPlace(); renderAttr(); }).catch(() => { renderAttr(); });
+  else drawNuclearRings();
+}
+function nuclearAttr() {
+  const inPanel = st.sel != null && st.cmp == null && !SC.on && !HS.on && NU.data && NU.data.near && NU.data.near[CODES[st.sel]];
+  if (!st.layers.nuclear && !inPanel) return '';
+  if (NU.err) return 'Centrales nucleares: los datos no llegan ahora.';
+  return 'Centrales nucleares: MITECO, BOE (7º PGRR y Orden TED/864/2026), Enresa y World Nuclear Association; coordenadas de Wikidata (CC0). Zonas de emergencia del PLABEN (10 y 30 km).';
+}
+/* one line in the municipality panel when a nuclear plant site is within 30 km; the file loads only when a municipality is opened */
+function nuclearLine(code) {
+  if (!NU.data) {
+    if (!NU.err) nuclearLoad().then(() => { if (st.sel != null && CODES[st.sel] === code && !HS.on) { renderPanel(); renderAttr(); } }).catch(() => {});
+    return '';
+  }
+  const n = NU.data.near && NU.data.near[code], it = n && NU.data.items[n[1]];
+  if (!it) return '';
+  const nm = it.name.replace(/^Central nuclear (de |José )?/, (m, a) => (a === 'José ' ? 'José ' : '')), off = it.estado === 'en funcionamiento' ? '' : ` (${it.estado})`;
+  const txt = n[0] === 0 ? `Tiene la central nuclear de ${esc(nm)}${esc(off)}` : `Central nuclear de ${esc(nm)}${esc(off)} a ${esc(NF0.format(Math.round(n[0])))} km`;
+  return `<p class="cap m-extra m-nuc">☢️ ${txt}</p>`;
+}
 /* hospitals layer: Catálogo Nacional de Hospitales (hospitales.json), fetched when the layer is turned on or a municipality is opened */
 const HO = { p: null, data: null, built: false, err: false };
 function hospLoad() {
@@ -433,6 +511,7 @@ function placeMarks() {
     }
   }
   MK_SHOWN = shown;
+  drawNuclearRings();
 }
 /* live trains (Renfe, through the public relay); positions are projected with the shared lon/lat module, then mapped into the box */
 const TRAIN_EVERY = 30000;
@@ -1317,11 +1396,11 @@ function renderPanel() {
   $('xbtn').onclick = () => select(null); renderAttr();
   if (st.pick && $('cq')) { const q = $('cq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
-function panelFacts(code, prov) { const h = hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
+function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
   if (HS.on) { $('attr').textContent = HS.data.meta.attribution; return; }
-  const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'hospitals' && st.layers[k]);
-  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
+  const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
+  const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
   at.textContent = '';
   if (st.layers.weather) { // credit with its link (AEMET asks for it), first so the footer scroll never hides it
     const a = document.createElement('a'); a.href = AEMET_LEGAL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© AEMET';
@@ -1359,7 +1438,7 @@ function writeHash() {
   const h = p.toString();
   try { history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : '')); } catch (_) { /* sandboxed frame */ }
 }
-function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
+function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' ? hasTrains() : hasPoints(k); }
 function applyHash() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
   if (/^-?\d+$/.test(p.get('h') || '')) { histApply(+p.get('h'), m); return; }
@@ -1368,7 +1447,7 @@ function applyHash() {
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
-    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else st.layers[k] = on;
+    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'nuclear') { if (on !== st.layers.nuclear) setNuclear(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else st.layers[k] = on;
   }
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
@@ -1756,7 +1835,7 @@ $('bar').addEventListener('click', (e) => {
 });
 $('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
 $('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
-$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'planes') setPlanes(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
+$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'planes') setPlanes(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'nuclear') setNuclear(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
 function updateLabelsPlace() { placeLabels(); }
 const mm = $('moremenu');
 $('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
