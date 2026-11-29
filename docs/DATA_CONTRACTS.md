@@ -1487,6 +1487,58 @@ holding ONE Access file, `Liquidaciones2024.accdb`, 445 MB), builder `pipeline/b
   the last update is mentioned, the meaning is not distorted and no endorsement is suggested. The data are public bodies and amounts only.
 
 
+### historia_poblacion.json
+
+Population of every present-day municipality at the 12 censuses 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991, 2001 and 2011
+(mapSpainHist, Vall-Prat 2026, Zenodo doi 10.5281/zenodo.23663208, v1.0.0, CC BY 4.0; built on the INE censuses and the IGN SIANE lines).
+Data only, no front-end yet. Source `mapspainhist_censos` (`pipeline/sources/mapspainhist_censos.py`: `censos.csv` and the municipal layers
+of the TopoJSON, both pinned by md5, about 25 MB in `data/raw/mapspainhist_censos/`), builder `pipeline/build/historia_poblacion.py`
+(`uv run python -m pipeline fetch mapspainhist_censos`, `process mapspainhist_censos`, `build historia_poblacion`). About 570 kB.
+Decision D4, option A: the figures are assigned to TODAY's municipalities (`gisco_lau`), so the map of the front page can be reused.
+
+```jsonc
+{
+  "meta": {"source", "attribution" /* author, doi, IGN, INE and the changes made */, "license", "url", "doi", "version", "md5": {"censos.csv": "..."},
+           "unit": "habitantes", "note", "crosswalk", "min_share": 0.6, "min_share_author": 0.8,
+           "counts": {"municipios": 8132, "censos": 12, "con_dato": [7949, "..."], "con_sumados": [657, "..."], "con_parte_de": 222},
+           "totales": {"fuente": [18830649, "..."], "asignado": ["..."]},           // per census: source total, and the part assigned to a municipality
+           "unmatched": {"n": [2, "..."], "pop": [8988, "..."], "share": [0.000477, "..."], "codes": ["16907", "46522", "48531", "48535"]}},
+  "years": [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1981, 1991, 2001, 2011],
+  "municipios": {"28079": [575675, "... 12 values, null = did not exist"]},
+  "sumados": {"15902": [2, 2, "..."]},                       // only municipalities with some: historical municipalities added into the figure, per census
+  "parte_de": {"02004": {"1900": "02056", "1910": "02056"}}  // present-day code -> {census: code of the present-day municipality whose figure included it}
+}
+```
+
+- **Crosswalk** (how the code of each census maps to a present-day INE code): the `cod_ine` of the file is a historical municipality. (1) A
+  code that is a present-day code stays itself. (2) Any other code is a municipality that merged (the file has no table of successors):
+  sample points inside its polygon in the last layer where it exists, look in which polygon of the 2001 layer they fall (same author, same
+  lines); if that code is not present-day either, repeat with the GISCO polygons (same province first, any province only when none of
+  the points falls there: 3 codes changed province). It is assigned only if the winner holds at least 80 % of the points inside the author's
+  own lines (same author, same lines: 99 % of the matches are above 96 %, so a lower share means a divided municipality, e.g. "Zamudio Derio",
+  which became Zamudio and Derio) and, in the GISCO step, at least 60 % (two authors' lines: of the 8,104 codes that never changed,
+  6 fall under 60 % against their own GISCO polygon). Result: 1,518 historical codes that are not present-day codes: 1,514 assigned and
+  4 unmatched (`meta.unmatched.codes`: 16907 in 1981, 46522 in 1900, 48531 in 1900, 48535 in 1930).
+- **Figures**: the figure of a present-day municipality = its own figure + the figures of the historical municipalities assigned to it
+  (`sumados` = how many were added). `null` = no figure (the municipality did not exist yet), never 0. `pob_serie` of the source is the
+  census population (de derecho when the census has it, else de hecho). Rows `no_munic = 1` (territories that are not municipalities)
+  never have a figure. Codes 35001 and 35002 appear in two rows each in the early censuses; from 1900 exactly one has a figure, and that
+  one is read (two figures raise).
+- **`parte_de`**: only for a present-day municipality that has no figure in that census and no polygon in that census's layer (so it was
+  not yet created, or was absorbed for a while): the points of its polygon in the nearest layer where it exists (the GISCO polygon if it
+  has none, e.g. created after 2001) are looked up in the layer of the census, and the winner (80 % rule inside the author's lines, 60 %
+  for the GISCO polygon) is mapped to its present-day code. Of the 8,132 municipalities, 183 have no figure in 1900 (177 with a note),
+  117 in 1930 (113) and 19 in 2011 (18). It is written only if that parent has a figure that census. It is a geometric inference of the
+  polygons, said as "formaba parte de" in the UI; the figure of the parent already includes the child. For 2011 the 2001 layer is used.
+- **Unmatched**: a historical municipality divided among several present-day ones, or without a polygon, is not assigned or split. Its
+  population is in `meta.unmatched` per census (0.048 % at most) and in no municipality; `assigned + unmatched = source total` exactly
+  (checked by the builder and by `check`).
+- The polygons are hand-drawn approximations (the author: not for areas or distances) and are used only to match codes; none is published.
+- `check`: 12 censuses exactly, one value per census in every series, whole numbers of 0 or more, known INE codes, coverage per census
+  (at least 97 % of the 8,132 municipalities; 97.7 % in 1900, 99.8 % in 2011), unmatched at most 0.1 % of a census (0.048 % measured), totals add up,
+  national total grows, `parte_de` consistent, attribution complete, under 1.5 MB, privacy structure clean.
+- The census of 1940 is a post-war census: any comparison with 1930 needs a notice in the text and no conclusions about war deaths.
+
 ## historia.json
 
 "La Península en la historia": the cuts (snapshots) of the history map. Produced by `pipeline/build/historia.py` (REQUIRES the
