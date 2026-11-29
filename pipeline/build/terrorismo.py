@@ -44,7 +44,6 @@ def build_doc(data: dict) -> dict:
             "origen": "Origen de los datos: Ministerio del Interior",
             "url": OFFICIAL_URL,
             "fecha_documento": "2022-03-21",
-            "fecha_enlace": "2022-08-11",
             "elaboracion": "Elaboración propia a partir del listado; el Ministerio del Interior no participa ni respalda este mapa.",
             "total": data["total"], "en_espana": en_espana, "extranjero": extranjero, "umbral": THRESHOLD,
         },

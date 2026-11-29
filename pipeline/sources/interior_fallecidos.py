@@ -168,8 +168,8 @@ class InteriorFallecidos(Source):
         homepage="https://www.interior.gob.es/opencms/es/prensa/balances-e-informes/lucha-contra-el-terrorismo/",
         license="Reutilización de la información del Ministerio del Interior según la Ley 37/2007 y su aviso legal: se permite la "
         "reutilización citando la fuente (\"Origen de los datos: Ministerio del Interior\"), sin desnaturalizar el sentido de la "
-        "información, indicando la fecha de la última actualización (21/03/2022) y sin sugerir que el Ministerio participa o respalda "
-        "la reutilización. Fuente de las condiciones: aviso legal de www.interior.gob.es.",
+        "información, indicando la fecha de la última actualización cuando el documento la incluye (este PDF no trae ninguna impresa; su fichero es del 21/03/2022) y sin sugerir que el Ministerio participa o respalda "
+        "la reutilización. Fuente de las condiciones: https://www.interior.gob.es/opencms/es/aviso-legal/",
         description="Listado de personas fallecidas por terrorismo (todas las autorías; la fuente no la identifica) incluidas en el "
         "listado de indemnizados. Solo se publican recuentos por municipio del acto y por año, nunca nombres ni detalle por atentado. "
         "Copia obtenida del archivo web (Wayback), idéntica byte a byte a la oficial y fijada por hash, porque el sitio responde 403 a scripts.",

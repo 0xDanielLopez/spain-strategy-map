@@ -1473,7 +1473,7 @@ function renderPanel() {
 }
 function panelFacts(code, prov) { const h = nuclearLine(code) + hospLine(code) + pmpLine(code) + dvLine(code) + cpLine(code) + fuelLine(prov) + elecLine(code) + persBlock(code); return h ? `<div class="m-facts">${h}</div>` : ''; }
 function renderAttr() {
-  if (TE.on) { $('attr').textContent = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados actualizado el 21-3-2022. Elaboración propia.'; return; }
+  if (TE.on) { $('attr').textContent = 'Origen de los datos: Ministerio del Interior, listado de fallecidos indemnizados (PDF de 21-3-2022). Elaboración propia.'; return; }
   if (HS.on) { $('attr').textContent = [HS.data.meta.attribution, ...histTraced(histCut()).map((k) => (HS.data.meta.trazados[k] || {}).credito)].filter(Boolean).join(' '); return; }
   const pts = PT_KEYS.some((k) => k !== 'energy' && k !== 'nuclear' && k !== 'hospitals' && st.layers[k]);
   const at = $('attr'), rest = [st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', st.layers.planes && st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '', EL.on ? elecAttr() : '', psAttr(), transpAttr(), energyAttr(), nuclearAttr(), hospAttr(), pmpAttr(), dvAttr(), cpAttr(), fuelAttr(), SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', D.meta && D.meta.sources, pts && D.meta && D.meta.points_sources, sueldosAttr(), EL.on ? '' : elecAttr()].filter(Boolean).join(' ');
@@ -1927,14 +1927,14 @@ function teChartSVG(w, h) {
 }
 function teHTML() {
   const x = st.sel != null ? `<button class="x" id="xbtn" aria-label="Quitar la selección">×</button>` : `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button>`;
-  let h = `${x}<div class="eyebrow te-eb">Terrorismo</div><h2 class="p-h sw-h">Víctimas mortales del terrorismo</h2><p class="p-sub">Todas las autorías · listado de indemnizados del Ministerio del Interior (a 21-3-2022)</p>`;
+  let h = `${x}<div class="eyebrow te-eb">Terrorismo</div><h2 class="p-h sw-h">Víctimas mortales del terrorismo</h2><p class="p-sub">Todas las autorías · listado de indemnizados del Ministerio del Interior (PDF de 21-3-2022)</p>`;
   if (!TE.data) return h + `<p class="cap">${TE.err ? 'No se pudieron cargar los datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
   const m = TE.data.meta;
   if (st.sel != null) h += `<p class="te-sel"><b>${esc(ROWS[st.sel][1])}</b>: ${esc(teSentence(teN(CODES[st.sel])))}</p>`;
   h += `<ul class="te-n"><li><b>${NF0.format(m.total)}</b><span>personas fallecidas</span></li><li><b>${NF0.format(m.en_espana)}</b><span>en España</span></li><li><b>${NF0.format(m.extranjero)}</b><span>en el extranjero</span></li></ul>`;
   h += `<div class="te-chart">${teChartSVG(328, 160)}</div><p class="cap">Personas por año del atentado, todas las autorías</p>`;
-  h += `<p class="cap te-note">Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría: incluye ETA, otros grupos y atentados yihadistas. Los municipios con menos de 5 víctimas se muestran como «1 a 4».</p>`;
-  h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (listado actualizado el 21-3-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
+  h += `<p class="cap te-note">Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría. Los municipios con menos de 5 víctimas se muestran como «1 a 4».</p>`;
+  h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (PDF de 21-3-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
   return h + `<a class="full te-eta" href="#h=1983">Hitos de ETA en el modo Historia</a>`;
 }
 function tePanel() {

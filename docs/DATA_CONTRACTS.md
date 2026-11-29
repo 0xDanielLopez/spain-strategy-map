@@ -1495,7 +1495,7 @@ Interior", document of 2022-03-21, read from the Wayback copy pinned by SHA-1 be
 
 ```jsonc
 {
-  "meta": {"titulo", "universo", "origen": "Origen de los datos: Ministerio del Interior", "url", "fecha_documento": "2022-03-21", "fecha_enlace": "2022-08-11",
+  "meta": {"titulo", "universo", "origen": "Origen de los datos: Ministerio del Interior", "url", "fecha_documento": "2022-03-21" /* PDF file date (metadata); the PDF prints no update date */,
            "elaboracion", "total": 1451, "en_espana": 0, "extranjero": 0, "umbral": 5},
   "municipios": {"28079": 400, "01001": "1-4"},        // INE code -> persons; "1-4" when fewer than `umbral`
   "anual": {"espana": {"1980": 0}, "extranjero": {"1980": 0}}   // persons by year of the act
@@ -1511,7 +1511,7 @@ Interior", document of 2022-03-21, read from the Wayback copy pinned by SHA-1 be
 - Check (`pipeline check`): yearly counts add up to `meta.total`; `en_espana` = sum of `anual.espana`; no municipal integer below 5; every key is an
   INE code of `simple.json`; no key named name, nombre, age, edad or victim; under 60 kB.
 - Licence: Ley 37/2007 and the aviso legal of interior.gob.es: cite "Origen de los datos: Ministerio del Interior", mention the date of the last update
-  (2022-03-21), do not distort the meaning or suggest the ministry takes part.
+  when the document carries one (this PDF prints none; the page shows its file date as "PDF de 21-3-2022"), do not distort the meaning or suggest the ministry takes part.
 
 
 ### historia_poblacion.json
