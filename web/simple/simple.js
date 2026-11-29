@@ -1,6 +1,9 @@
 // "España, municipio a municipio": simple interface. ES module, no dependencies.
 // State lives in location.hash: i = indicator, m = municipality code, y = year, h = highlighted municipality.
 
+// data files carry the version of this script (home.js?v=N -> data/x.json?v=N), so a cached older file never meets newer code
+const DATA_V = new URL(import.meta.url).searchParams.get('v') || '';
+const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
 const NA = 'sin dato';
@@ -712,17 +715,17 @@ function showCard(root, code) {
 }
 
 let PERS = null;
-function loadPers() { return PERS || (PERS = fetch(new URL('../data/personajes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
+function loadPers() { return PERS || (PERS = fetch(dataURL('../data/personajes.json')).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
 
 /* ---------- boot ---------- */
 async function boot() {
   const app = document.getElementById('app');
   try {
-    const res = await fetch(new URL('../data/simple.json', import.meta.url)); // next to this script's folder, wherever the page lives
+    const res = await fetch(dataURL('../data/simple.json')); // next to this script's folder, wherever the page lives
     if (!res.ok) throw new Error('http ' + res.status);
     prepare(await res.json());
     try { // one municipality per page: load the detail blocks alongside; on error just leave those lines out
-      const rm = await fetch(new URL('../data/simple_more.json', import.meta.url));
+      const rm = await fetch(dataURL('../data/simple_more.json'));
       if (rm.ok) MORE = await rm.json();
     } catch (e) { MORE = {}; }
   } catch (err) {

@@ -2,6 +2,10 @@
 import { loadProjection } from '../js/geo/projection.js';
 import { liveUrl } from '../js/ext/live/config.js';
 
+// data files carry the version of this script (home.js?v=N -> data/x.json?v=N), so a cached older file never meets newer code
+const DATA_V = new URL(import.meta.url).searchParams.get('v') || '';
+const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
+
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF3 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
@@ -64,7 +68,7 @@ function seriesOf(code, key) { // array per year, or null
 const seriesNation = (key) => (key === 'income' ? D.series.nation : S2.data ? S2.data.indicators[key].nation : null);
 function loadSeries2() {
   if (S2.data) return Promise.resolve(S2.data);
-  if (!S2.p) S2.p = fetch(new URL('../data/simple_series.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (S2.data = d)).catch((e) => { S2.p = null; throw e; });
+  if (!S2.p) S2.p = fetch(dataURL('../data/simple_series.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (S2.data = d)).catch((e) => { S2.p = null; throw e; });
   return S2.p;
 }
 function val(i, key) {
@@ -279,7 +283,7 @@ function buildMarks() {
 /* energy layer: power plants from resources.json (WRI GPPD, 2021 inventory), fetched when the layer is first turned on */
 const EN = { p: null, data: null, built: false, err: false };
 function energyLoad() {
-  if (!EN.p) EN.p = fetch(new URL('../data/resources.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { EN.data = d; buildEnergyMarks(); }).catch((e) => { EN.p = null; throw e; });
+  if (!EN.p) EN.p = fetch(dataURL('../data/resources.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { EN.data = d; buildEnergyMarks(); }).catch((e) => { EN.p = null; throw e; });
   return EN.p;
 }
 /* GPPD names can be company or person names (Michelin, Ence, Jose M Oriol...). The page shows a place when the name has one, else the plain type; "$$" and company suffixes are GPPD noise. */
@@ -319,7 +323,7 @@ function energyAttr() {
 /* nuclear layer: every Spanish nuclear plant site, open or closed, plus El Cabril (nucleares.json, hand-checked file), fetched when the layer is turned on or a municipality is opened */
 const NU = { p: null, data: null, built: false, err: false, svg: null };
 function nuclearLoad() {
-  if (!NU.p) NU.p = fetch(new URL('../data/nucleares.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { NU.data = d; NU.err = false; }).catch((e) => { NU.p = null; NU.err = true; throw e; });
+  if (!NU.p) NU.p = fetch(dataURL('../data/nucleares.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { NU.data = d; NU.err = false; }).catch((e) => { NU.p = null; NU.err = true; throw e; });
   return NU.p;
 }
 const NU_ON = '#d99a00', NU_OFF = '#8a8f98';
@@ -397,7 +401,7 @@ function nuclearLine(code) {
 /* hospitals layer: Catálogo Nacional de Hospitales (hospitales.json), fetched when the layer is turned on or a municipality is opened */
 const HO = { p: null, data: null, built: false, err: false };
 function hospLoad() {
-  if (!HO.p) HO.p = fetch(new URL('../data/hospitales.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { HO.data = d; HO.err = false; }).catch((e) => { HO.p = null; HO.err = true; throw e; });
+  if (!HO.p) HO.p = fetch(dataURL('../data/hospitales.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { HO.data = d; HO.err = false; }).catch((e) => { HO.p = null; HO.err = true; throw e; });
   return HO.p;
 }
 const HO_DEP = { pu: 'público', pr: 'privado', ot: 'otro' };
@@ -443,7 +447,7 @@ const PM = { p: null, data: null, err: false };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const monthLabel = (m) => { const a = /^(\d{4})-(\d{2})$/.exec(m || ''); return a ? MESES[+a[2] - 1] + ' de ' + a[1] : String(m || ''); };
 function pmpLoad() {
-  if (!PM.p) PM.p = fetch(new URL('../data/pmp.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { PM.data = d; PM.err = false; }).catch((e) => { PM.p = null; PM.err = true; throw e; });
+  if (!PM.p) PM.p = fetch(dataURL('../data/pmp.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { PM.data = d; PM.err = false; }).catch((e) => { PM.p = null; PM.err = true; throw e; });
   return PM.p;
 }
 const pmpData = () => PM.data || TR.files.pmp || null;
@@ -486,7 +490,7 @@ function trPmp(d) {
 const DV = { p: null, data: null, err: false };
 const dvDate = (y) => '31-12-' + y;
 function dvLoad() {
-  if (!DV.p) DV.p = fetch(new URL('../data/deuda_viva.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { DV.data = d; DV.err = false; }).catch((e) => { DV.p = null; DV.err = true; throw e; });
+  if (!DV.p) DV.p = fetch(dataURL('../data/deuda_viva.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { DV.data = d; DV.err = false; }).catch((e) => { DV.p = null; DV.err = true; throw e; });
   return DV.p;
 }
 const dvData = () => DV.data || TR.files.deuda_viva || null;
@@ -516,7 +520,7 @@ function dvAttr() {
 /* Presupuesto ejecutado (CONPREL, Ministerio de Hacienda): one line with the gasto per inhabitant of the liquidación and the % of the budget executed; no figure = "sin dato" */
 const CP = { p: null, data: null, err: false };
 function cpLoad() {
-  if (!CP.p) CP.p = fetch(new URL('../data/conprel.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { CP.data = d; CP.err = false; }).catch((e) => { CP.p = null; CP.err = true; throw e; });
+  if (!CP.p) CP.p = fetch(dataURL('../data/conprel.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { CP.data = d; CP.err = false; }).catch((e) => { CP.p = null; CP.err = true; throw e; });
   return CP.p;
 }
 const cpData = () => CP.data || TR.files.conprel || null;
@@ -682,7 +686,7 @@ async function pollTrains() {
   T.timer = 0; if (!st.layers.trains || document.hidden || T.busy) return;
   T.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 15000);
   try {
-    if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
+    if (!PROJ_P) PROJ_P = loadProjection(dataURL('../data/projection.json').href);
     const proj = await PROJ_P;
     // Test hook: localStorage.trainsFixture = '<JSON of a /trains response>' replaces the fetch (the deployed relay may not have
     // the cancelled/alerts fields yet). Remove the key to go back to the relay.
@@ -799,7 +803,7 @@ async function pollPlanes() {
   P.timer = 0; if (!st.layers.planes || document.hidden || P.busy) return;
   P.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 15000);
   try {
-    if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
+    if (!PROJ_P) PROJ_P = loadProjection(dataURL('../data/projection.json').href);
     const proj = await PROJ_P;
     // Test hook: localStorage.flightsFixture = '<JSON of a /flights response>' replaces the fetch.
     let fx = null; try { fx = localStorage.getItem('flightsFixture'); } catch (_) { /* storage blocked */ }
@@ -972,7 +976,7 @@ async function pollFuel() {
   FU.timer = 0; if (!st.layers.fuel || document.hidden || FU.busy) return;
   FU.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
   try {
-    if (!PROJ_P) PROJ_P = loadProjection(new URL('../data/projection.json', import.meta.url).href);
+    if (!PROJ_P) PROJ_P = loadProjection(dataURL('../data/projection.json').href);
     const proj = await PROJ_P;
     const r = await fetch(`${liveUrl()}/fuel`, { signal: ctl.signal, cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1533,7 +1537,7 @@ const GRP_SHORT = { gobierno: 'Gobierno', policia: 'Policía', justicia: 'Justic
 const fmtEur = (v) => NF0.format(v) + ' €';
 function loadSueldos() {
   if (V.data) return Promise.resolve(V.data);
-  if (!V.p) V.p = fetch(new URL('../data/sueldos.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (V.data = d)).catch((e) => { V.p = null; throw e; });
+  if (!V.p) V.p = fetch(dataURL('../data/sueldos.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (V.data = d)).catch((e) => { V.p = null; throw e; });
   return V.p;
 }
 function openSueldos() {
@@ -1596,7 +1600,7 @@ function sueldosAttr() {
 // the panel renders without those lines first and is drawn again when the file arrives. On error the lines are just left out.
 const MORE = { p: null, data: null, err: false };
 function moreLoad() {
-  if (!MORE.p) MORE.p = fetch(new URL('../data/simple_more.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { MORE.data = d; MORE.err = false; }).catch((e) => { MORE.p = null; MORE.err = true; throw e; });
+  if (!MORE.p) MORE.p = fetch(dataURL('../data/simple_more.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => { MORE.data = d; MORE.err = false; }).catch((e) => { MORE.p = null; MORE.err = true; throw e; });
   return MORE.p;
 }
 function moreBlock(name) {
@@ -1688,7 +1692,7 @@ $('pbody').addEventListener('click', (e) => {
 const EL = { on: false, year: '2023', my: '2023', myCode: null, data: null, p: null, err: false, tally: {} };
 function loadElec() {
   if (EL.data) return Promise.resolve(EL.data);
-  if (!EL.p) EL.p = fetch(new URL('../data/elecciones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (EL.data = d)).catch((e) => { EL.p = null; EL.err = true; throw e; });
+  if (!EL.p) EL.p = fetch(dataURL('../data/elecciones.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (EL.data = d)).catch((e) => { EL.p = null; EL.err = true; throw e; });
   return EL.p;
 }
 function elTally(y) { // totals of the lists published per municipality (top 8 in 2023, top 5 in 2019), by party key
@@ -1776,7 +1780,7 @@ $('pbody').addEventListener('click', (e) => {
 const PS = { on: false, data: null, p: null, err: false, scope: 'nat' };
 function loadPers() {
   if (PS.data) return Promise.resolve(PS.data);
-  if (!PS.p) PS.p = fetch(new URL('../data/personajes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (PS.data = d)).catch((e) => { PS.p = null; PS.err = true; throw e; });
+  if (!PS.p) PS.p = fetch(dataURL('../data/personajes.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => (PS.data = d)).catch((e) => { PS.p = null; PS.err = true; throw e; });
   return PS.p;
 }
 const psCls = (n) => (n <= 0 ? 5 : n === 1 ? 0 : n === 2 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4);
@@ -1844,7 +1848,7 @@ const TR_FILE = { c: 'contracts_junta', b: 'boja', d: 'safety', p: 'pmp', v: 'de
 function loadTransp(tab) {
   const n = TR_FILE[tab]; if (!n || TR.files[n] || TR.err[n] === 'loading') return;
   TR.err[n] = 'loading'; delete TR.err[n + '!'];
-  fetch(new URL('../data/' + n + '.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  fetch(dataURL('../data/' + n + '.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then((d) => { TR.files[n] = d; delete TR.err[n]; }).catch(() => { TR.err[n] = 'err'; })
     .finally(() => { if (V.on && V.kind === 'transp') renderPanel(); });
 }
@@ -2012,7 +2016,7 @@ const HS = { on: false, data: null, loading: null, ci: 0, play: 0, muni: {}, lan
 const INK_H = '#16211f', LAND_H = '#e8e4d8';
 function histLoad() {
   if (HS.data) return Promise.resolve(HS.data);
-  return (HS.loading = HS.loading || fetch(new URL('../data/historia.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
+  return (HS.loading = HS.loading || fetch(dataURL('../data/historia.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
     for (const c of d.cortes) for (const e of c.entidades) if (e.d) e.p = new Path2D(e.d);
     return (HS.data = d);
   }).catch((err) => { HS.loading = null; throw err; }));
@@ -2020,7 +2024,7 @@ function histLoad() {
 // Traced zones (the Civil War cuts): their paths live in a separate file, fetched the first time one of those cuts is drawn.
 function histZonas() {
   if (HS.zonas || HS.zonasErr) return;
-  HS.zonas = fetch(new URL('../data/' + (HS.data.meta.zonas_fichero || 'historia_zonas.json'), import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((z) => {
+  HS.zonas = fetch(dataURL('../data/' + (HS.data.meta.zonas_fichero || 'historia_zonas.json'))).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((z) => {
     for (const c of HS.data.cortes) for (const e of c.entidades) if (e.ext && z.d[e.ext]) { e.d = z.d[e.ext]; e.p = new Path2D(e.d); }
     HS.shapes = null; HS.lk = '';
     if (HS.on) { redraw(); histLegend(); }
@@ -2423,7 +2427,7 @@ document.addEventListener('keydown', (e) => {
    entry points scEnter / scExit / scLeave; hooks in drawBase, drawTop, pointer handlers, setIndicator, renderBar/Legend/Nat/Panel/Attr, writeHash, applyHash. */
 const SC = { on: false, code: null, d: null, index: null, files: {}, key: 'income', ki: 0, b: null, cls: null, note: '', sec: null, hov: null, loading: null, err: false };
 function scIndex() {
-  if (!SC.index) SC.index = fetch(new URL('../data/secciones/index.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => (SC.list = j.cities || [])).catch((e) => { SC.index = null; throw e; });
+  if (!SC.index) SC.index = fetch(dataURL('../data/secciones/index.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((j) => (SC.list = j.cities || [])).catch((e) => { SC.index = null; throw e; });
   return SC.index;
 }
 const scListed = (code) => !!(SC.list && SC.list.some((c) => c.code === code));
@@ -2431,7 +2435,7 @@ const scHas = (key) => !!(SC.d && SC.d.raw.keys.some((k) => k.key === key));
 function scLoad(code) {
   if (!SC.files[code]) {
     const c = SC.list.find((x) => x.code === code);
-    SC.files[code] = fetch(new URL('../data/secciones/' + c.file, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((raw) => {
+    SC.files[code] = fetch(dataURL('../data/secciones/' + c.file)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((raw) => {
       const re = /-?\d+(?:\.\d+)?/g, n = raw.sections.length, BB = new Float32Array(n * 4);
       const P = raw.sections.map((s, i) => {
         const a = s.p.match(re); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -2597,7 +2601,7 @@ function scPanel() {
   syncCaret(); renderAttr();
 }
 async function boot() {
-  const r = await fetch(new URL('../data/simple.json', import.meta.url)); D = await r.json();
+  const r = await fetch(dataURL('../data/simple.json')); D = await r.json();
   ROWS = D.munis.rows; N = ROWS.length; D.munis.cols.forEach((c, i) => (COL[c] = i));
   IND = D.indicators; IND.forEach((i) => (IND_BY[i.key] = i)); D.provinces.forEach((p) => (PROV[p.code] = p));
   CODES = ROWS.map((r) => r[0]); CODES.forEach((c, i) => (IDX[c] = i));
