@@ -69,8 +69,7 @@ SOURCES = [
 ]
 BARRIO_NOTE = ("El barrio de una sección es el barrio en el que cae el centro de la sección; los barrios no son una unidad de datos y ningún indicador "
                "se agrega por barrio. La capa del Ayuntamiento trae 110 polígonos para 109 nombres: un barrio viene en dos piezas y se unen por nombre.")
-RENT_NOTE = ("Índice de precios de vivienda en alquiler del INE con base 2015 = 100 en cada distrito: cada distrito se compara con él mismo en 2015, "
-             "no con los demás. Los niveles de dos distritos no son comparables; solo lo es cuánto ha subido cada uno desde 2015. No son euros.")
+RENT_NOTE = ("Base 2015 = 100: cada distrito se compara con él mismo en 2015. No son euros.")
 TOURIST_NOTE = ("El INE da, por sección, las viviendas turísticas y el porcentaje que suponen sobre todas las viviendas de la sección. "
                 "El total de viviendas se deduce de ese porcentaje, así que solo existe en las secciones con viviendas turísticas: el peso de un "
                 "distrito o de la ciudad es viviendas turísticas entre viviendas totales de esas secciones, no una media de porcentajes, y es "

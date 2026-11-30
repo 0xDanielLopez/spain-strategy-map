@@ -23,7 +23,7 @@ const bare = (k, v) => FMT[k](v).replace(UNITS, '');
 const sval = (s, k) => (k === 'tourist' ? (TUR[s.i] && isNum(TUR[s.i][2]) ? TUR[s.i][2] : null) : s.v[KEYIDX[k]]);
 const dOf = (s) => s.d.slice(-2);
 const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e']);
-const nice = (n) => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s(\-\/.])(\S)/g, (m, a, c, o) => { const w = n.toLowerCase().slice(o + a.length).split(/[\s)\-\/]/)[0]; return a + (o && SMALL.has(w) ? c : c.toUpperCase()); }).replace(/\b(Xii|Xxiii)\b/g, (r) => r.toUpperCase()) : n);
+const nice = (n) => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s(\-\/.])(\S)/g, (m, a, c, o) => { const w = n.toLowerCase().slice(o + a.length).split(/[\s)\-\/.]/)[0]; const seg = /^[\s(]?$/.test(a) || a === '' ? false : a === '-'; return a + (o && SMALL.has(w) && !seg ? c : c.toUpperCase()); }).replace(/\b([A-Z]) y e\b/g, '$1 y E').replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii|Xiii|Xiv|Xv|Xxi|Xxiii)\b/g, (r) => r.toUpperCase()) : n);
 const barrioOf = (s) => { const b = CI.sections[s.i] && CI.sections[s.i].b; return isNum(b) && BAR[b] ? nice(BAR[b].name) : null; };
 const SGN = (v) => (v > 0 ? '+' : '') + N1.format(v) + ' %';
 const dsel = () => (st.sel ? (st.sel.t === 'd' ? st.sel.id : dOf(SEC.find((s) => s.c === st.sel.id))) : null);
@@ -284,7 +284,7 @@ function renderCard() {
   const c = $('clr'); if (c) c.onclick = () => select(null);
 }
 const rentLis = (d) => (d.rent ? `<li><span>Subida del alquiler desde 2015</span><b>${esc(SGN(d.rent.rise))}</b></li><li><span>Alquiler, último año (${esc(d.rent.year)})</span><b>${esc(SGN(d.rent.annual))}</b></li>` : '');
-const rentNote = (d) => (d.rent ? `<p class="ciu-note">${esc(CI.meta.rent_note || '')} Fuente: INE, Índice de Precios de Vivienda en Alquiler, ${esc(d.rent.year)}.</p>` : '');
+const rentNote = (d) => (d.rent ? `<p class="ciu-note">${esc(CI.meta.rent_note || '')}</p>` : '');
 const barrioLine = (s) => (barrioOf(s) ? `<p class="ciu-bline"><b>Barrio:</b> ${esc(barrioOf(s))}<small>Es el barrio donde cae el centro de la sección. Los barrios no son una unidad de datos: no se agrega ningún indicador por barrio.</small></p>` : '');
 function barsHTML(k) {
   const a = Object.values(DIST).filter((d) => isNum(d['v_' + k])).sort((x, y) => y['v_' + k] - x['v_' + k]), mx = a[0] ? a[0]['v_' + k] : 1;
