@@ -2041,3 +2041,31 @@ Built by `pipeline/build/ciudad.py` (`uv run python -m pipeline build ciudad`; n
 - `meta`: `sources` (`{id, data, source, license}`), `dates` (`tourist` = INE period such as `2026M05`, `lanes` and `parking` = last edit of the layer), `tourist_note`, `cities_with_page` (`[{code, name}]`).
 - Tourist share = sum(tourist dwellings) / sum(implied total dwellings) over the sections that have both; NOT a mean of percentages. Sections without tourist dwellings have no implied total, so the share is an upper bound for the whole municipality.
 - **Checks** (`ciudad.check`, run by `pipeline check`): the section codes and order equal those of `secciones/<code>.json`; same districts; about 205 km of lane (195 to 215); about 556 stands (540 to 570); districts plus the part outside add up to the city totals; every source has a name and a licence; tourist values in range.
+
+## Spain report data (web/data/informe.json)
+
+Built by `pipeline/build/informe.py` (`uv run python -m pipeline build informe`; needs `simple.json`, `historia_votos.json`, `terrorismo.json`, `hospitales.json`, `nucleares.json`, `personajes.json`, `historia.json`, `counties.json`, `states.json` and the interims that `simple.py` reads). It carries ONLY aggregates (about 25 kB, limit 150 kB): never a municipal row or a shape. The report page loads `simple.json` for the map and this file for the rest. Deterministic: no clock, same inputs give the same bytes.
+
+```jsonc
+{
+  "kpis": [{"key": "population|municipalities|income|age_mean|elderly|unemployment", "label", "value", "unit", "year", "source"}],
+  "comunidades": [{"code": "01".."19", "name", "provinces": ["28"], "population", "municipalities",
+                   "values": {"<indicator key of simple.json>": number | null}}],   // 19 entries, sorted by code (17 comunidades + Ceuta 18 + Melilla 19)
+  "congreso2023": {"date", "total_seats": 350, "seats": 350, "groups": [{"id", "label", "name", "seats", "votes"}], "census", "voters", "valid", "blank", "null",
+                   "participation", "source", "licence", "note"},     // groups as historia_votos.json groups them (same organisation, never ideological blocs); no colour here
+  "terrorismo": {"total", "in_spain", "abroad", "per_year": {"spain": {"1980": 0}, "abroad": {}}, "first_year", "last_year", "source", "document_date", "licence", "note"},
+  "servicios": {"hospitales": {"total", "beds", "by_ownership": [{"id": "pu|pr|ot", "label", "hospitals", "beds"}], "source", "date", "licence"},
+                "nucleares": {"total", "by_kind_status": [{"kind": "central|almacen", "label", "status", "count"}], "plants", "stores", "operating_reactors",
+                              "note": "El Cabril es un almacén de residuos radiactivos, no una central", "source", "date", "licence"}},
+  "personajes": {"people", "municipalities", "municipalities_total", "source", "licence", "date"},   // counts only
+  "historia": {"cuts", "first_year", "last_year", "attribution", "licence", "date"},
+  "meta": {"dates": {block: date}, "sources": {block: text}, "licences": {block: text},
+           "methods": {"<indicator>": "<method id>"}, "method_text": {"<method id>": "..."},
+           "reproduction": {"<indicator>": {"computed", "nation", "status": "ok|note", "reason"?}}}
+}
+```
+
+- **Comunidad values**: every indicator of `simple.json` `indicators`, computed over the municipalities of the comunidad with the SAME method `simple.py` uses for the national value, by calling `simple.aggregate`, `growth_pct`, `unemployment_rate`, `companies_rate` and `balance_rate`. Methods (`meta.methods`): `weighted_mean` (population-weighted), `density` (people over km2), `growth` (sum 2026 over sum 2021), `median` (`gini`, `mayor_pay`), `weighted_income` (`pensions_income`), `weighted_electores` (`turnout_2023`), `weighted_households` (`single_households`), `ratio_unemployed_active` (`census_unemployment`), `ratio_companies_population` (`companies`), `ratio_balance_population` (`interior_balance`) and `not_available` (`rent_change`: INE publishes the index by province and for Spain, not by comunidad; the value is `null`, never 0). Province -> comunidad comes from `simple.json` `provinces[].ccaa`; names from `states.json`.
+- **Reproduction** (`meta.reproduction`): the same computation over ALL municipalities equals `simple.json` `nation[k].value` for 23 indicators (the build fails otherwise). `rent_change` (INE's own national index) and `interior_balance` (0 by definition) are `note` with their reason.
+- **Privacy**: no person is named (Personajes only as counts; terrorismo only national totals, with the file's own yearly totals as they are in `terrorismo.json`, no names, no per-act detail, no municipal figure); no URL (the only absolute URL allowed in the repo is the site's own); no ideological bloc.
+- **Checks** (`informe.check`, run by `pipeline check`, FAIL level): the reproduction above; every comunidad has every indicator and every indicator a method; the comunidades add up to the national population; 19 comunidades, 8132 municipalities and 52 provinces all assigned; Congreso 2023 seats add up to 350 and equal `historia_votos.json` per group; terrorismo totals and yearly counts equal `terrorismo.json`; hospitals by ownership equal `hospitales.json`; El Cabril is described as a store; no string equals or contains (as a whole word) a name of `personajes.json`; no URL or em dash; under 150 kB. NOTE lines list the two reproduction exceptions.
