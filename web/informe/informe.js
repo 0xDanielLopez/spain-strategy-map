@@ -184,7 +184,7 @@ function card() {
       <p class="m-sent">${isNum(v) ? `La media de España es ${esc(fmt(k, NAT[k]))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
       <h3>Datos del municipio</h3><ul class="kv">${['income', 'age_mean', 'growth', 'density', 'foreign', 'unemployment'].map((x) => `<li><span>${esc(short(x))}</span><b>${esc(fmt(x, val(sel, x)))}</b></li>`).join('')}</ul>
       <a class="lnk" href="mapa.html#m=${encodeURIComponent(sel[0])}&i=${k}">Abrir en el mapa completo</a>
-      <a class="lnk" style="margin-left:8px;background:var(--surface);color:var(--accent)" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
+      <a class="lnk alt" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
       <button class="xbtn" type="button" id="xs">Quitar selección</button>`;
     $('xs').onclick = () => select(null); return;
   }
