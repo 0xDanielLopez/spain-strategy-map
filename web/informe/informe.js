@@ -277,3 +277,6 @@ function credits() {
 }
 
 window.informe = { G, pickAt, select, state: st, get ready() { return !!S; }, index: (code) => IDX[code] };
+// an old map link pasted while this page is open only changes the hash (no load, so the app-redirect block in the head does not run):
+// reload, and the block sends key=value hashes of the map to mapa.html; plain anchors (#mapa, #fuentes...) have no '=' and stay
+addEventListener('hashchange', () => { if (location.hash.includes('=')) location.reload(); });
