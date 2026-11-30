@@ -283,7 +283,7 @@ function renderCard() {
   }
   const c = $('clr'); if (c) c.onclick = () => select(null);
 }
-const rentLis = (d) => (d.rent ? `<li><span>Subida del alquiler desde 2015</span><b>${esc(SGN(d.rent.rise))}</b></li><li><span>Alquiler, último año (${esc(d.rent.year)})</span><b>${esc(SGN(d.rent.annual))}</b></li>` : '');
+const rentLis = (d) => (d.rent ? `<li><span>Alquiler desde 2015 (en ${esc(d.rent.year)}: ${esc(SGN(d.rent.annual))})</span><b>${esc(SGN(d.rent.rise))}</b></li>` : ''); // one line: the card must fit 76vh on a laptop
 const rentNote = (d) => (d.rent ? `<p class="ciu-note">${esc(CI.meta.rent_note || '')}</p>` : '');
 const barrioLine = (s) => (barrioOf(s) ? `<p class="ciu-bline"><b>Barrio:</b> ${esc(barrioOf(s))}<small>Es el barrio donde cae el centro de la sección. Los barrios no son una unidad de datos: no se agrega ningún indicador por barrio.</small></p>` : '');
 function barsHTML(k) {
