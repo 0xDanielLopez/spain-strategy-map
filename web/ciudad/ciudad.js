@@ -29,7 +29,7 @@ function getCode() {
   const q = new URLSearchParams(location.search).get('c');
   return (h || q || '').trim();
 }
-function backHref(code) { return /^\d{5}$/.test(code) ? 'index.html#m=' + code : './'; }
+function backHref(code) { return /^\d{5}$/.test(code) ? 'mapa.html#m=' + code : 'mapa.html'; }
 
 function noData() {
   $('loading').hidden = true; $('report').hidden = true; $('nodata').hidden = false;
@@ -70,7 +70,7 @@ function init() {
   if (meta) meta.setAttribute('content', 'Informe de ' + NAME + ' por secciones censales y distritos: renta, edad, hogares, extranjeros, carril bici, aparcabicis y vivienda turística, cada dato con su fuente.');
   $('h-ciudad').textContent = NAME;
   $('lede').textContent = NAME + ' leída por secciones censales y distritos: cómo se reparte cada indicador, dónde están los carriles bici y dónde pesa la vivienda turística.';
-  $('back').href = backHref(CODE); $('wordlink').href = 'index.html';
+  $('back').href = backHref(CODE); $('wordlink').href = './';
   $('h-dist').textContent = 'Los ' + nd + ' distritos, ordenados';
   $('h-mapa').textContent = NAME + ' por secciones censales';
   $('src-mov').textContent = 'Fuente: ' + srcOf('ide_sevilla_carril_bici').source + ' (' + licShort('ide_sevilla_carril_bici') + ') y ' + srcOf('ide_sevilla_aparcabicis').source + ' (' + licShort('ide_sevilla_aparcabicis') + ').';

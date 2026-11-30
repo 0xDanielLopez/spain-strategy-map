@@ -19,7 +19,7 @@ class CityLinksTest(unittest.TestCase):
 
     def test_more_menu_links_each_city_page(self):
         index = json.loads((WEB / "data" / "ciudad" / "index.json").read_text(encoding="utf-8"))
-        html = (WEB / "index.html").read_text(encoding="utf-8")
+        html = (WEB / "mapa.html").read_text(encoding="utf-8")
         for c in index["cities"]:
             self.assertIn(f'href="ciudad.html#c={c["code"]}"', html)
 

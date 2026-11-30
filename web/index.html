@@ -2,86 +2,29 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- app-redirect:start -->
   <script>
-    // Links shared when the root was the strategy map (?scope=, #lens=, #advisor=, #city=...) open in this main map: the
-    // old state is translated into this page's hash before home.js reads it. The strategy map lives at estrategia.html.
+    // Links to the map app made when it lived at the site root (#m=, #v=, #h=, ?scope=, #lens=...) go to mapa.html with the same query and hash.
+    // Plain anchors of this page (#mapa, #fuentes...) and unknown keys stay here. tests/test_redirect.py keeps this key list in step with home.js.
     (function () {
-      var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
-      var old = q.has("scope") || ["lens", "advisor", "city", "state", "county", "at", "layers", "view", "band", "res"].some(function (k) { return h.has(k); });
-      if (!old) return;
-      var SCOPE = { "sevilla": "41091&sec=1", "madrid": "28079&sec=1", "madrid-auf": "28079&sec=1", "barcelona": "08019&sec=1", "valencia": "46250&sec=1", "las-palmas-de-gran-canaria": "35016" };
-      var LENS = {"income":"income","density":"density","growth":"growth","elderly":"elderly","foreign":"foreign","household":"household","poverty":"poverty","higher_education":"higher_education","born_abroad":"born_abroad","immigration":"immigration","unemployment":"unemployment","age":"age_mean","non_primary_homes":"non_primary","tourist_homes":"tourist","crime":"crime_rate"};
-      var CITY = "ES001F:28079,ES002F:08019,ES003F:46250,ES004F:41091,ES006F:29067,ES007F:30030,ES019F:48020,ES021F:03014,ES013F:33044,ES008F:35016,ES010F:07040,ES005F:50297,ES024F:38038,ES059F:18087,ES022F:36057,ES025F:15030,ES073F:43148,ES063F:20069,ES009F:47186,ES020F:14021,ES014F:31201,ES015F:39075,ES069F:12040,ES012F:01059,ES030F:17079,ES070F:21041,ES065F:04013,ES074F:23050,ES071F:11012,ES075F:25120,ES072F:24089,ES067F:37274,ES062F:11020,ES066F:09059,ES011F:15078,ES068F:02003,ES018F:26089,ES076F:32054,ES017F:06015,ES016F:45168,ES089F:07026,ES028F:27028,ES079F:11004,ES038F:36038,ES037F:15036,ES042F:08113,ES044F:03031,ES031F:10037,ES041F:19130,ES055F:35004,ES091F:30024,ES043F:13034,ES032F:03133,ES046F:24115,ES035F:45165,ES036F:34120,ES086F:11015,ES056F:03066,ES033F:11027,ES045F:52001,ES092F:06083,ES039F:51001,ES083F:03009,ES047F:49275,ES049F:11032,ES051F:11022,ES118F:22125,ES099F:04102";
-      var out = [], s = q.get("scope"), lens = h.get("lens"), adv = h.get("advisor"), city = h.get("city");
-      if (s && SCOPE[s]) out.push("m=" + SCOPE[s]);
-      else if (adv === "compare" && /^\d{5}$/.test(h.get("a") || "")) out.push("m=" + h.get("a") + (/^\d{5}$/.test(h.get("b") || "") ? "&c=" + h.get("b") : ""));
-      else if (adv === "transparency") out.push("v=transparencia");
-      else if (city) { var m = new RegExp("(^|,)" + city.replace(/[^A-Za-z0-9]/g, "") + ":(\\d{5})").exec(CITY); if (m) out.push("m=" + m[2]); }
-      if (lens && LENS[lens] && !s && adv !== "transparency") { out.push("i=" + LENS[lens]); if (/^\d{4}$/.test(h.get("y") || "")) out.push("y=" + h.get("y")); }
-      q.delete("scope");
-      var qs = q.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + (out.length ? "#" + out.join("&") : ""));
+      var KEYS = ["m", "i", "y", "ly", "v", "h", "c", "sec", "ey", "ep", "pc", "pob", "lay", "lens", "advisor", "city", "state", "county", "at", "layers", "view", "band", "res", "a", "b"];
+      var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+      var go = new URLSearchParams(location.search).has("scope") || KEYS.some(function (k) { return h.has(k); });
+      if (go) location.replace("mapa.html" + location.search + location.hash);
     })();
   </script>
+  <!-- app-redirect:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>España, municipio a municipio</title>
-  <meta name="description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
+  <meta name="description" content="España municipio a municipio: renta, edad, población y más, con los límites reales de cada municipio.">
   <meta name="theme-color" content="#0f766e">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="España, municipio a municipio">
-  <meta property="og:title" content="España, municipio a municipio">
-  <meta property="og:description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="España, municipio a municipio">
-  <meta name="twitter:description" content="Mapa de España con los límites reales de los municipios: renta, edad, población y más. Busca tu municipio y compáralo con el resto.">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="home/home.css?v=48">
-  <link rel="preload" href="data/simple.json?v=54" as="fetch" crossorigin>
-  <script type="module" src="home/home.js?v=71&d=54"></script>
 </head>
 <body>
-<header class="top">
-<a class="word" href="./">España, municipio a municipio</a>
-<div class="search"><span class="search-ico" aria-hidden="true">🔎</span><input id="q" type="search" placeholder="Busca tu municipio" autocomplete="off" aria-label="Busca tu municipio" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-list"><ul class="suggest" id="q-list" role="listbox" aria-label="Municipios encontrados" hidden></ul><div class="sr-only" id="sr-live" aria-live="polite"></div></div>
-<div class="nat" id="nat"></div>
-<div class="more"><button class="btn" id="moreb" aria-expanded="false" aria-controls="moremenu">Más ▾</button></div>
-</header>
-<nav class="menu" id="moremenu" aria-label="Más" hidden>
-<h5 id="mg-views">Vistas</h5>
-<a href="#v=sueldos" id="m-sueldos">💶 Sueldos públicos</a>
-<a href="#v=transparencia" id="m-transp">🔎 Transparencia</a>
-<a href="#v=elecciones&ey=c2023" id="m-elec">🗳️ Elecciones</a>
-<a href="#v=personajes" id="m-pers">⭐ Personajes</a>
-<a href="#v=terrorismo" id="m-terr" class="m-noico">Terrorismo</a>
-<a href="#h=722" id="mhist">🏰 Historia de la península</a>
-<hr>
-<h5>Otras páginas</h5>
-<a href="ciudad.html#c=41091" id="m-city">🏙️ Ciudades: Sevilla</a>
-<a href="estrategia.html" class="m-strat">🎲 Mapa de estrategia (versión juego)</a>
-</nav>
-<main class="map" id="map">
-<canvas class="cv" id="cv" aria-hidden="true"></canvas><canvas class="cv" id="cvx" aria-hidden="true"></canvas><canvas class="cv" id="cvt" role="img" aria-label="Mapa de España por municipios"></canvas>
-<div class="ov" id="ov"></div>
-<div class="tip" id="tip" hidden></div>
-<button class="btn fl" id="layers" aria-expanded="false" hidden>Capas ▾</button>
-<div class="menu" id="lmenu" hidden></div>
-<button class="btn fl" id="hbtn" aria-pressed="false" aria-label="Ver la historia de la península">🏰 Historia</button>
-<div class="fl" id="note">Cargando el mapa…</div>
-<div class="fl" id="wnote" hidden></div>
-<div class="zoom fl"><button data-z="in" aria-label="Acercar">+</button><button data-z="out" aria-label="Alejar">−</button><button data-z="reset" aria-label="Toda España" title="Toda España" style="font-size:13px">⤢</button></div>
-<div class="hbar" id="hbar" hidden>
-<div class="hb-top"><button type="button" id="hplay" class="hb-play" aria-label="Reproducir los cortes">▶</button><b id="hbig"></b><span class="hb-t" id="hbt"></span><span class="hb-nav"><button type="button" id="hprev" aria-label="Corte anterior">‹</button><button type="button" id="hnext" aria-label="Corte siguiente">›</button></span></div>
-<div class="hb-row"><div class="hb-trk" id="htrk" role="slider" tabindex="0" aria-label="Corte histórico (flechas del teclado: de uno en uno)"></div></div>
-<p class="hb-help" id="hhelp">Arrastra o pulsa en la línea. Flechas del teclado: de uno en uno. Rombos: hitos.</p>
-</div>
-<div class="dock">
-<div class="pobrow" id="pobrow" hidden></div>
-<div class="lrow"><div class="yr" id="yr" hidden><button id="play" aria-label="Reproducir los años">▶</button><input type="range" id="yrr" min="0" max="9" step="1" value="9" aria-label="Año"><b id="yrbig">2024</b></div><ul class="legend" id="legend"></ul></div>
-<div class="bar" id="bar"></div>
-</div>
-<aside class="panel" id="panel"><button class="p-head" id="phead" aria-controls="pbody" aria-expanded="false"><span id="ptitle">España de un vistazo</span><span id="pval"></span><span id="pcar">▴</span></button><div class="p-body" id="pbody"></div><p class="attr" id="attr"></p></aside>
+<main>
+  <h1>España, municipio a municipio</h1>
+  <p><a href="mapa.html">Ver el mapa</a></p>
 </main>
-<div class="menu" id="mmenu" hidden></div>
 </body>
 </html>
