@@ -8,16 +8,21 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 El sitio tiene tres páginas sobre los mismos datos:
 
-- **Portada** (`web/index.html` y `web/home/`): un mapa a pantalla completa con los límites reales de los 8.132
+- **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
+  mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de
+  elecciones, historia, personajes (solo recuentos), terrorismo (solo totales nacionales) y servicios (hospitales y
+  centrales nucleares). `informe.json` son agregados que genera `uv run python -m pipeline build informe`.
+- **Mapa completo** (`web/mapa.html` y `web/home/`): un mapa a pantalla completa con los límites reales de los 8.132
   municipios, las ciudades con su cifra, una barra para cambiar de dato (25 indicadores), un panel que se abre al tocar
-  un municipio y capas sobre el mapa (trenes de Renfe en directo, aeropuertos, puertos y Patrimonio Mundial).
+  un municipio y capas sobre el mapa (trenes de Renfe en directo, aeropuertos, puertos y Patrimonio Mundial). Los
+  enlaces antiguos a la raíz (`#m=...`, `#v=...`) se redirigen aquí.
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
 - **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una
   versión secundaria, en forma de juego, del mismo mapa (ver la sección "Mapa de estrategia" más abajo). Los enlaces
-  antiguos a la raíz (`?scope=sevilla`, `#lens=...`) se abren en la portada.
+  antiguos a la raíz (`?scope=sevilla`, `#lens=...`) se abren en el mapa completo.
 
-La portada y la ficha leen `web/data/simple.json`, que genera `uv run python -m pipeline build simple`.
+El informe, el mapa y la ficha leen `web/data/simple.json`, que genera `uv run python -m pipeline build simple`.
 
 Este proyecto es un fork de [usaciv](https://karpathy.ai/usaciv/), de Andrej Karpathy (licencia MIT), que dibuja
 Estados Unidos de la misma forma. Mantengo su pipeline, su rejilla hexagonal y el arte del mapa, y cambio los datos de
