@@ -15,13 +15,17 @@ const ORDER = ['income', 'age_mean', 'elderly', 'household', 'foreign', 'poverty
 const TEAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], AMB = ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'], NODATA = '#d6d2c8';
 // a few district labels sit on top of each other at city scale: nudge them (box units), per city
 const LABEL_OFF = { '41091': { '01': [0.3, 0.3], '06': [-0.45, -0.12] } };
-const st = { key: 'income', sel: null /* {t:'d'|'s', id} */, lane: true, park: true };
-let CODE = '', NAME = '', S, CI, KEYIDX = {}, SEC = [], DIST = {}, CITY = {}, TUR = [];
+const st = { key: 'income', sel: null /* {t:'d'|'s', id} */, lane: true, park: true, barrios: false };
+let CODE = '', NAME = '', S, CI, KEYIDX = {}, SEC = [], DIST = {}, CITY = {}, TUR = [], BAR = [];
 
 const fv = (k, v) => (isNum(v) ? FMT[k](v) : 'sin dato');
 const bare = (k, v) => FMT[k](v).replace(UNITS, '');
 const sval = (s, k) => (k === 'tourist' ? (TUR[s.i] && isNum(TUR[s.i][2]) ? TUR[s.i][2] : null) : s.v[KEYIDX[k]]);
 const dOf = (s) => s.d.slice(-2);
+const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e']);
+const nice = (n) => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s(\-\/.])(\S)/g, (m, a, c, o) => { const w = n.toLowerCase().slice(o + a.length).split(/[\s)\-\/]/)[0]; return a + (o && SMALL.has(w) ? c : c.toUpperCase()); }).replace(/\b(Xii|Xxiii)\b/g, (r) => r.toUpperCase()) : n);
+const barrioOf = (s) => { const b = CI.sections[s.i] && CI.sections[s.i].b; return isNum(b) && BAR[b] ? nice(BAR[b].name) : null; };
+const SGN = (v) => (v > 0 ? '+' : '') + N1.format(v) + ' %';
 const dsel = () => (st.sel ? (st.sel.t === 'd' ? st.sel.id : dOf(SEC.find((s) => s.c === st.sel.id))) : null);
 
 function getCode() {
@@ -58,10 +62,11 @@ function init() {
   S.keys.forEach((k, i) => (KEYIDX[k.key] = i));
   SEC = S.sections.map((s, i) => ({ ...s, i }));
   TUR = CI.sections.map((x) => x.t);
+  BAR = CI.barrios || [];
   Object.entries(S.districts).forEach(([id, d]) => {
     const rows = SEC.filter((s) => dOf(s) === id), c = CI.districts[id];
     DIST[id] = { id, name: d.name, path: d.path, rows, pop: rows.reduce((a, s) => a + s.pop, 0), nsec: rows.length, km: c.lane_km, hoops: c.hoops, stands: c.stands, tur: c.tourist };
-    DIST[id].poly = parsePath(d.path);
+    DIST[id].poly = parsePath(d.path); DIST[id].rent = c.rent || null;
   });
   ORDER.forEach((k) => Object.values(DIST).forEach((d) => (d['v_' + k] = k === 'tourist' ? d.tur.share_pct : wmean(d.rows, k))));
   CITY = Object.fromEntries(S.keys.map((k, i) => [k.key, S.city[i]]));
@@ -139,7 +144,8 @@ function kpis(nd) {
 
 function buildChips() {
   $('chips').innerHTML = ORDER.map((k) => `<button class="chip" type="button" data-k="${k}" aria-pressed="${k === st.key}">${esc(SHORT[k])}</button>`).join('');
-  $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; st.key = b.dataset.k; renderAll(); setHash(); });
+  if (BAR.length) $('chips').insertAdjacentHTML('beforeend', '<span class="ciu-sep" aria-hidden="true"></span><button class="chip" type="button" data-l="barrios" aria-pressed="false">Barrios</button>');
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.l) { st.barrios = !st.barrios; renderBarrios(); return; } st.key = b.dataset.k; renderAll(); setHash(); });
   $('chips-bici').innerHTML = '<button class="chip" type="button" data-l="lane" aria-pressed="true">Carril bici</button><button class="chip" type="button" data-l="park" aria-pressed="true">Aparcabicis</button>';
   $('chips-bici').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; st[b.dataset.l] = !st[b.dataset.l]; renderMobility(); });
 }
@@ -171,6 +177,8 @@ function buildMaps() {
     mk('path', { d: S.outline, class: 'land' }, svg);
     const g = mk('g', {}, svg); SECEL[tag] = {};
     SEC.forEach((s) => { SECEL[tag][s.c] = mk('path', { d: s.p, class: 'sec', 'data-c': s.c }, g); });
+    addWater(svg);
+    if (tag === 'm1' && BAR.length) { const gb = mk('g', { id: 'g-barrios', class: 'ciu-barrios' }, svg); BAR.forEach((b) => mk('path', { d: b.path, class: 'ciu-barrio' }, gb)); }
     const gd = mk('g', {}, svg);
     Object.values(DIST).forEach((d) => { DEL[tag][d.id] = mk('path', { d: d.path, class: 'dist' }, gd); });
     svg.addEventListener('click', (e) => { const p = e.target.closest('.sec'); if (p) select({ t: 's', id: p.dataset.c }); });
@@ -181,6 +189,7 @@ function buildMaps() {
   mk('path', { d: S.outline, class: 'land' }, svg);
   const gf = mk('g', {}, svg);
   Object.values(DIST).forEach((d) => { DEL.m2['f' + d.id] = mk('path', { d: d.path, class: 'dfill', 'data-d': d.id }, gf); });
+  addWater(svg);
   const lanes = mk('g', { id: 'g-lane' }, svg);
   CI.lanes.forEach((l) => { let dd = 'M'; for (let i = 0; i < l.length; i += 2) dd += (i ? 'L' : '') + l[i] + ' ' + l[i + 1]; mk('path', { d: dd, class: 'lane' }, lanes); });
   const park = mk('g', { id: 'g-park' }, svg);
@@ -189,12 +198,17 @@ function buildMaps() {
   Object.values(DIST).forEach((d) => { DEL.m2[d.id] = mk('path', { d: d.path, class: 'dist' }, gd); const c = centroid(d), off = offs[d.id] || [0, 0]; const t = mk('text', { x: c[0] + off[0], y: c[1] + off[1], class: 'dlab' }, gd); t.textContent = d.name.split(/\s*-\s*/)[0]; });
   svg.addEventListener('click', (e) => { const p = e.target.closest('.dfill'); if (p) select({ t: 'd', id: p.dataset.d }); });
 }
+function addWater(svg) { if (CI.water) mk('path', { d: CI.water, class: 'ciu-water', 'fill-rule': 'evenodd' }, svg); }
+function renderBarrios() {
+  const g = $('g-barrios'); if (g) g.style.display = st.barrios ? '' : 'none';
+  const b = document.querySelector('#chips .chip[data-l="barrios"]'); if (b) b.setAttribute('aria-pressed', !!st.barrios);
+}
 function hover(e, box, key) {
   key = key || st.key;
   const p = e.target.closest('.sec'), tip = $('tip');
   if (!p) { tip.hidden = true; return; }
   const s = SEC.find((x) => x.c === p.dataset.c), r = box.getBoundingClientRect();
-  tip.innerHTML = `<b>Sección ${esc(s.c)} · ${esc(DIST[dOf(s)].name)}</b><span>${esc(SHORT[key])}: ${esc(fv(key, sval(s, key)))}</span>`;
+  tip.innerHTML = `<b>Sección ${esc(s.c)} · ${esc(DIST[dOf(s)].name)}</b><span>${esc(SHORT[key])}: ${esc(fv(key, sval(s, key)))}</span>${barrioOf(s) ? `<span>Barrio: ${esc(barrioOf(s))}</span>` : ''}`;
   tip.hidden = false; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 230) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
   if (tip.parentNode !== box) box.appendChild(tip);
 }
@@ -227,7 +241,7 @@ function select(sel) {
   if (sel && st.sel && sel.t === st.sel.t && sel.id === st.sel.id) sel = null;
   st.sel = sel; renderAll(); setHash();
 }
-function renderAll() { renderMap1(); renderDistricts(); renderMobility(); renderTourism(); }
+function renderAll() { renderBarrios(); renderMap1(); renderDistricts(); renderMobility(); renderTourism(); }
 function markDistricts() {
   const d = dsel();
   ['m1', 'm2', 'm3'].forEach((t) => Object.keys(DEL[t]).forEach((id) => DEL[t][id].classList.toggle('on', (id[0] === 'f' ? id.slice(1) : id) === d)));
@@ -235,7 +249,7 @@ function markDistricts() {
 
 function renderMap1() {
   const k = st.key, pal = k === 'tourist' ? AMB : TEAL;
-  document.querySelectorAll('#chips .chip').forEach((c) => c.setAttribute('aria-pressed', c.dataset.k === k));
+  document.querySelectorAll('#chips .chip[data-k]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.k === k));
   const b = paint('m1', k, pal); $('legend1').innerHTML = legendHTML(b, k, pal);
   const n = N0.format(SEC.length);
   $('src-mapa').textContent = 'Fuente: ' + (k === 'tourist' ? srcOf('ine_viv_turisticas').source + ', ' + periodText(CI.meta.dates.tourist) + ' (' + licShort('ine_viv_turisticas') + ')' : S.keys[KEYIDX[k]].source) + '. Colores por quintiles de las ' + n + ' secciones' + (k === 'tourist' ? ' (cuartiles de las que tienen alguna vivienda turística).' : '.') + ' Licencias en Fuentes.';
@@ -258,17 +272,20 @@ function renderCard() {
     const d = DIST[sel.id], v = d['v_' + k], [r, n] = rankOf(k, d.id);
     el.innerHTML = `<p class="eyebrow">Distrito ${esc(d.id)}</p><div class="name">${esc(d.name)}</div><p class="meta">${N0.format(d.pop)} habitantes · ${d.nsec} secciones</p>
       <div class="m-lab">${esc(SHORT[k])}</div><div class="m-val">${esc(fv(k, v))}</div><p class="m-sent">${isNum(v) ? `Puesto ${r} de ${n} distritos. ${esc(cityNote(k))}` : ''}</p>
-      <h3>Todos los indicadores</h3><ul class="kv">${ORDER.map((x) => `<li><span>${esc(SHORT[x])}</span><b>${esc(fv(x, d['v_' + x]))}</b></li>`).join('')}<li><span>Carril bici</span><b>${N1.format(d.km)} km</b></li><li><span>Aros de aparcabicis</span><b>${N0.format(d.hoops)}</b></li></ul>
+      <h3>Todos los indicadores</h3><ul class="kv">${ORDER.map((x) => `<li><span>${esc(SHORT[x])}</span><b>${esc(fv(x, d['v_' + x]))}</b></li>`).join('')}<li><span>Carril bici</span><b>${N1.format(d.km)} km</b></li><li><span>Aros de aparcabicis</span><b>${N0.format(d.hoops)}</b></li>${rentLis(d)}</ul>${rentNote(d)}
       <button class="xbtn" type="button" id="clr">Quitar selección</button>`;
   } else {
     const s = SEC.find((x) => x.c === sel.id), d = DIST[dOf(s)], v = sval(s, k);
     el.innerHTML = `<p class="eyebrow">Sección censal</p><div class="name">${esc(s.c)}</div><p class="meta">${esc(d.name)} · ${N0.format(s.pop)} habitantes</p>
       <div class="m-lab">${esc(SHORT[k])}</div><div class="m-val">${esc(fv(k, v))}</div><p class="m-sent">${isNum(v) ? `Distrito: ${esc(fv(k, d['v_' + k]))}. ${esc(cityNote(k))}` : 'El INE no da este valor para la sección.'}</p>
-      <h3>Todos los indicadores</h3><ul class="kv">${ORDER.map((x) => `<li><span>${esc(SHORT[x])}</span><b>${esc(fv(x, sval(s, x)))}</b></li>`).join('')}</ul>
+      <h3>Todos los indicadores</h3><ul class="kv">${ORDER.map((x) => `<li><span>${esc(SHORT[x])}</span><b>${esc(fv(x, sval(s, x)))}</b></li>`).join('')}</ul>${barrioLine(s)}
       <button class="xbtn" type="button" id="clr">Quitar selección</button>`;
   }
   const c = $('clr'); if (c) c.onclick = () => select(null);
 }
+const rentLis = (d) => (d.rent ? `<li><span>Subida del alquiler desde 2015</span><b>${esc(SGN(d.rent.rise))}</b></li><li><span>Alquiler, último año (${esc(d.rent.year)})</span><b>${esc(SGN(d.rent.annual))}</b></li>` : '');
+const rentNote = (d) => (d.rent ? `<p class="ciu-note">${esc(CI.meta.rent_note || '')} Fuente: INE, Índice de Precios de Vivienda en Alquiler, ${esc(d.rent.year)}.</p>` : '');
+const barrioLine = (s) => (barrioOf(s) ? `<p class="ciu-bline"><b>Barrio:</b> ${esc(barrioOf(s))}<small>Es el barrio donde cae el centro de la sección. Los barrios no son una unidad de datos: no se agrega ningún indicador por barrio.</small></p>` : '');
 function barsHTML(k) {
   const a = Object.values(DIST).filter((d) => isNum(d['v_' + k])).sort((x, y) => y['v_' + k] - x['v_' + k]), mx = a[0] ? a[0]['v_' + k] : 1;
   return a.map((d) => `<div class="br"><span>${esc(d.name)}</span><div class="track${k === 'tourist' ? ' am' : ''}"><i style="width:${(d['v_' + k] / mx * 100).toFixed(1)}%"></i></div><b>${esc(bare(k, d['v_' + k]))}</b></div>`).join('');
