@@ -1,0 +1,92 @@
+/* Informe de España: only what this page adds on top of ciudad/ciudad.css (loaded first). */
+#mapbox{height:auto;min-height:min(76vh,780px)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(22,33,31,.08);padding:18px 20px 20px;}
+.dh,.dr{display:grid;grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px 110px;gap:14px;align-items:center;padding:0 18px;font-size:14px}
+.dr{grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px}
+.dh{grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px}
+.dh{min-height:40px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);background:var(--bg)}
+.dr{width:100%;min-height:48px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.dr:last-child{border-bottom:0}
+.dr:hover,.dr[aria-pressed="true"]{background:var(--accent-soft)}
+.dr .rk{color:var(--muted);font-variant-numeric:tabular-nums}
+.dr .nm{font-weight:600}
+.dr .num{text-align:right;font-variant-numeric:tabular-nums}
+.dh .num{text-align:right}
+.dr .vv{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center}
+@media (max-width:1100px){
+.dh,.dr{grid-template-columns:30px minmax(120px,1fr) minmax(160px,1.6fr) 100px}
+.dh>:nth-child(n+5),.dr>:nth-child(n+5){display:none}
+}
+@media (max-width:760px){
+.dh{display:none}
+.dr>:nth-child(n+4){display:none}
+.dr{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"r n v" ". b b";row-gap:4px;padding:10px 12px}
+.dr .rk{grid-area:r}
+.dr .nm{grid-area:n}
+.dr .vv{display:contents}
+.dr .vv .track{grid-area:b}
+.dr .vv b{grid-area:v}
+}
+.vbtn{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink);font-weight:600}
+.chips select{border:0;background:none;font:inherit;min-height:40px;padding:0 10px;border-radius:999px;cursor:pointer;color:inherit}
+.chips select.on{background:var(--accent);color:#fff}
+.chips select:hover{background:var(--accent-soft);color:var(--ink)}
+.chips select.on:hover{background:var(--accent);color:#fff}
+.toplist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0}
+.card .lnk{display:inline-flex;align-items:center;margin-top:14px;min-height:40px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;text-decoration:none;font-size:14px}
+.card .lnk:hover{background:#0b5e57}
+.card .xbtn{margin-left:8px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:12px;margin-bottom:8px}
+.views{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.vc{grid-column:span 2;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(22,33,31,.05)}
+.vc.w{grid-column:span 4}
+.vc h3{font:700 20px/1.2 var(--head);letter-spacing:-.01em}
+.vc .big{font:700 34px/1.1 var(--head);letter-spacing:-.01em}
+.vc .big small{font:400 14px var(--text);color:var(--muted);margin-left:4px}
+.vc p{font-size:14px}
+.vc .vsrc{font-size:12px;color:var(--muted);margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}
+.vc .go{align-self:flex-start;display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--line);border-radius:999px;padding:0 16px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.vc .go:hover{border-color:var(--accent);color:var(--accent)}
+.seatbar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.seatbar i{display:block;height:100%;border-right:2px solid #fff}
+.seatbar i:last-child{border-right:0}
+.seatlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 24px}
+.seatlist li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.seatlist i{width:12px;height:12px;border-radius:3px}
+.seatlist b{font-variant-numeric:tabular-nums}
+.spark{display:flex;align-items:flex-end;gap:2px;height:70px}
+.spark i{flex:1;background:var(--a4);border-radius:2px 2px 0 0;min-height:1px}
+.sparkx{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden}
+.split i{display:block}
+@media (max-width:1100px){
+.views{grid-template-columns:1fr 1fr}
+.vc,.vc.w{grid-column:span 1}
+.vc.w{grid-column:1/-1}
+.dh,.dr{grid-template-columns:30px minmax(120px,1fr) minmax(160px,1.6fr) 100px}
+}
+@media (max-width:760px){
+.views{grid-template-columns:1fr}
+.vc.w{grid-column:auto}
+.chips select{min-height:38px}
+.seatlist{grid-template-columns:1fr}
+.dr{grid-template-columns:24px minmax(0,1fr) auto}
+}
+.inset{fill:none;stroke:#aeb8b4;stroke-width:1.5;stroke-dasharray:5 4;pointer-events:none}
+.inset-t{font:600 13px var(--head);fill:#6b7773;pointer-events:none}
+@media (max-width:760px){
+.chips{flex-wrap:wrap!important;overflow:visible!important;border-radius:18px!important}
+.chips select{flex:1 1 100%}
+}
+.svgwrap canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
+.cc-note{font-size:13px;color:var(--muted);padding:14px 18px}
+.vc .big small{display:block;margin:2px 0 0}
+.vc .nuc{font-size:13px;color:var(--muted)}
+.lk-city{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+.lk-city a.go{display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:0 18px;text-decoration:none;font-size:14px}
+.spark i.lo{background:var(--a2)}
+@media (max-width:760px){html,body{overflow-x:hidden}.mapgrid{gap:12px}.card{max-height:none}}
+
+.mapgrid>*{min-width:0}
+@media (max-width:1100px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){#mapbox{min-height:0}html,body{overflow-x:visible}}

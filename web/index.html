@@ -16,15 +16,93 @@
   <!-- app-redirect:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>España, municipio a municipio</title>
-  <meta name="description" content="España municipio a municipio: renta, edad, población y más, con los límites reales de cada municipio.">
+  <meta name="description" content="Informe de España por municipios: renta, edad, crecimiento, densidad y más en un mapa de 8.132 municipios, con las comunidades autónomas y las vistas de elecciones, historia, personajes, terrorismo y servicios.">
   <meta name="theme-color" content="#0f766e">
   <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://0xdaniellopez.github.io/spain-strategy-map/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="España, municipio a municipio">
+  <meta property="og:url" content="https://0xdaniellopez.github.io/spain-strategy-map/">
+  <meta property="og:title" content="España, municipio a municipio">
+  <meta property="og:description" content="Informe de España por municipios: renta, edad, crecimiento, densidad y más en un mapa de 8.132 municipios, con las comunidades autónomas y las vistas de elecciones, historia, personajes, terrorismo y servicios.">
+  <meta property="og:image" content="https://0xdaniellopez.github.io/spain-strategy-map/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="España, municipio a municipio">
+  <meta name="twitter:description" content="Informe de España por municipios: renta, edad, crecimiento, densidad y más en un mapa de 8.132 municipios, con las comunidades autónomas y las vistas de elecciones, historia, personajes, terrorismo y servicios.">
+  <meta name="twitter:image" content="https://0xdaniellopez.github.io/spain-strategy-map/og.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"España, municipio a municipio","url":"https://0xdaniellopez.github.io/spain-strategy-map/","inLanguage":"es"}</script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="ciudad/ciudad.css?v=1">
+  <link rel="stylesheet" href="informe/informe.css?v=1">
+  <link rel="preload" href="data/simple.json?v=54" as="fetch" crossorigin>
+  <script type="module" src="informe/informe.js?v=1&d=54"></script>
 </head>
 <body>
-<main>
-  <h1>España, municipio a municipio</h1>
-  <p><a href="mapa.html">Ver el mapa</a></p>
+<a class="skip" href="#mapa">Saltar al contenido</a>
+<header class="top">
+  <a class="word" href="./">España, municipio a municipio</a>
+  <nav class="tnav" aria-label="Secciones del informe">
+    <a href="#mapa">Mapa</a><a href="#comunidades">Comunidades</a><a href="#vistas">Vistas</a><a href="#fuentes">Fuentes</a>
+  </nav>
+</header>
+<main id="top">
+  <p class="wrap loading" id="loading">Cargando el informe…</p>
+  <div id="report" hidden>
+  <section class="band" aria-labelledby="h-es">
+    <div class="wrap">
+      <p class="eyebrow" id="eyebrow">Informe de España</p>
+      <h1 id="h-es">España</h1>
+      <p class="lede">España leída municipio a municipio: cómo se reparte cada indicador, cómo se comparan las comunidades autónomas y qué hay detrás de cada vista del mapa (elecciones, historia, personajes, terrorismo y servicios).</p>
+      <ul class="kpis" id="kpis"></ul>
+    </div>
+  </section>
+
+  <section class="blk" id="mapa" aria-labelledby="h-mapa">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">1 &middot; Mapa</p><h2 id="h-mapa">Los municipios de España</h2></div>
+        <p class="src" id="src-mapa"></p></div>
+      <div class="chips" id="chips" role="group" aria-label="Indicador del mapa"></div>
+      <div class="mapgrid">
+        <div class="mapbox" id="mapbox">
+          <a class="vbtn" id="full" href="mapa.html">Ver a pantalla completa</a>
+          <div id="map1" class="svgwrap"><canvas id="cv" role="img" aria-label="Mapa de los municipios de España coloreado por indicador"></canvas></div>
+          <div class="legend" id="legend1"></div>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+        <aside class="card" id="card" aria-live="polite"></aside>
+      </div>
+      <p class="note">El mapa completo, con búsqueda, capas (aeropuertos, puertos, trenes, tiempo) y los 25 indicadores, sigue siendo la vista a pantalla completa.</p>
+    </div>
+  </section>
+
+  <section class="blk alt" id="comunidades" aria-labelledby="h-ccaa">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">2 &middot; Comunidades</p><h2 id="h-ccaa">Las 17 comunidades, Ceuta y Melilla</h2></div>
+        <p class="src" id="src-ccaa"></p></div>
+      <p class="cap" id="cap-ccaa"></p>
+      <div class="dtable" id="dtable"></div>
+    </div>
+  </section>
+
+  <section class="blk" id="vistas" aria-labelledby="h-vistas">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">3 &middot; Más vistas</p><h2 id="h-vistas">Elecciones, historia, personajes, terrorismo y servicios</h2></div>
+        <p class="src">Cada bloque abre su vista en el mapa completo.</p></div>
+      <div class="views" id="views"></div>
+    </div>
+  </section>
+
+  <section class="blk alt" id="ciudades" aria-labelledby="h-ciudades">
+    <div class="wrap lk-city">
+      <div><p class="eyebrow">Ciudades</p><h2 id="h-ciudades">Informes de ciudad</h2>
+        <p class="cap" style="margin:6px 0 0">Una ciudad por secciones censales y distritos: renta, edad, hogares, carril bici y vivienda turística.</p></div>
+      <a class="go" href="ciudad.html#c=41091">🏙️ Abrir Sevilla aparte</a>
+    </div>
+  </section>
+  </div>
 </main>
+<footer class="foot" id="fuentes">
+  <div class="wrap"><h2>Fuentes y licencias</h2><ul id="credits"></ul><p id="credit-note"></p></div>
+</footer>
 </body>
 </html>

@@ -1,0 +1,276 @@
+// Informe de España: front page as a report (hero, canvas map, comunidades table, extra views, sources).
+// Data: data/simple.json (the map: municipalities, shapes) and data/informe.json (aggregates). Both carry the data version of the page
+// (informe.js?v=N&d=D -> data/x.json?v=D), the same D the map page uses, so the browser cache is shared.
+// State stays in memory: this page never writes key=value pairs to location.hash (the redirect in index.html would send them to the map).
+const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
+const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
+const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mkNF = (d) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' });
+const N0 = mkNF(0), N1 = mkNF(1), N2 = mkNF(2);
+const isNum = (v) => typeof v === 'number' && isFinite(v);
+
+// Party colours: a copy of EL_GC, the constant of the map page script (the map page keeps the original; moving it to the shared facts module was not worth touching the map page cache versions).
+const EL_GC = { psoe: '#D7263D', pp: '#1F6FB5', vox: '#5CA83A', sumar: '#C4467F', erc: '#F2A900', junts: '#14867F', bildu: '#8DAA00', pnv: '#0B7A3E', bng: '#6FA8DC', cc: '#E8C500', nc: '#D9A441', gbai: '#3F8F6F', upn: '#4B5FB3', par: '#7A8B2E', cup: '#E5B800', otros: '#B8B8B8' };
+const elGC = (id) => EL_GC[id] || '#8C8C8C';
+
+const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viviendas turísticas', foreign: 'Extranjeros', unemployment: 'Paro registrado', poverty: 'Pobreza', elderly: 'Mayores de 65', higher_education: 'Estudios superiores', gini: 'Desigualdad (Gini)', household: 'Tamaño del hogar', non_primary: 'Viviendas no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas del extranjero', crime_rate: 'Infracciones penales', turnout_2023: 'Participación 2023', rent_change: 'Subida del alquiler', single_households: 'Hogares de una persona', under18: 'Menores de 18', interior_balance: 'Saldo migratorio', census_unemployment: 'Paro del Censo', pensions_income: 'Renta de pensiones', companies: 'Empresas', mayor_pay: 'Sueldo del alcalde' };
+const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
+const AMBER = ['tourist', 'unemployment', 'poverty', 'gini'];
+const TEAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], AMB = ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'], NODATA = '#d6d2c8';
+const KPI_SUB = { population: 'Censo anual, 2026', municipalities: '17 comunidades, Ceuta y Melilla', income: 'neta por persona, 2024', age_mean: 'Atlas de renta, 2024', elderly: 'de la población, 2024', unemployment: 'de 15 a 64 años, octubre de 2026' };
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const dateEs = (s) => { const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return a ? `${+a[3]} de ${MESES[+a[2] - 1]} de ${a[1]}` : String(s || ''); };
+
+let S, I; // simple.json, informe.json
+let ROWS = [], COL = {}, IND = {}, NAT = {}, BRK = {}, CC = {}, CCN = {};
+const PATHS = [];
+const st = { key: 'income', sel: null, cc: null };
+const val = (r, k) => r[COL[k]];
+const fmt = (k, v) => {
+  if (!isNum(v)) return 'sin dato';
+  const ind = IND[k];
+  if (k === 'density') return N0.format(v) + ' hab./km²';
+  if (k === 'household') return N2.format(v) + ' personas';
+  if (ind.format === 'eur') return N0.format(v) + ' €';
+  if (ind.format === 'years') return N1.format(v) + ' años';
+  if (ind.format === 'pct') return N1.format(v) + ' %';
+  if (ind.format === 'int') return N0.format(v);
+  return N1.format(v) + (/^por 1\.000/.test(ind.unit || '') ? ' ' + ind.unit : '');
+};
+const short = (k) => SHORT[k] || IND[k].label;
+
+Promise.all([getJSON('../data/simple.json'), getJSON('../data/informe.json')]).then(([s, i]) => { S = s; I = i; init(); })
+  .catch((e) => { $('loading').textContent = 'No se han podido cargar los datos (' + e.message + ').'; });
+
+function init() {
+  S.munis.cols.forEach((c, n) => (COL[c] = n));
+  S.indicators.forEach((i) => (IND[i.key] = i));
+  ROWS = S.munis.rows;
+  S.indicators.forEach((i) => {
+    const k = i.key;
+    NAT[k] = S.nation[k] ? S.nation[k].value : null;
+    const a = ROWS.map((r) => val(r, k)).filter(isNum).sort((x, y) => x - y);
+    BRK[k] = [0.2, 0.4, 0.6, 0.8].map((q) => a[Math.floor(q * (a.length - 1))]);
+  });
+  I.comunidades.forEach((c) => (CCN[c.code] = c.name));
+  ROWS.forEach((r) => { const c = val(r, 'ccaa'); CC[c] = (CC[c] || 0) + 1; });
+  ROWS.forEach((r) => PATHS.push(S.shapes.munis[r[0]] ? new Path2D(S.shapes.munis[r[0]]) : null));
+  $('loading').hidden = true; $('report').hidden = false;
+  kpis(); chips(); mapInit(); setKey(st.key); views(); credits();
+}
+
+const quint = (k, v) => { if (!isNum(v)) return 5; const b = BRK[k]; return v <= b[0] ? 0 : v <= b[1] ? 1 : v <= b[2] ? 2 : v <= b[3] ? 3 : 4; };
+const pal = (k) => (AMBER.includes(k) ? AMB : TEAL);
+
+function kpis() {
+  $('eyebrow').textContent = `Informe de España · ${N0.format(I.kpis.find((k) => k.key === 'municipalities').value)} municipios`;
+  const f = (k) => (k.key === 'population' ? N1.format(k.value / 1e6) + ' M' : k.key === 'municipalities' ? N0.format(k.value) : k.unit === '€' ? N0.format(k.value) + ' €' : k.unit === 'años' ? N1.format(k.value) + ' años' : k.unit.startsWith('%') ? N1.format(k.value) + ' %' : N1.format(k.value));
+  $('kpis').innerHTML = I.kpis.map((k) => `<li><span class="k-l">${esc(k.label)}</span><span class="k-v">${esc(f(k))}</span><span class="k-s">${esc(KPI_SUB[k.key] || k.unit)}</span></li>`).join('');
+}
+
+function chips() {
+  const el = $('chips'), more = S.indicators.filter((i) => !MAIN.includes(i.key));
+  el.innerHTML = MAIN.map((k) => `<button class="chip" type="button" data-k="${k}" aria-pressed="false">${esc(short(k))}</button>`).join('')
+    + `<select id="more" aria-label="Más datos"><option value="">Más datos</option>${more.map((i) => `<option value="${i.key}">${esc(short(i.key))}</option>`).join('')}</select>`;
+  el.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) setKey(b.dataset.k); });
+  $('more').addEventListener('change', (e) => { if (e.target.value) setKey(e.target.value); });
+}
+function syncChips() {
+  document.querySelectorAll('#chips .chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === st.key));
+  const m = $('more'); m.classList.toggle('on', !MAIN.includes(st.key)); m.value = MAIN.includes(st.key) ? '' : st.key;
+}
+const fullHref = () => 'mapa.html#i=' + st.key + (st.sel ? '&m=' + st.sel : '');
+function setKey(k) {
+  st.key = k; syncChips();
+  $('src-mapa').textContent = IND[k].source + '; límites municipales de GISCO, © EuroGeographics (uso no comercial).';
+  $('full').href = fullHref();
+  draw(); legend(); card(); ccaaTable();
+}
+
+// ---- canvas map ----
+const cv = () => $('cv');
+const G = { W: 1000, H: 919, s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1, pick: null, pc: null, ids: null };
+function layout() {
+  const c = cv(), r = $('map1').getBoundingClientRect();
+  G.W = S.shapes.w; G.H = S.shapes.h; G.w = Math.max(1, r.width); G.h = Math.max(1, r.height);
+  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(G.w * G.dpr); c.height = Math.round(G.h * G.dpr);
+  G.s = Math.min(G.w / G.W, G.h / G.H); G.ox = (G.w - G.W * G.s) / 2; G.oy = (G.h - G.H * G.s) / 2;
+  G.pick = null; // picking canvas is rebuilt lazily
+}
+function draw() {
+  if (!G.w) layout();
+  const c = cv(), ctx = c.getContext('2d'), k = st.key, P = pal(k);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+  ctx.setTransform(G.dpr * G.s, 0, 0, G.dpr * G.s, G.dpr * G.ox, G.dpr * G.oy);
+  // Canarias inset frame (the shapes already come placed in this box)
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
+  ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ROWS.forEach((r, i) => {
+    const p = PATHS[i]; if (!p) return;
+    const v = val(r, k);
+    ctx.globalAlpha = st.cc && val(r, 'ccaa') !== st.cc ? 0.18 : 1;
+    ctx.fillStyle = isNum(v) ? P[quint(k, v)] : NODATA;
+    ctx.fill(p); ctx.stroke(p);
+  });
+  ctx.globalAlpha = 1;
+  if (st.sel != null) { const p = PATHS[IDX[st.sel]]; if (p) { ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / G.s; ctx.stroke(p); } }
+}
+const IDX = {};
+function legend() {
+  const k = st.key, P = pal(k), b = BRK[k];
+  $('legend1').innerHTML = `<span><b>${esc(short(k))}</b></span>` + [0, 4].map((i) => `<span><i style="background:${P[i]}"></i>${i ? 'más alto' : 'más bajo'}</span>`).join('') + `<span><i style="background:${NODATA}"></i>sin dato</span>`;
+  $('legend1').title = [`hasta ${fmt(k, b[0])}`, `${fmt(k, b[0])} a ${fmt(k, b[1])}`, `${fmt(k, b[1])} a ${fmt(k, b[2])}`, `${fmt(k, b[2])} a ${fmt(k, b[3])}`, `más de ${fmt(k, b[3])}`].join(' · ');
+}
+// Picking: an offscreen canvas where each municipality is filled with its index+1 as an RGB colour; edge pixels (alpha < 255) are ignored and the 4 neighbours are tried.
+function buildPick() {
+  const c = document.createElement('canvas'); c.width = Math.round(G.w); c.height = Math.round(G.h);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false; ctx.setTransform(G.s, 0, 0, G.s, G.ox, G.oy);
+  ROWS.forEach((r, i) => { const p = PATHS[i]; if (!p) return; const n = i + 1; ctx.fillStyle = `rgb(${n & 255},${(n >> 8) & 255},${n >> 16})`; ctx.fill(p); });
+  G.pc = ctx; G.pick = c;
+}
+function pickAt(x, y) { // x, y: CSS pixels inside the map area
+  if (!S) return null;
+  if (!G.pick) buildPick();
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const px = Math.round(x + dx), py = Math.round(y + dy);
+    if (px < 0 || py < 0 || px >= G.pick.width || py >= G.pick.height) continue;
+    const d = G.pc.getImageData(px, py, 1, 1).data, n = d[0] | (d[1] << 8) | (d[2] << 16);
+    if (!n || d[3] < 255) continue;
+    const i = n - 1;
+    if (i < ROWS.length && PATHS[i]) return ROWS[i][0]; // alpha 255 = pixel fully covered by one municipality (edges are antialiased, so they are skipped)
+  }
+  return null;
+}
+function mapInit() {
+  ROWS.forEach((r, i) => (IDX[r[0]] = i));
+  layout();
+  const c = cv(), tip = $('tip'), box = $('mapbox');
+  let raf = 0, tw = innerWidth;
+  new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { layout(); draw(); }); }).observe($('map1'));
+  const local = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('mousemove', (e) => {
+    const [x, y] = local(e), code = pickAt(x, y);
+    if (!code) { tip.hidden = true; return; }
+    const r = ROWS[IDX[code]], b = box.getBoundingClientRect();
+    tip.innerHTML = `<b>${esc(r[1])}</b><span>${esc(short(st.key))}: ${esc(fmt(st.key, val(r, st.key)))}</span>`;
+    tip.hidden = false; tip.style.left = Math.max(0, Math.min(e.clientX - b.left + 14, b.width - 220)) + 'px'; tip.style.top = e.clientY - b.top + 14 + 'px';
+  });
+  c.addEventListener('mouseleave', () => (tip.hidden = true));
+  c.addEventListener('click', (e) => { const [x, y] = local(e); select(pickAt(x, y)); });
+  void tw;
+}
+
+function select(code) {
+  st.sel = code && st.sel !== code ? code : null;
+  $('full').href = fullHref();
+  draw(); card();
+}
+function card() {
+  const k = st.key, el = $('card'), ind = IND[k];
+  const sel = st.sel ? ROWS[IDX[st.sel]] : null;
+  if (sel) {
+    const v = val(sel, k), prov = S.provinces.find((p) => p.code === val(sel, 'province'));
+    el.innerHTML = `<h3 class="name" style="font:700 26px/1.1 var(--head);margin:0 0 4px">${esc(sel[1])}</h3><p class="meta">${esc(prov ? prov.name : '')} &middot; ${esc(prov ? prov.ccaa_name : '')} &middot; ${N0.format(val(sel, 'population'))} habitantes</p>
+      <p class="m-lab">${esc(ind.label)}</p><p class="m-val">${esc(fmt(k, v))}</p>
+      <p class="m-sent">${isNum(v) ? `La media de España es ${esc(fmt(k, NAT[k]))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
+      <h3>Datos del municipio</h3><ul class="kv">${['income', 'age_mean', 'growth', 'density', 'foreign', 'unemployment'].map((x) => `<li><span>${esc(short(x))}</span><b>${esc(fmt(x, val(sel, x)))}</b></li>`).join('')}</ul>
+      <a class="lnk" href="mapa.html#m=${encodeURIComponent(sel[0])}&i=${k}">Abrir en el mapa completo</a>
+      <a class="lnk" style="margin-left:8px;background:var(--surface);color:var(--accent)" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
+      <button class="xbtn" type="button" id="xs">Quitar selección</button>`;
+    $('xs').onclick = () => select(null); return;
+  }
+  const big = ROWS.filter((r) => val(r, 'population') >= 20000 && isNum(val(r, k))).sort((x, y) => val(y, k) - val(x, k));
+  const list = (rs, lab) => `<h3>${lab}</h3><ul class="toplist">${rs.map((r, i) => `<li data-m="${r[0]}"><span class="rk">${i + 1}</span><span>${esc(r[1])}<small>${esc((S.provinces.find((p) => p.code === val(r, 'province')) || {}).ccaa_name || '')}</small></span><b>${esc(fmt(k, val(r, k)))}</b></li>`).join('')}</ul>`;
+  const q = BRK[k];
+  el.innerHTML = `<p class="tag">España</p><p class="m-lab">${esc(ind.label)}, ${ind.year}</p><p class="m-val">${esc(fmt(k, NAT[k]))}</p>
+    <p class="m-sent">El 20 % de los municipios está por debajo de ${esc(fmt(k, q[0]))} y el 20 % más alto empieza en ${esc(fmt(k, q[3]))}. Pulsa un municipio del mapa para ver sus datos.</p>
+    ${list(big.slice(0, 5), 'Más alto (más de 20.000 hab.)')}${list(big.slice(-5).reverse(), 'Más bajo (más de 20.000 hab.)')}
+    <p class="note" style="margin-top:12px">${esc(ind.source)}</p>`;
+  el.querySelectorAll('li[data-m]').forEach((li) => (li.onclick = () => select(li.dataset.m)));
+}
+
+function ccaaTable() {
+  const k = st.key, ind = IND[k], method = I.meta.methods[k], mtxt = I.meta.method_text[method] || '';
+  $('src-ccaa').textContent = ind.source + '. Elaboración propia.';
+  const box = $('dtable');
+  const rows = I.comunidades.map((c) => ({ ...c, v: c.values[k] })).filter((c) => isNum(c.v)).sort((a, b) => b.v - a.v);
+  if (!rows.length) {
+    $('cap-ccaa').textContent = `${ind.label}${ind.year ? ', ' + ind.year : ''}. ${mtxt}`;
+    box.innerHTML = `<p class="cc-note">Este indicador no se publica por comunidad autónoma, así que no hay tabla. España: ${esc(fmt(k, NAT[k]))}.</p>`;
+    return;
+  }
+  $('cap-ccaa').textContent = `${ind.label}${ind.year ? ', ' + ind.year : ''}. ${mtxt} La marca negra es el valor de España (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
+  const max = Math.max(...rows.map((c) => c.v), NAT[k] || 0) * 1.05, min = Math.min(0, ...rows.map((c) => c.v));
+  const span = max - min || 1, w = (v) => Math.max(1, ((v - min) / span) * 100);
+  box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${i + 1}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}"><i style="width:${w(c.v)}%"></i>${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');
+  box.querySelectorAll('.dr').forEach((b) => (b.onclick = () => { st.cc = st.cc === b.dataset.c ? null : b.dataset.c; draw(); ccaaTable(); if (st.cc) $('mapa').scrollIntoView({ behavior: 'smooth' }); }));
+}
+
+// ---- views ----
+const yr = (y) => (y < 0 ? Math.abs(y) + ' a. C.' : String(y));
+function views() {
+  const E = I.congreso2023, T = I.terrorismo, H = I.servicios.hospitales, NU = I.servicios.nucleares, P = I.personajes, HI = I.historia, M = I.meta;
+  const seats = E.groups.filter((g) => g.seats > 0), tot = E.total_seats;
+  const y0 = T.first_year, y1 = T.last_year, ps = T.per_year.spain, mx = Math.max(...Object.values(ps));
+  const sp = []; for (let y = y0; y <= y1; y++) sp.push([y, ps[y] || 0]);
+  // terrorismo: a yearly count under 5 is shown as "1-4" (bar drawn at a fixed low height)
+  const lab = (v) => (v === 0 ? '0' : v < 5 ? '1-4' : N0.format(v));
+  const nu = (kind, status) => (NU.by_kind_status.find((x) => x.kind === kind && x.status === status) || { count: 0 }).count;
+  const nOp = nu('central', 'en funcionamiento'), nDes = nu('central', 'en desmantelamiento'), nSt = nu('almacen', 'en funcionamiento');
+  const col = { pu: '#2b79a6', pr: '#e8833a', ot: '#8a8a8a' };
+  const own = H.by_ownership, plural = (n, a, b) => (n === 1 ? a : b);
+  const src = (a, b) => `<p class="vsrc">${a}${b ? ' Licencia: ' + b : ''}</p>`;
+  $('views').innerHTML = `
+  <article class="vc w"><h3>Elecciones</h3>
+    <p>Congreso de los Diputados, ${esc(dateEs(E.date))}: ${tot} escaños y una participación del ${N1.format(E.participation)} %.</p>
+    <div class="seatbar" role="img" aria-label="Escaños por partido">${seats.map((s) => `<i style="width:${(s.seats / tot) * 100}%;background:${elGC(s.id)}" title="${esc(s.label)}: ${s.seats}"></i>`).join('')}</div>
+    <ul class="seatlist">${seats.map((s) => `<li><i style="background:${elGC(s.id)}"></i><span>${esc(s.label)}</span><b>${s.seats}</b></li>`).join('')}</ul>
+    <p class="nuc">${esc(E.note)}</p>
+    <a class="go" href="mapa.html#v=elecciones">Abrir la vista Elecciones</a>
+    ${src(esc(M.sources.congreso2023) + ' Elaboración propia; el Ministerio no respalda este mapa.', esc(M.licences.congreso2023))}</article>
+  <article class="vc"><h3>Historia</h3>
+    <p class="big">${HI.cuts}<small>cortes en el tiempo, de ${esc(yr(HI.first_year))} a ${esc(yr(HI.last_year))}</small></p>
+    <p>Un mapa de las fronteras de España a lo largo de la historia, con una línea del tiempo para moverse por ellas.</p>
+    <a class="go" href="mapa.html#h=${HI.last_year}">Abrir la vista Historia</a>
+    ${src(esc(M.sources.historia), esc(M.licences.historia))}</article>
+  <article class="vc"><h3>Personajes</h3>
+    <p class="big">${N0.format(P.people)}<small>personas en ${N0.format(P.municipalities)} de ${N0.format(P.municipalities_total)} municipios</small></p>
+    <p>Quién nació en cada municipio, según los artículos de la enciclopedia libre. Aquí solo se cuentan.</p>
+    <a class="go" href="mapa.html#v=personajes">Abrir la vista Personajes</a>
+    ${src(esc(M.sources.personajes) + ', ' + esc(dateEs(P.date)) + '.', esc(M.licences.personajes))}</article>
+  <article class="vc"><h3>Terrorismo</h3>
+    <p class="big">${N0.format(T.total)}<small>víctimas mortales: ${N0.format(T.in_spain)} en España y ${N0.format(T.abroad)} en el extranjero</small></p>
+    <div class="spark" role="img" aria-label="Víctimas mortales por año en España, de ${y0} a ${y1}">${sp.map(([y, v]) => `<i${v > 0 && v < 5 ? ' class="lo"' : ''} style="height:${v === 0 ? 0 : (v < 5 ? 4 : v) / mx * 100}%" title="${y}: ${lab(v)}"></i>`).join('')}</div><div class="sparkx"><span>${y0}</span><span>${y1}</span></div>
+    <p class="nuc">Barras: víctimas por año en España. Un año con menos de 5 se muestra como 1-4.</p>
+    <a class="go" href="mapa.html#v=terrorismo">Abrir la vista Terrorismo</a>
+    ${src(esc(M.sources.terrorismo) + ', listado de ' + esc(dateEs(T.document_date)) + '. ' + esc(T.note), esc(M.licences.terrorismo))}</article>
+  <article class="vc"><h3>Servicios</h3>
+    <p class="big">${N0.format(H.total)}<small>hospitales</small></p>
+    <div class="split" role="img" aria-label="Hospitales por titularidad">${own.map((o) => `<i style="width:${(o.hospitals / H.total) * 100}%;background:${col[o.id] || '#8a8a8a'}" title="${esc(o.label)}: ${o.hospitals}"></i>`).join('')}</div>
+    <p>${own.map((o) => `${N0.format(o.hospitals)} ${esc(o.label.toLowerCase())}`).join(', ')}. Además, ${nOp} ${plural(nOp, 'central nuclear en funcionamiento', 'centrales nucleares en funcionamiento')}, ${nDes} en desmantelamiento y ${nSt} ${plural(nSt, 'almacén', 'almacenes')} de residuos radiactivos.</p>
+    <p class="nuc">${esc(NU.note)}.</p>
+    <a class="go" href="mapa.html#ly=hospitals,nuclear">Abrir las capas Hospitales y Nuclear</a>
+    ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>`;
+}
+
+function credits() {
+  const M = I.meta, li = [
+    ['Indicadores del mapa y de las comunidades', S.meta.sources + ' ' + M.licences.kpis],
+    ['Elecciones (Congreso 2023)', M.sources.congreso2023],
+    ['Terrorismo', M.sources.terrorismo + '. ' + M.licences.terrorismo + '.'],
+    ['Hospitales y centrales nucleares', M.sources.servicios + ' ' + M.licences.hospitales],
+    ['Personajes', M.sources.personajes + ', ' + M.licences.personajes + '.'],
+    ['Historia', M.sources.historia + ' Licencia: ' + M.licences.historia + '.'],
+  ];
+  $('credits').innerHTML = li.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('') + '<li><b>Límites municipales</b>: Eurostat GISCO, © EuroGeographics (uso no comercial).</li>';
+  $('credit-note').innerHTML = 'Elaboración propia a partir de estos ficheros; los organismos citados no participan ni respaldan este mapa. <a href="mapa.html">Abrir el mapa completo</a>.';
+}
+
+window.informe = { G, pickAt, select, state: st, get ready() { return !!S; }, index: (code) => IDX[code] };
