@@ -1,6 +1,6 @@
 /* Informe de España: only what this page adds on top of ciudad/ciudad.css (loaded first). */
 #mapbox{height:auto;min-height:min(76vh,780px)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(22,33,31,.08);padding:18px 20px 20px;}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(22,33,31,.08);padding:18px 20px 20px;overflow-y:visible;max-height:none}
 .dh,.dr{display:grid;grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px 110px;gap:14px;align-items:center;padding:0 18px;font-size:14px}
 .dr{grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px}
 .dh{grid-template-columns:34px minmax(150px,1.1fr) minmax(220px,2.4fr) 120px 110px}
@@ -35,7 +35,7 @@
 .toplist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 0}
 .card .lnk{display:inline-flex;align-items:center;margin-top:14px;min-height:40px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:999px;padding:0 16px;text-decoration:none;font-size:14px}
 .card .lnk:hover{background:#0b5e57}
-.card .xbtn{margin-left:8px}
+.card .xbtn{margin-left:0;margin-right:8px}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:12px;margin-bottom:8px}
 .views{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 .vc{grid-column:span 2;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(22,33,31,.05)}
@@ -90,3 +90,5 @@
 .mapgrid>*{min-width:0}
 @media (max-width:1100px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){#mapbox{min-height:0}html,body{overflow-x:visible}}
+
+@media (max-width:760px){.kpis:not(.small) li:last-child{grid-column:auto}}

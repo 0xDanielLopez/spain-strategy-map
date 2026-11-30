@@ -163,6 +163,8 @@ function mapInit() {
     tip.hidden = false; tip.style.left = Math.max(0, Math.min(e.clientX - b.left + 14, b.width - 220)) + 'px'; tip.style.top = e.clientY - b.top + 14 + 'px';
   });
   c.addEventListener('mouseleave', () => (tip.hidden = true));
+  c.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') tip.hidden = true; });
+  c.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) tip.hidden = true; });
   c.addEventListener('click', (e) => { const [x, y] = local(e); select(pickAt(x, y)); });
   void tw;
 }
@@ -189,7 +191,7 @@ function card() {
   const big = ROWS.filter((r) => val(r, 'population') >= 20000 && isNum(val(r, k))).sort((x, y) => val(y, k) - val(x, k));
   const list = (rs, lab) => `<h3>${lab}</h3><ul class="toplist">${rs.map((r, i) => `<li data-m="${r[0]}"><span class="rk">${i + 1}</span><span>${esc(r[1])}<small>${esc((S.provinces.find((p) => p.code === val(r, 'province')) || {}).ccaa_name || '')}</small></span><b>${esc(fmt(k, val(r, k)))}</b></li>`).join('')}</ul>`;
   const q = BRK[k];
-  el.innerHTML = `<p class="tag">España</p><p class="m-lab">${esc(ind.label)}, ${ind.year}</p><p class="m-val">${esc(fmt(k, NAT[k]))}</p>
+  el.innerHTML = `<p class="tag">España</p><p class="m-lab">${esc(ind.label)}${/\d{4}/.test(ind.label) ? '' : ', ' + ind.year}</p><p class="m-val">${esc(fmt(k, NAT[k]))}</p>
     <p class="m-sent">El 20 % de los municipios está por debajo de ${esc(fmt(k, q[0]))} y el 20 % más alto empieza en ${esc(fmt(k, q[3]))}. Pulsa un municipio del mapa para ver sus datos.</p>
     ${list(big.slice(0, 5), 'Más alto (más de 20.000 hab.)')}${list(big.slice(-5).reverse(), 'Más bajo (más de 20.000 hab.)')}
     <p class="note" style="margin-top:12px">${esc(ind.source)}</p>`;
@@ -202,11 +204,11 @@ function ccaaTable() {
   const box = $('dtable');
   const rows = I.comunidades.map((c) => ({ ...c, v: c.values[k] })).filter((c) => isNum(c.v)).sort((a, b) => b.v - a.v);
   if (!rows.length) {
-    $('cap-ccaa').textContent = `${ind.label}${ind.year ? ', ' + ind.year : ''}. ${mtxt}`;
+    $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt}`;
     box.innerHTML = `<p class="cc-note">Este indicador no se publica por comunidad autónoma, así que no hay tabla. España: ${esc(fmt(k, NAT[k]))}.</p>`;
     return;
   }
-  $('cap-ccaa').textContent = `${ind.label}${ind.year ? ', ' + ind.year : ''}. ${mtxt} La marca negra es el valor de España (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
+  $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca negra es el valor de España (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
   const max = Math.max(...rows.map((c) => c.v), NAT[k] || 0) * 1.05, min = Math.min(0, ...rows.map((c) => c.v));
   const span = max - min || 1, w = (v) => Math.max(1, ((v - min) / span) * 100);
   box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${i + 1}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}"><i style="width:${w(c.v)}%"></i>${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');
