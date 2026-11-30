@@ -202,7 +202,7 @@ function ccaaTable() {
   const k = st.key, ind = IND[k], method = I.meta.methods[k], mtxt = I.meta.method_text[method] || '';
   $('src-ccaa').textContent = ind.source + '. Elaboración propia.';
   const box = $('dtable');
-  const rows = I.comunidades.map((c) => ({ ...c, v: c.values[k] })).filter((c) => isNum(c.v)).sort((a, b) => b.v - a.v);
+  const all = I.comunidades.map((c) => ({ ...c, v: c.values[k] })), rows = all.filter((c) => isNum(c.v)).sort((a, b) => b.v - a.v), nod = all.filter((c) => !isNum(c.v)); // a comunidad without data stays in the table as 'sin dato', at the end
   if (!rows.length) {
     $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt}`;
     box.innerHTML = `<p class="cc-note">Este indicador no se publica por comunidad autónoma, así que no hay tabla. España: ${esc(fmt(k, NAT[k]))}.</p>`;
@@ -211,7 +211,7 @@ function ccaaTable() {
   $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca negra es el valor de España (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
   const max = Math.max(...rows.map((c) => c.v), NAT[k] || 0) * 1.05, min = Math.min(0, ...rows.map((c) => c.v));
   const span = max - min || 1, w = (v) => Math.max(1, ((v - min) / span) * 100);
-  box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${i + 1}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}"><i style="width:${w(c.v)}%"></i>${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');
+  box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.concat(nod).map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${isNum(c.v) ? i + 1 : ''}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}">${isNum(c.v) ? `<i style="width:${w(c.v)}%"></i>` : ''}${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');
   box.querySelectorAll('.dr').forEach((b) => (b.onclick = () => { st.cc = st.cc === b.dataset.c ? null : b.dataset.c; draw(); ccaaTable(); if (st.cc) $('mapa').scrollIntoView({ behavior: 'smooth' }); }));
 }
 
@@ -228,6 +228,7 @@ function views() {
   const nOp = nu('central', 'en funcionamiento'), nDes = nu('central', 'en desmantelamiento'), nSt = nu('almacen', 'en funcionamiento');
   const col = { pu: '#2b79a6', pr: '#e8833a', ot: '#8a8a8a' };
   const own = H.by_ownership, plural = (n, a, b) => (n === 1 ? a : b);
+  const OWN = { pu: 'públicos', pr: 'privados', ot: 'de mutuas y ONG' }, andList = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a.join(''));
   const src = (a, b) => `<p class="vsrc">${a}${b ? ' Licencia: ' + b : ''}</p>`;
   $('views').innerHTML = `
   <article class="vc w"><h3>Elecciones</h3>
@@ -256,7 +257,7 @@ function views() {
   <article class="vc"><h3>Servicios</h3>
     <p class="big">${N0.format(H.total)}<small>hospitales</small></p>
     <div class="split" role="img" aria-label="Hospitales por titularidad">${own.map((o) => `<i style="width:${(o.hospitals / H.total) * 100}%;background:${col[o.id] || '#8a8a8a'}" title="${esc(o.label)}: ${o.hospitals}"></i>`).join('')}</div>
-    <p>${own.map((o) => `${N0.format(o.hospitals)} ${esc(o.label.toLowerCase())}`).join(', ')}. Además, ${nOp} ${plural(nOp, 'central nuclear en funcionamiento', 'centrales nucleares en funcionamiento')}, ${nDes} en desmantelamiento y ${nSt} ${plural(nSt, 'almacén', 'almacenes')} de residuos radiactivos.</p>
+    <p>${andList(own.map((o) => `${N0.format(o.hospitals)} ${esc(OWN[o.id] || o.label.toLowerCase())}`))}. Además, ${nOp} ${plural(nOp, 'central nuclear en funcionamiento', 'centrales nucleares en funcionamiento')}, ${nDes} en desmantelamiento y ${nSt} ${plural(nSt, 'almacén', 'almacenes')} de residuos radiactivos.</p>
     <p class="nuc">${esc(NU.note)}.</p>
     <a class="go" href="mapa.html#ly=hospitals,nuclear">Abrir las capas Hospitales y Nuclear</a>
     ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>`;
