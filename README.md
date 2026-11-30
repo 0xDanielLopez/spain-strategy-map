@@ -119,6 +119,8 @@ Además del mapa de España hay una versión por ciudad: el mismo mapa de hexág
 
 Sevilla es la ciudad donde pruebo primero lo que es propio de una ciudad: sus 11 distritos con nombre, el Guadalquivir y la dársena como agua, y las viviendas turísticas por sección censal (estadística experimental del INE a partir de anuncios; no es un registro de licencias). Lo que funciona allí pasa después al resto de ciudades.
 
+La página de la ciudad (`ciudad.html#c=41091`) suma tres capas: el río, la dársena y los canales como agua (DERA, Hidrografía, Junta de Andalucía, CC BY 4.0), los barrios (ide.SEVILLA, Barrios de Sevilla, CC BY 4.0; solo contorno y nombre, nunca una unidad de datos) y la subida del alquiler desde 2015 por distrito (INE, Índice de Precios de Vivienda en Alquiler, tabla 59061: un índice con base 2015 = 100 en cada distrito, no euros, y no se comparan niveles entre distritos).
+
 Fuera del municipio el mapa dibuja el terreno real en tono apagado, o el mar en las ciudades de costa. En una ciudad de interior un río que sale del mapa nunca se dibuja como mar.
 
 **Los valores son estimaciones.** El INE publica los datos por sección censal, no por hexágono. Reparto los habitantes de cada sección entre sus hexágonos según el suelo construido (clase 50 de ESA WorldCover, vista general de unos 74 m) y calculo cada lente a partir de ese reparto. Un hexágono queda sin dato cuando las secciones que concentran menos del 90 % de sus habitantes no tienen el valor, y donde no hay suelo construido no hay habitantes ni dato. Solo uso agregados por sección, distrito y municipio, nada sobre personas.

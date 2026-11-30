@@ -5,6 +5,7 @@ classes that carry `info` at class level; the layers are read through core.arcgi
 
     read_bike_lanes()   -> {"lines": [[(lon, lat), ...], ...], "pages", "layer"}   layer 2 "CarrilBici_Eje" (polylines)
     read_bike_parking() -> {"points": [(lon, lat, hoops), ...], "pages", "layer"}  layer 0 "Aparcabicicletas" (points)
+    read_barrios()       -> {"barrios": {name: [rings...]}, "polygons", "pages", "layer"}  layer 0 "Barrios_de_Sevilla" (polygons, merged by name)
     metres_per_cell(lines, to_km, cell_at)   metres of line inside each grid cell
     hoops_per_cell(points, to_km, cell_at)   bike hoops ("aros") and stands inside each grid cell
 
@@ -14,6 +15,9 @@ Licences, read on each item's ArcGIS page (2026-11-29), the Ayuntamiento's own w
 * Aparcabicicletas (item 213158e256994ad8813846f032358058): the label says "Reconocimiento 4.0 Internacional (CC BY 4.0)" but its
   link points to the CC BY 3.0 deed (creativecommons.org/licenses/by/3.0/deed.es_ES), credit "Ayuntamiento de Sevilla". Both are
   CC BY, attribution only; the text we publish says "CC BY" with the label and the link as found.
+* Barrios_de_Sevilla (item 38827fc3eac142149801c2efa2a0bdf9, layer 0): licence shown by the item, "Reconocimiento 4.0 Internacional
+  (CC BY 4.0)", source line "Fuente: Gerencia de Urbanismo" (checked on the item 2026-11-30). The layer has 110 polygons for 109 names (a barrio comes in
+  two polygons), so they are merged by name; the layer has no barrio code.
 Both are open with attribution, so the layers are used; the attribution is "Ayuntamiento de Sevilla, ide.SEVILLA".
 """
 
@@ -30,6 +34,9 @@ LANES_SERVICE = f"{SERVICES}/Vias_Ciclistas_Sevilla/FeatureServer"
 LANES_LAYER = 2
 PARKING_SERVICE = f"{SERVICES}/Aparcabicicletas/FeatureServer"
 PARKING_LAYER = 0
+BARRIOS_SERVICE = f"{SERVICES}/Barrios_de_Sevilla/FeatureServer"
+BARRIOS_LAYER = 0
+BARRIO_NAME_FIELD = "Barrio"
 CITY_CODE = "41091"  # INE municipality code of Sevilla: the only scope these layers apply to
 STEP_M = 2.0  # a line is cut into pieces of at most this length, each given to the cell that holds its midpoint
 CREDIT = "Ayuntamiento de Sevilla, ide.SEVILLA"
@@ -52,6 +59,15 @@ PARKING_INFO = SourceInfo(
     description="Puntos de aparcabicicletas instalados en la vía pública de Sevilla, con su número de aros. Dato de 2014, actualización anual según la ficha.",
     used_for=["Lente de aparcabicicletas del mapa de ciudad de Sevilla"],
 )
+BARRIOS_INFO = SourceInfo(
+    id="ide_sevilla_barrios",
+    title="Barrios de Sevilla (ide.SEVILLA, Ayuntamiento de Sevilla)",
+    publisher="Ayuntamiento de Sevilla, Gerencia de Urbanismo y Medio Ambiente (ide.SEVILLA)",
+    homepage="https://www.arcgis.com/home/item.html?id=38827fc3eac142149801c2efa2a0bdf9",
+    license="CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Gerencia de Urbanismo, Ayuntamiento de Sevilla, ide.SEVILLA",
+    description="Polígonos de los barrios de Sevilla (capa Barrios_de_Sevilla): 110 polígonos para 109 nombres. Solo se dibujan y se nombran; no son unidad de datos.",
+    used_for=["Mapa de secciones de la página de la ciudad de Sevilla: contorno y nombre del barrio"],
+)
 ATTRIBUTION = [
     {"data": "carril bici de Sevilla",
      "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Vías ciclistas de Sevilla (capa CarrilBici_Eje)",
@@ -59,6 +75,9 @@ ATTRIBUTION = [
     {"data": "aparcabicicletas de Sevilla",
      "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Aparcabicicletas",
      "license": f"CC BY (Reconocimiento): la ficha del Ayuntamiento dice 4.0 y enlaza la versión 3.0. Fuente: {CREDIT}."},
+    {"data": "barrios de Sevilla",
+     "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Barrios de Sevilla (capa Barrios_de_Sevilla)",
+     "license": "CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Gerencia de Urbanismo, Ayuntamiento de Sevilla, ide.SEVILLA."},
 ]
 
 
@@ -95,6 +114,28 @@ def read_bike_parking() -> dict:
         hoops = p.get("AROS")
         points.append((g["coordinates"][0], g["coordinates"][1], int(hoops) if isinstance(hoops, (int, float)) and hoops > 0 else 1))
     return {"points": points, "features": len(r["features"]), "not_installed": not_installed, "pages": r["pages"], "layer": r["layer"]}
+
+
+def merge_by_name(features: list, field: str = BARRIO_NAME_FIELD) -> dict[str, list]:
+    """{name: [ring, ...]} with the rings of every polygon of the same (stripped) name together, in layer order.
+
+    A ring is [(lon, lat), ...]; the holes of a polygon are kept as rings of their own (the drawing uses even-odd fill)."""
+    out: dict[str, list] = {}
+    for f in features:
+        name = str((f.get("properties") or {}).get(field) or "").strip()
+        g = f.get("geometry")
+        if not name or not g:
+            continue
+        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]] if g["type"] == "Polygon" else []
+        for poly in polys:
+            out.setdefault(name, []).extend([(x, y) for x, y, *_ in ring] for ring in poly)
+    return out
+
+
+def read_barrios() -> dict:
+    """Barrio polygons merged by name (see `merge_by_name`)."""
+    r = arcgis.read_layer(_Layer(BARRIOS_INFO), BARRIOS_SERVICE, BARRIOS_LAYER, "barrios")
+    return {"barrios": merge_by_name(r["features"]), "polygons": len(r["features"]), "pages": r["pages"], "layer": r["layer"]}
 
 
 def metres_per_cell(lines, to_km, cell_at) -> dict[int, float]:

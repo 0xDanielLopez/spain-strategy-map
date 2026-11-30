@@ -29,7 +29,8 @@ from pathlib import Path
 
 from ..core.geo import MapProjection
 from ..core.store import WEB_DATA, atomic_write_text
-from ..sources import ide_sevilla, ine_sections
+from ..core.simplify import simplify
+from ..sources import dera_hidrografia, ide_sevilla, ine_ipva, ine_sections
 from .secciones import parse_path
 
 REQUIRES = ["simple.json", "projection.json", "secciones/41091.json"]
@@ -41,6 +42,14 @@ STEP_KM = 0.02  # a lane segment is cut into pieces of at most 20 m, each given 
 MAX_BYTES = 700_000
 LANE_KM_RANGE = (195.0, 215.0)  # check: Sevilla's network in service is about 205 km
 STANDS_RANGE = (540, 570)  # check: about 556 stands in service
+WINDOWS = {"41091": (-6.12, 37.25, -5.78, 37.52)}  # lon/lat window read from DERA per city (generous; the clip is in box units)
+BBOX_PAD = 0.5  # box units added around the city bbox (the page's viewBox adds 0.35) for the water clip
+WATER_EPS = 0.006  # Douglas-Peucker tolerance in box units (about 5 m)
+WATER_MIN_AREA = 0.0002  # box units^2 (about 15,000 m2): smaller ponds are dropped
+BARRIO_EPS = 0.008  # about 7 m
+N_BARRIOS = {"41091": 109}  # names in the layer (110 polygons: a barrio is in two pieces)
+N_DISTRICTS = {"41091": 11}
+BARRIO_SNAP = 0.06  # box units (about 55 m): a section centre that falls in no barrio takes the nearest one within this distance
 
 SOURCES = [
     {"id": "ine_secciones", "data": "secciones censales y distritos", "source": "INE, Cartografía digitalizada de secciones censales 2026 (seccionado)",
@@ -51,7 +60,17 @@ SOURCES = [
      "license": "CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Delineación de IDE.Sevilla, Ayuntamiento de Sevilla."},
     {"id": "ide_sevilla_aparcabicis", "data": "aparcabicis", "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Aparcabicicletas",
      "license": "CC BY (Reconocimiento): la ficha del Ayuntamiento dice 4.0 y enlaza la versión 3.0. Fuente: Ayuntamiento de Sevilla."},
+    {"id": "dera_hidrografia", "data": "río, dársena y canales (agua)", "source": dera_hidrografia.ATTRIBUTION["source"],
+     "license": dera_hidrografia.ATTRIBUTION["license"]},
+    {"id": "ide_sevilla_barrios", "data": "barrios", "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Barrios de Sevilla (capa Barrios_de_Sevilla)",
+     "license": "CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Gerencia de Urbanismo, Ayuntamiento de Sevilla, ide.SEVILLA."},
+    {"id": "ine_ipva", "data": "subida del alquiler por distrito", "source": "INE, Índice de Precios de Vivienda en Alquiler (IPVA), tabla 59061 por distritos",
+     "license": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. El INE no participa, patrocina ni apoya esta reutilización."},
 ]
+BARRIO_NOTE = ("El barrio de una sección es el barrio en el que cae el centro de la sección; los barrios no son una unidad de datos y ningún indicador "
+               "se agrega por barrio. La capa del Ayuntamiento trae 110 polígonos para 109 nombres: un barrio viene en dos piezas y se unen por nombre.")
+RENT_NOTE = ("Índice de precios de vivienda en alquiler del INE con base 2015 = 100 en cada distrito: cada distrito se compara con él mismo en 2015, "
+             "no con los demás. Los niveles de dos distritos no son comparables; solo lo es cuánto ha subido cada uno desde 2015. No son euros.")
 TOURIST_NOTE = ("El INE da, por sección, las viviendas turísticas y el porcentaje que suponen sobre todas las viviendas de la sección. "
                 "El total de viviendas se deduce de ese porcentaje, así que solo existe en las secciones con viviendas turísticas: el peso de un "
                 "distrito o de la ciudad es viviendas turísticas entre viviendas totales de esas secciones, no una media de porcentajes, y es "
@@ -158,11 +177,159 @@ def make_projector(pj: dict, from_world: dict):
     return to_box
 
 
+def clip_ring(ring: list, x0: float, y0: float, x1: float, y1: float) -> list:
+    """Sutherland-Hodgman clip of a closed ring (no repeated end point) to the rectangle."""
+    def cut(pts, inside, inter):
+        out = []
+        for i, b in enumerate(pts):
+            a = pts[i - 1]
+            if inside(b):
+                if not inside(a):
+                    out.append(inter(a, b))
+                out.append(b)
+            elif inside(a):
+                out.append(inter(a, b))
+        return out
+    ix = lambda xv: (lambda a, b: (xv, a[1] + (b[1] - a[1]) * (xv - a[0]) / (b[0] - a[0])))
+    iy = lambda yv: (lambda a, b: (a[0] + (b[0] - a[0]) * (yv - a[1]) / (b[1] - a[1]), yv))
+    pts = list(ring)
+    for inside, inter in ((lambda p: p[0] >= x0, ix(x0)), (lambda p: p[0] <= x1, ix(x1)), (lambda p: p[1] >= y0, iy(y0)), (lambda p: p[1] <= y1, iy(y1))):
+        if not pts:
+            break
+        pts = cut(pts, inside, inter)
+    return pts
+
+
+def ring_area_signed(pts) -> float:
+    return sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts))) / 2
+
+
+def ring_centroid(pts) -> tuple[float, float]:
+    """Area centroid of a ring; the mean of the points when the ring is degenerate."""
+    a = ring_area_signed(pts)
+    if abs(a) < 1e-12:
+        return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    cx = cy = 0.0
+    for i in range(len(pts)):
+        (x0, y0), (x1, y1) = pts[i - 1], pts[i]
+        w = x0 * y1 - x1 * y0
+        cx, cy = cx + (x0 + x1) * w, cy + (y0 + y1) * w
+    return cx / (6 * a), cy / (6 * a)
+
+
+def simplify_ring(ring: list, eps: float) -> list:
+    """Douglas-Peucker on a closed ring (no repeated end point); [] if fewer than 3 points are left."""
+    if len(ring) > 1 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if len(ring) < 3:
+        return []
+    out = simplify(ring + [ring[0]], eps)[:-1]
+    return out if len(out) >= 3 else []
+
+
+def rings_path(rings: list) -> str:
+    """'M x y L x y ... Z' with coordinates rounded to 2 decimals like the lanes; one subpath per ring (fill even-odd)."""
+    return "".join("M" + "L".join(f"{_r(x):g} {_r(y):g}" for x, y in r) + "Z" for r in rings)
+
+
+def water_path(rings_lonlat: list, to_box, bbox: list) -> tuple[str, int]:
+    """(SVG path, rings kept) of the DERA water rings projected to box units, clipped to the city bbox plus BBOX_PAD, simplified.
+
+    Rings whose clipped area is under WATER_MIN_AREA are dropped (ponds, tanks); a hole is a ring of its own (fill even-odd)."""
+    x0, y0, x1, y1 = bbox[0] - BBOX_PAD, bbox[1] - BBOX_PAD, bbox[2] + BBOX_PAD, bbox[3] + BBOX_PAD
+    kept = []
+    for ring in rings_lonlat:
+        pts = clip_ring([to_box(lon, lat) for lon, lat in ring[:-1]], x0, y0, x1, y1)
+        pts = simplify_ring(pts, WATER_EPS) if len(pts) >= 3 else []
+        if pts and abs(ring_area_signed(pts)) >= WATER_MIN_AREA:
+            kept.append(pts)
+    return rings_path(kept), len(kept)
+
+
+def barrio_paths(barrios: dict, to_box) -> dict[str, list]:
+    """{name: [simplified ring in box units, ...]} from `ide_sevilla.merge_by_name`."""
+    out = {}
+    for name, rings in barrios.items():
+        rs = [simplify_ring([to_box(lon, lat) for lon, lat in r], BARRIO_EPS) for r in rings]
+        out[name] = [r for r in rs if r]
+    return out
+
+
+def barrio_district(rings: list, districts: "Districts") -> str | None:
+    """District that holds the centroid of the biggest ring of the barrio (a barrio of two pieces is placed by its larger one)."""
+    big = max(rings, key=lambda r: abs(ring_area_signed(r)))
+    return districts.of(*ring_centroid(big))
+
+
+class Barrios:
+    """Barrio lookup by point: {name: rings} in box units, in the order of `names`."""
+
+    def __init__(self, rings_by_name: dict):
+        self.names = sorted(rings_by_name)
+        self.rings = [rings_by_name[n] for n in self.names]
+        self.bbox = [(min(p[0] for r in rs for p in r), min(p[1] for r in rs for p in r),
+                      max(p[0] for r in rs for p in r), max(p[1] for r in rs for p in r)) for rs in self.rings]
+
+    def of(self, x: float, y: float, snap: float = 0.0) -> tuple[int | None, bool]:
+        """(barrio index, snapped). With snap > 0 a point in no barrio takes the nearest vertex-edge within `snap` box units."""
+        for i, b in enumerate(self.bbox):
+            if b[0] <= x <= b[2] and b[1] <= y <= b[3] and point_in_rings(x, y, self.rings[i]):
+                return i, False
+        if snap > 0:
+            best, bi = snap, None
+            for i, rs in enumerate(self.rings):
+                for r in rs:
+                    for k in range(len(r)):
+                        d = _seg_dist(x, y, r[k - 1], r[k])
+                        if d < best:
+                            best, bi = d, i
+            if bi is not None:
+                return bi, True
+        return None, False
+
+
+def _seg_dist(px, py, a, b) -> float:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy)
+
+
+def section_barrios(sections: list, barrios: Barrios, snap: float = BARRIO_SNAP) -> tuple[list, int]:
+    """([barrio index or None per section], sections placed by snapping). The point is the area centroid of the section's biggest ring."""
+    out, snapped = [], 0
+    for s in sections:
+        rings = parse_path(s["p"])
+        if not rings:
+            out.append(None)
+            continue
+        big = max(rings, key=lambda r: abs(ring_area_signed(r)))
+        i, sn = barrios.of(*ring_centroid(big), snap=snap)
+        out.append(i)
+        snapped += sn
+    return out, snapped
+
+
+def rent_row(district: dict | None, year: str) -> dict | None:
+    """{year, index, rise, annual} of one district from `ine_ipva.parse_districts`. `rise` = how much the index of `year` is over 2015 (index - 100)."""
+    idx = ((district or {}).get("index") or {}).get(year)
+    if idx is None:
+        return None
+    return {"year": int(year), "index": idx, "rise": ine_ipva.rise_since_base(district["index"], year), "annual": (district.get("variation") or {}).get(year)}
+
+
+def rent_year(rent: dict) -> str | None:
+    """Latest year for which every district has an index."""
+    sets = [{y for y, v in (d.get("index") or {}).items() if v is not None} for d in rent.values()]
+    common = set.intersection(*sets) if sets else set()
+    return max(common) if common else None
+
+
 def _r(v: float) -> float:
     return round(v, 2)
 
 
-def build_city(code: str, sec_doc: dict, stats: dict, to_box, s: float, lanes: dict, parking: dict) -> dict:
+def build_city(code: str, sec_doc: dict, stats: dict, to_box, s: float, lanes: dict, parking: dict,
+               water: list | None = None, barrios: dict | None = None, rent: dict | None = None) -> dict:
     """The document of one city. `sec_doc` = secciones/<code>.json, `stats` = ine_sections.load_section_stats, `lanes` / `parking`
     = ide_sevilla.read_bike_lanes / read_bike_parking."""
     districts = Districts(sec_doc["districts"])
@@ -172,29 +339,52 @@ def build_city(code: str, sec_doc: dict, stats: dict, to_box, s: float, lanes: d
     points = [(*to_box(lon, lat), h) for lon, lat, h in parking["points"]]
     km, km_out = lane_km_by_district(lines, districts, s)
     stands, hoops, stands_out = stands_by_district(points, districts)
+    ryear = rent_year(rent) if rent else None
     dist = {}
     for d in sorted(sec_doc["districts"]):
         mine = [r for x, r in zip(secs, rows) if x["d"][5:] == d]
         dist[d] = {"lane_km": round(km[d], 2), "stands": stands[d], "hoops": hoops[d], "tourist": tourist_share(mine)}
+        if ryear:
+            dist[d]["rent"] = rent_row(rent.get(code + d), ryear)
+    extra, city_extra = {}, {}
+    if water is not None:
+        wp, wn = water_path(water, to_box, sec_doc["bbox"])
+        extra["water"] = wp
+        city_extra["water_rings"] = wn
+    if barrios is not None:
+        bp = barrio_paths(barrios["barrios"], to_box)
+        bar = Barrios(bp)
+        bd = [barrio_district(rs, Districts(sec_doc["districts"])) for rs in bar.rings]
+        extra["barrios"] = [{"name": n, "district": d, "path": rings_path(rs)} for n, d, rs in zip(bar.names, bd, bar.rings)]
+        idx, snapped = section_barrios(secs, bar)
+        extra["_section_barrio"] = idx
+        city_extra.update({"barrios": len(bar.names), "barrio_polygons": barrios["polygons"], "sections_without_barrio": sum(i is None for i in idx),
+                           "sections_barrio_snapped": snapped})
     km_total = sum(km.values())
     return {
         "code": code,
-        "sections": [{"c": x["c"], "t": r} for x, r in zip(secs, rows)],
+        "sections": [{"c": x["c"], "t": r, **({"b": b} if b is not None else {})} for x, r, b in zip(secs, rows, extra.pop("_section_barrio", [None] * len(secs)))],
         "lanes": [[_r(v) for p in line for v in p] for line in lines],
         "parking": [[_r(x), _r(y), h] for x, y, h in points],
         "districts": dist,
+        **extra,
         "city": {
             "lane_km": round(km_total + km_out, 2), "lane_km_districts": round(km_total, 2), "lane_km_outside": round(km_out, 2), "lane_segments": len(lines),
             "stands": sum(stands.values()) + stands_out, "stands_districts": sum(stands.values()), "stands_outside": stands_out,
             "hoops": sum(h for _, _, h in points), "hoops_districts": sum(hoops.values()),
             "tourist": tourist_share(rows), "tourist_sections_with_row": sum(r is not None for r in rows),
             "tourist_sections_with_pct": sum(bool(r) and r[2] is not None for r in rows),
+            **city_extra,
         },
         "meta": {
             "sources": SOURCES,
             "dates": {"tourist": stats["vintage"].get(ine_sections.TOURIST), "lanes": (lanes["layer"].get("data_last_edit_date") or "")[:10] or None,
-                      "parking": (parking["layer"].get("data_last_edit_date") or "")[:10] or None},
+                      "parking": (parking["layer"].get("data_last_edit_date") or "")[:10] or None,
+                      **({"barrios": (barrios["layer"].get("data_last_edit_date") or "")[:10] or None} if barrios else {}),
+                      **({"rent": int(ryear)} if ryear else {})},
             "tourist_note": TOURIST_NOTE,
+            **({"barrio_note": BARRIO_NOTE} if barrios else {}),
+            **({"rent_note": RENT_NOTE} if ryear else {}),
             "cities_with_page": [{"code": c, "name": sec_doc["name"]} for c in CITIES if c == code],
         },
     }
@@ -208,12 +398,14 @@ def build() -> None:
     simple = json.loads((WEB_DATA / "simple.json").read_text(encoding="utf-8"))
     fw = simple["shapes"]["from_world"]
     to_box = make_projector(pj, fw)
-    lanes, parking = ide_sevilla.read_bike_lanes(), ide_sevilla.read_bike_parking()
+    lanes, parking, barrios = ide_sevilla.read_bike_lanes(), ide_sevilla.read_bike_parking(), ide_sevilla.read_barrios()
+    rent = ine_ipva.read_districts()
     cities = []
     for code in CITIES:
         sec_doc = json.loads((WEB_DATA / "secciones" / f"{code}.json").read_text(encoding="utf-8"))
         stats = ine_sections.load_section_stats({code})
-        doc = build_city(code, sec_doc, stats, to_box, fw["s"], lanes, parking)
+        water = dera_hidrografia.read_water_rings(*WINDOWS[code])
+        doc = build_city(code, sec_doc, stats, to_box, fw["s"], lanes, parking, water, barrios, rent)
         doc["meta"]["cities_with_page"] = [{"code": c, "name": sec_doc["name"] if c == code else c} for c in CITIES]
         text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         if len(text.encode()) > MAX_BYTES:
@@ -229,7 +421,46 @@ def build() -> None:
 # ---------------------------------------------------------------- check
 
 
-def check_doc(doc: dict, sec_doc: dict | None) -> list[tuple[str, str]]:
+def check_layers(doc: dict, sec_doc: dict | None, rent_csv: dict | None) -> list[tuple[str, str]]:
+    """Checks of water, barrios and rent. `rent_csv` = ine_ipva.parse_districts of the raw table 59061 (None when it is not on disk)."""
+    out = []
+    ok = lambda c, m: out.append(("PASS" if c else "FAIL", m))
+    code = doc.get("code")
+    secs = doc.get("sections") or []
+    water = doc.get("water") or ""
+    wr = parse_path(water) if water else []
+    bb = (sec_doc or {}).get("bbox")
+    inside = bool(bb) and all(bb[0] - BBOX_PAD - 0.01 <= x <= bb[2] + BBOX_PAD + 0.01 and bb[1] - BBOX_PAD - 0.01 <= y <= bb[3] + BBOX_PAD + 0.01 for r in wr for x, y in r)
+    ok(len(wr) > 0 and inside, f"ciudad/{code}: water has {len(wr)} rings, all inside the city box (plus {BBOX_PAD} units of margin)")
+    bar = doc.get("barrios") or []
+    names = [b.get("name") for b in bar]
+    ok(len(names) == len(set(names)) == N_BARRIOS.get(code, -1), f"ciudad/{code}: {len(names)} barrio names (expected {N_BARRIOS.get(code)}), each once")
+    ok(bool(bar) and all(b.get("district") in (doc.get("districts") or {}) and b.get("path") for b in bar),
+       f"ciudad/{code}: the centroid of every barrio falls inside one district")
+    nob = sum(1 for x in secs if "b" not in x)
+    bad_b = [x["c"] for x in secs if "b" in x and not (isinstance(x["b"], int) and 0 <= x["b"] < len(bar))]
+    city = doc.get("city") or {}
+    ok(not bad_b and nob == city.get("sections_without_barrio") and nob <= 0.01 * max(len(secs), 1),
+       f"ciudad/{code}: every section has a barrio ({nob} without one, counted as {city.get('sections_without_barrio')}; {city.get('sections_barrio_snapped')} placed by snapping)")
+    dists = doc.get("districts") or {}
+    rents = {d: v.get("rent") for d, v in dists.items()}
+    ok(len(dists) == N_DISTRICTS.get(code, -1) and all(r and r.get("index") is not None and r.get("rise") is not None and r.get("annual") is not None for r in rents.values()),
+       f"ciudad/{code}: rent (IPVA) present for the {len(dists)} districts, with index, rise and annual change")
+    if rent_csv is None:
+        out.append(("WARN", f"ciudad/{code}: raw INE table 59061 is not on disk, rent values not compared with it"))
+    else:
+        year = str((next(iter(rents.values())) or {}).get("year"))
+        bad = []
+        for d, r in rents.items():
+            row = rent_csv.get(code + d) or {}
+            if not r or (row.get("index") or {}).get(year) != r["index"] or (row.get("variation") or {}).get(year) != r["annual"] \
+                    or ine_ipva.rise_since_base(row.get("index"), year) != r["rise"]:
+                bad.append(d)
+        ok(not bad, f"ciudad/{code}: rent of every district equals INE table 59061 for {year} (differs: {bad})")
+    return out
+
+
+def check_doc(doc: dict, sec_doc: dict | None, rent_csv: dict | None = None) -> list[tuple[str, str]]:
     out = []
     ok = lambda c, m: out.append(("PASS" if c else "FAIL", m))
     code = doc.get("code")
@@ -248,12 +479,14 @@ def check_doc(doc: dict, sec_doc: dict | None) -> list[tuple[str, str]]:
     ssum = sum(d["stands"] for d in doc.get("districts", {}).values())
     ok(ssum + c.get("stands_outside", 0) == c.get("stands"), f"ciudad/{code}: the stands of the districts ({ssum}) plus those outside them make the city's {c.get('stands')}")
     meta = doc.get("meta") or {}
-    ok(len(meta.get("sources") or []) >= 4 and all(x.get("source") and x.get("license") for x in meta["sources"]), f"ciudad/{code}: every source has a name and a licence")
+    ok(len(meta.get("sources") or []) >= (7 if "water" in doc else 4) and all(x.get("source") and x.get("license") for x in meta["sources"]), f"ciudad/{code}: every source has a name and a licence")
     ok(bool(meta.get("cities_with_page")), f"ciudad/{code}: meta lists the cities with a page")
     bad_t = [x["c"] for x in secs if x["t"] is not None and (x["t"][0] < 0 or (x["t"][2] is not None and not 0 <= x["t"][2] <= 100))]
     ok(not bad_t, f"ciudad/{code}: tourist values in range ({len(bad_t)} outside)")
     share = (c.get("tourist") or {}).get("share_pct")
     ok(share is not None and 0 < share < 30, f"ciudad/{code}: tourist share {share} % (sum of dwellings over sum of implied total dwellings)")
+    if "water" in doc or "barrios" in doc:
+        out += check_layers(doc, sec_doc, rent_csv)
     return out
 
 
@@ -281,5 +514,10 @@ def check(web_dir) -> list[tuple[str, str]]:
             sec_doc = None
             out.append(("WARN", f"ciudad/{code}: secciones/{code}.json is missing, cannot compare sections"))
         out.append(("PASS" if size < MAX_BYTES else "FAIL", f"ciudad/{code}.json: {size / 1e3:.0f} kB (limit {MAX_BYTES / 1e3:.0f} kB)"))
-        out += check_doc(doc, sec_doc)
+        raw = ine_ipva.IneIpva().raw_dir / f"{ine_ipva.DISTRICT_TABLE}.csv"
+        try:
+            rent_csv = ine_ipva.read_districts(path=raw) if raw.exists() else None
+        except (OSError, ValueError):
+            rent_csv = None
+        out += check_doc(doc, sec_doc, rent_csv)
     return out

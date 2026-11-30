@@ -23,7 +23,7 @@ from ..core.geo import Shape, ShapeIndex
 from ..core.paths import RAW
 from ..core.shapefile import iter_polygons
 from ..core.source import Source, SourceInfo
-from ..core.utm import lonlat_to_utm
+from ..core.utm import lonlat_to_utm, utm_to_lonlat
 
 ZIP_URL = "https://www.juntadeandalucia.es/institutodeestadisticaycartografia/dega/sites/default/files/datos/094-dera-3-hidrografia.zip"
 ZIP_PATH = "094-dera-3-hidrografia.zip"
@@ -56,6 +56,25 @@ class DeraHidrografia(Source):
 
     def process(self) -> dict:
         return {"vintage": "DERA Hidrografía (BTN25)"}
+
+
+def read_water_rings(lon_min, lat_min, lon_max, lat_max, zip_path=None) -> list[list[tuple[float, float]]]:
+    """Rings (lon, lat) of the DERA water polygons that touch the window, for drawing (a hole is a ring of its own: fill even-odd)."""
+    path = zip_path or RAW / INFO.id / ZIP_PATH
+    if not path.exists():
+        if fetch.OFFLINE:
+            raise fetch.OfflineError(f"missing {path}")
+        DeraHidrografia().fetch()
+    corners = [lonlat_to_utm(x, y) for x in (lon_min, lon_max) for y in (lat_min, lat_max)]
+    x0, x1 = min(c[0] for c in corners), max(c[0] for c in corners)
+    y0, y1 = min(c[1] for c in corners), max(c[1] for c in corners)
+    out = []
+    with zipfile.ZipFile(path) as zf, zf.open(LAYER) as f:
+        for _, rings in iter_polygons(f):
+            pts = [p for r in rings for p in r]
+            if pts and min(p[0] for p in pts) <= x1 and max(p[0] for p in pts) >= x0 and min(p[1] for p in pts) <= y1 and max(p[1] for p in pts) >= y0:
+                out.extend([utm_to_lonlat(x, y) for x, y in r] for r in rings)
+    return out
 
 
 def is_andalusian(scope: dict, codes: list[str]) -> bool:
