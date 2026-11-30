@@ -57,7 +57,7 @@ NAME_ACCENTS = {
     "ARBOL": "ÁRBOL", "ATLANTICO": "ATLÁNTICO", "BARTOLOME": "BARTOLOMÉ", "CANTABRICO": "CANTÁBRICO", "CONSOLACION": "CONSOLACIÓN",
     "GUADAIRA": "GUADAÍRA", "HELIOPOLIS": "HELIÓPOLIS", "HISPALIS": "HÍSPALIS", "JARDIN": "JARDÍN", "JERONIMO": "JERÓNIMO",
     "JOSE": "JOSÉ", "JULIAN": "JULIÁN", "LEON": "LEÓN", "LETANIAS": "LETANÍAS", "LINEA": "LÍNEA", "MARAÑON": "MARAÑÓN",
-    "MARIA": "MARÍA", "MATIAS": "MATÍAS", "NICOLAS": "NICOLÁS", "NERVION": "NERVIÓN", "PAJAROS": "PÁJAROS", "PIO": "PÍO", "POLICLINICO": "POLICLÍNICO",
+    "MARIA": "MARÍA", "MATIAS": "MATÍAS", "NICOLAS": "NICOLÁS", "ORDAS": "ORDÁS", "NERVION": "NERVIÓN", "PAJAROS": "PÁJAROS", "PIO": "PÍO", "POLICLINICO": "POLICLÍNICO",
     "POLIGONO": "POLÍGONO", "PRINCIPES": "PRÍNCIPES", "ROCIO": "ROCÍO", "ROMERIA": "ROMERÍA", "TARDON": "TARDÓN", "TORREJON": "TORREJÓN",
 }
 
@@ -79,7 +79,7 @@ SOURCES = [
     {"id": "dera_hidrografia", "data": "río, dársena y canales (agua)", "source": dera_hidrografia.ATTRIBUTION["source"],
      "license": dera_hidrografia.ATTRIBUTION["license"]},
     {"id": "ide_sevilla_barrios", "data": "barrios", "source": "Ayuntamiento de Sevilla, ide.SEVILLA: Barrios de Sevilla (capa Barrios_de_Sevilla)",
-     "license": "CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Gerencia de Urbanismo, Ayuntamiento de Sevilla, ide.SEVILLA."},
+     "license": "CC BY 4.0 (Reconocimiento 4.0 Internacional). Fuente: Gerencia de Urbanismo, Ayuntamiento de Sevilla, ide.SEVILLA. Cambios de este proyecto: polígonos unidos por nombre y simplificados, nombres con tildes."},
     {"id": "ine_ipva", "data": "subida del alquiler por distrito", "source": "INE, Índice de Precios de Vivienda en Alquiler (IPVA), tabla 59061 por distritos",
      "license": "Elaboración propia con datos extraídos del sitio web del INE: www.ine.es. El INE no participa, patrocina ni apoya esta reutilización."},
 ]
