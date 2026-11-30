@@ -220,6 +220,9 @@ const MAX_LABELS = 90;
 function labelLimit() { const k = view.k; return Math.round(k <= 1 ? 14 : k <= 2 ? 14 + (k - 1) * 26 : k <= 4 ? 40 + (k - 2) * 25 : 90); }
 function buildLabels() {
   const top = ROWS.map((r, i) => [r[4] || 0, i]).sort((a, b) => b[0] - a[0]).slice(0, MAX_LABELS).map((x) => x[1]);
+  // Ceuta and Melilla are a few pixels wide at the national zoom: their labels go first (placeLabels shows labels in this order), so
+  // they are always there to see and click
+  for (const c of ['52001', '51001']) { const i = CODES.indexOf(c); if (i < 0) continue; const j = top.indexOf(i); if (j >= 0) top.splice(j, 1); top.unshift(i); }
   LABELS = top.map((i) => {
     const el = document.createElement('button'); el.className = 'pill'; el.type = 'button'; ov.appendChild(el);
     el.addEventListener('click', () => select(CODES[i]));

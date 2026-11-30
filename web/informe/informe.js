@@ -93,6 +93,31 @@ function setKey(k) {
 // ---- canvas map ----
 const cv = () => $('cv');
 const G = { W: 1000, H: 919, s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1, pick: null, pc: null, ids: null };
+// Ceuta and Melilla are a few box units wide: each one is drawn again, enlarged, in its own framed inset (like Canarias) in the sea
+// south of the peninsula. Same scale for both, so their sizes stay comparable. The inset is a second drawing of the same municipality:
+// hover, click and the comunidad highlight work on it too.
+const INSETS = [{ code: '51001', name: 'Ceuta', box: [186, 806, 120, 96] }, { code: '52001', name: 'Melilla', box: [318, 806, 120, 96] }];
+const INSET_K = 11;
+function insetT(ins) { // translate/scale that puts the municipality's own bbox in the middle of its inset box
+  if (!ins.bb) { const n = (S.shapes.munis[ins.code] || '').match(/-?\d+(?:\.\d+)?/g) || []; const xs = n.filter((_, j) => j % 2 === 0).map(Number), ys = n.filter((_, j) => j % 2 === 1).map(Number); ins.bb = xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null; }
+  if (!ins.bb) return null;
+  const [x0, y0, x1, y1] = ins.bb, [bx, by, bw, bh] = ins.box, cx = bx + bw / 2, cy = by + 10 + (bh - 10) / 2;
+  return { k: INSET_K, tx: cx - ((x0 + x1) / 2) * INSET_K, ty: cy - ((y0 + y1) / 2) * INSET_K };
+}
+function drawInsets(ctx, fillOf, frames) { // frames: draw the dashed frame and the name (not on the picking canvas)
+  INSETS.forEach((ins) => {
+    const i = IDX[ins.code], p = PATHS[i], t = p && insetT(ins); if (!t) return;
+    const [bx, by, bw, bh] = ins.box;
+    if (frames) {
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
+    }
+    ctx.save(); ctx.translate(t.tx, t.ty); ctx.scale(t.k, t.k);
+    const f = fillOf(i); if (f) { ctx.globalAlpha = f.alpha ?? 1; ctx.fillStyle = f.fill; ctx.fill(p); }
+    if (frames) { ctx.globalAlpha = 1; ctx.lineWidth = (st.sel === ins.code ? 1.8 : 0.6) / (t.k * G.s); ctx.strokeStyle = st.sel === ins.code ? '#16211f' : 'rgba(255,255,255,.8)'; ctx.stroke(p); }
+    ctx.restore();
+  });
+}
 function layout() {
   const c = cv(), r = $('map1').getBoundingClientRect();
   G.W = S.shapes.w; G.H = S.shapes.h; G.w = Math.max(1, r.width); G.h = Math.max(1, r.height);
@@ -119,6 +144,8 @@ function draw() {
     ctx.fill(p); ctx.stroke(p);
   });
   ctx.globalAlpha = 1;
+  drawInsets(ctx, (i) => { const v = val(ROWS[i], k); return { fill: isNum(v) ? P[quint(k, v)] : NODATA, alpha: st.cc && val(ROWS[i], 'ccaa') !== st.cc ? 0.18 : 1 }; }, true);
+  ctx.globalAlpha = 1;
   if (st.sel != null) { const p = PATHS[IDX[st.sel]]; if (p) { ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / G.s; ctx.stroke(p); } }
 }
 const IDX = {};
@@ -133,6 +160,7 @@ function buildPick() {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingEnabled = false; ctx.setTransform(G.s, 0, 0, G.s, G.ox, G.oy);
   ROWS.forEach((r, i) => { const p = PATHS[i]; if (!p) return; const n = i + 1; ctx.fillStyle = `rgb(${n & 255},${(n >> 8) & 255},${n >> 16})`; ctx.fill(p); });
+  drawInsets(ctx, (i) => { const n = i + 1; return { fill: `rgb(${n & 255},${(n >> 8) & 255},${n >> 16})` }; }, false);
   G.pc = ctx; G.pick = c;
 }
 function pickAt(x, y) { // x, y: CSS pixels inside the map area
