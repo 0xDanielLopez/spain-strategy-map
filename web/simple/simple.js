@@ -437,7 +437,7 @@ function route() {
   if (current) { current.destroy(); current = null; }
   if (h.i && IND_BY[h.i]) state.key = h.i;
   const wl = document.getElementById('wordlink');
-  if (wl) wl.setAttribute('href', './' + homeHash(h.m && IDX[h.m] != null ? h.m : null));
+  if (wl) wl.setAttribute('href', 'mapa.html' + homeHash(h.m && IDX[h.m] != null ? h.m : null));
   const root = document.getElementById('app');
   root.innerHTML = '';
   window.scrollTo(0, 0);
@@ -451,7 +451,7 @@ function route() {
   if (hl) p.set('m', hl);
   if (h.i && IND_BY[h.i]) { p.set('i', h.i); if (h.y && /^\d{4}$/.test(h.y)) p.set('y', h.y); }
   const s = p.toString();
-  location.replace('./' + (s ? '#' + s : ''));
+  location.replace('mapa.html' + (s ? '#' + s : ''));
 }
 
 /* ---------- municipality card ---------- */
@@ -635,7 +635,7 @@ function showCard(root, code) {
   const sameProv = []; for (let i = 0; i < N; i++) if (ROWS[i][2] === row[2]) sameProv.push(i);
   const sim = similarTo(code), EXTRA = IND.filter((i) => !MEASURES.includes(i.key)).length;
   root.innerHTML = `
-    <p class="back-wrap"><a class="back" href="./${homeHash(code)}">← Ver el mapa de España</a></p>
+    <p class="back-wrap"><a class="back" href="mapa.html${homeHash(code)}">← Ver el mapa de España</a></p>
     <header class="card-head">
       <p class="eyebrow">Tu municipio</p>
       <h1 class="name">${esc(name)}</h1>
@@ -665,13 +665,13 @@ function showCard(root, code) {
       <section class="panel" aria-labelledby="sh">
         <h2 class="h2" id="sh">🧩 Se parecen a ${esc(name)}</h2>
         ${sim.length ? `<p class="note">Municipios de tamaño parecido con indicadores parecidos.</p><div class="chips">${sim.map((i) => `<a class="chip sim" href="#m=${CODES[i]}&i=${state.key}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></a>`).join('')}</div>` : `<p class="note">No hay municipios comparables: ${NA}.</p>`}
-        <p class="note">${sim.length ? `<a href="./#m=${esc(code)}&c=${CODES[sim[0]]}&i=${state.key}">Comparar con ${esc(ROWS[sim[0]][1])} en el mapa</a>` : `<a href="./${homeHash(code)}">Compáralo con otro municipio en el mapa</a>`}</p>
+        <p class="note">${sim.length ? `<a href="mapa.html#m=${esc(code)}&c=${CODES[sim[0]]}&i=${state.key}">Comparar con ${esc(ROWS[sim[0]][1])} en el mapa</a>` : `<a href="mapa.html${homeHash(code)}">Compáralo con otro municipio en el mapa</a>`}</p>
         <h2 class="h2 share-h">🔗 Comparte</h2>
         <button type="button" class="btn" id="copy">Copiar enlace</button>
         <p class="note muted" id="copymsg" role="status"></p>
       </section>
     </div>
-    <p class="back-wrap"><a class="back" href="./${homeHash(code)}">← Ver el mapa de España</a></p>`;
+    <p class="back-wrap"><a class="back" href="mapa.html${homeHash(code)}">← Ver el mapa de España</a></p>`;
   const $ = (id) => root.querySelector('#' + id);
   $('more').addEventListener('click', () => {
     const open = $('extra').hidden; $('extra').hidden = !open;
@@ -742,7 +742,7 @@ function preRoute() {
     history.replaceState(null, '', location.pathname + '#m=' + (bare || qc) + (new URLSearchParams(raw).get('i') ? '&i=' + encodeURIComponent(new URLSearchParams(raw).get('i')) : ''));
     return true;
   }
-  if (!raw && !qc) { location.replace('./'); return false; }
+  if (!raw && !qc) { location.replace('mapa.html'); return false; }
   return true;
 }
 
