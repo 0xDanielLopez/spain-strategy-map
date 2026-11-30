@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 
 from ..core.geo import MapProjection
@@ -50,6 +51,21 @@ BARRIO_EPS = 0.008  # about 7 m
 N_BARRIOS = {"41091": 109}  # names in the layer (110 polygons: a barrio is in two pieces)
 N_DISTRICTS = {"41091": 11}
 BARRIO_SNAP = 0.06  # box units (about 55 m): a section centre that falls in no barrio takes the nearest one within this distance
+# the barrio layer writes its names in capitals and without accents ("NERVION", "LEON XIII"): the page shows them with the written
+# accent of each word. Word by word, whole words only; a word not in the table stays as the layer has it.
+NAME_ACCENTS = {
+    "ARBOL": "ÁRBOL", "ATLANTICO": "ATLÁNTICO", "BARTOLOME": "BARTOLOMÉ", "CANTABRICO": "CANTÁBRICO", "CONSOLACION": "CONSOLACIÓN",
+    "GUADAIRA": "GUADAÍRA", "HELIOPOLIS": "HELIÓPOLIS", "HISPALIS": "HÍSPALIS", "JARDIN": "JARDÍN", "JERONIMO": "JERÓNIMO",
+    "JOSE": "JOSÉ", "JULIAN": "JULIÁN", "LEON": "LEÓN", "LETANIAS": "LETANÍAS", "LINEA": "LÍNEA", "MARAÑON": "MARAÑÓN",
+    "MARIA": "MARÍA", "MATIAS": "MATÍAS", "NICOLAS": "NICOLÁS", "NERVION": "NERVIÓN", "PAJAROS": "PÁJAROS", "PIO": "PÍO", "POLICLINICO": "POLICLÍNICO",
+    "POLIGONO": "POLÍGONO", "PRINCIPES": "PRÍNCIPES", "ROCIO": "ROCÍO", "ROMERIA": "ROMERÍA", "TARDON": "TARDÓN", "TORREJON": "TORREJÓN",
+}
+
+
+def accented(name: str) -> str:
+    """The layer's capitalised name with the written accents of NAME_ACCENTS, word by word."""
+    return re.sub(r"[A-ZÁÉÍÓÚÜÑ]+", lambda m: NAME_ACCENTS.get(m.group(0), m.group(0)), name)
+
 
 SOURCES = [
     {"id": "ine_secciones", "data": "secciones censales y distritos", "source": "INE, Cartografía digitalizada de secciones censales 2026 (seccionado)",
@@ -354,7 +370,7 @@ def build_city(code: str, sec_doc: dict, stats: dict, to_box, s: float, lanes: d
         bp = barrio_paths(barrios["barrios"], to_box)
         bar = Barrios(bp)
         bd = [barrio_district(rs, Districts(sec_doc["districts"])) for rs in bar.rings]
-        extra["barrios"] = [{"name": n, "district": d, "path": rings_path(rs)} for n, d, rs in zip(bar.names, bd, bar.rings)]
+        extra["barrios"] = [{"name": accented(n), "district": d, "path": rings_path(rs)} for n, d, rs in zip(bar.names, bd, bar.rings)]
         idx, snapped = section_barrios(secs, bar)
         extra["_section_barrio"] = idx
         city_extra.update({"barrios": len(bar.names), "barrio_polygons": barrios["polygons"], "sections_without_barrio": sum(i is None for i in idx),

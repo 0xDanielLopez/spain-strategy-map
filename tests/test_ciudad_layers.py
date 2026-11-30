@@ -100,3 +100,17 @@ class RentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BarrioAccentTest(unittest.TestCase):
+    def test_words_get_their_accent(self):
+        from pipeline.build.ciudad import accented
+        self.assertEqual(accented("LEON XIII-LOS NARANJOS"), "LEÓN XIII-LOS NARANJOS")
+        self.assertEqual(accented("CISNEO ALTO-SANTA MARIA DE GRACIA"), "CISNEO ALTO-SANTA MARÍA DE GRACIA")
+        self.assertEqual(accented("PIO XII"), "PÍO XII")
+
+    def test_whole_words_only_and_unknown_words_stay(self):
+        from pipeline.build.ciudad import accented
+        self.assertEqual(accented("LEONES"), "LEONES")
+        self.assertEqual(accented("ENCARNACIÓN-REGINA"), "ENCARNACIÓN-REGINA")
+        self.assertEqual(accented("VILLEGAS"), "VILLEGAS")
