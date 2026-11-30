@@ -429,7 +429,7 @@ function go(o) {
   const h = hashFor(o);
   if (h === location.hash || (!h && !location.hash)) route(); else location.hash = h;
 }
-// The front page (./) opens the municipality on its own map: #m=<code>&i=<indicator>.
+// The map page (mapa.html) opens the municipality on its own map: #m=<code>&i=<indicator>.
 const homeHash = (code) => (code ? '#m=' + encodeURIComponent(code) + '&i=' + encodeURIComponent(state.key) : '');
 
 function route() {
