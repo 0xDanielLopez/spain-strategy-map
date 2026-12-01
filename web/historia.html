@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historia de España | España, municipio a municipio</title>
+  <meta name="description" content="La península a través de 35 cortes, de 218 a. C. a hoy: qué reinos y territorios dibuja cada momento, qué cambió respecto al anterior y qué hitos lo explican. Límites aproximados.">
+  <meta name="theme-color" content="#0f766e">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="España, municipio a municipio">
+  <meta property="og:title" content="Historia de España | España, municipio a municipio">
+  <meta property="og:description" content="La península a través de 35 cortes, de 218 a. C. a hoy: qué reinos y territorios dibuja cada momento, qué cambió respecto al anterior y qué hitos lo explican. Límites aproximados.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Historia de España | España, municipio a municipio">
+  <meta name="twitter:description" content="La península a través de 35 cortes, de 218 a. C. a hoy: qué reinos y territorios dibuja cada momento, qué cambió respecto al anterior y qué hitos lo explican. Límites aproximados.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="ciudad/ciudad.css?v=4">
+  <link rel="stylesheet" href="informe/informe.css?v=3">
+  <link rel="stylesheet" href="historia/historia.css?v=1">
+  <link rel="preload" href="data/simple.json?v=55" as="fetch" crossorigin>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top">
+  <a class="word" href="./">España, municipio a municipio</a>
+  <nav class="tnav" aria-label="Secciones">
+    <a href="#mapa">Mapa</a><a href="#linajes">Linajes</a><a href="#hitos">Hitos</a><a href="#fuentes">Fuentes</a>
+  </nav>
+</header>
+<main id="main">
+  <p class="wrap loading" id="loading">Cargando la historia…</p>
+  <div id="report" hidden>
+  <section class="band" aria-labelledby="h-historia">
+    <div class="wrap">
+      <a class="back" href="./">&larr; Volver a España</a>
+      <p class="eyebrow" id="eyebrow">Historia</p>
+      <h1 id="h-historia">Historia de la península</h1>
+      <p class="lede" id="lede"></p>
+      <ul class="kpis" id="kpis"></ul>
+    </div>
+  </section>
+
+  <section class="blk" id="mapa" aria-labelledby="h-mapa">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">1 &middot; Mapa</p><h2 id="h-mapa">La península, corte a corte</h2></div>
+        <p class="src">OpenHistoricalMap (CC0 y CC BY 4.0) e IGN (CC BY 4.0). Límites aproximados.</p></div>
+      <div class="eras" id="eras" role="group" aria-label="Época"></div>
+      <div class="mapgrid">
+        <div>
+          <div class="hmap"><div id="map"></div><ul class="hleg" id="leg"></ul></div>
+          <div class="scrub">
+            <button class="ibtn" id="prev" type="button" aria-label="Corte anterior">&lsaquo;</button>
+            <button class="ibtn" id="play" type="button" aria-label="Reproducir">&#9654; Reproducir</button>
+            <button class="ibtn" id="next" type="button" aria-label="Corte siguiente">&rsaquo;</button>
+            <div class="sr-wrap"><input type="range" id="rng" min="0" max="34" step="1" aria-label="Corte histórico"><div class="ticks" id="ticks"></div></div>
+            <b class="yr" id="yr"></b>
+          </div>
+        </div>
+        <aside class="card" id="card" aria-live="polite"></aside>
+      </div>
+      <p class="cap"><a id="pobl" href="mapa.html#h=722&amp;pob=1">Población por censo en el mapa completo</a></p>
+      <div id="attr"></div>
+    </div>
+  </section>
+
+  <section class="blk alt" id="linajes" aria-labelledby="h-linajes">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">2 &middot; Linajes</p><h2 id="h-linajes">Quién aparece en cada corte</h2></div>
+        <p class="src">Calculado con las entidades de cada corte (OpenHistoricalMap, CC0 y CC BY 4.0).</p></div>
+      <p class="cap">Cada casilla es un corte; está coloreada si el linaje tiene alguna entidad dibujada en él. Pulsa una casilla para verlo en el mapa.</p>
+      <div class="dtable lin" id="lin"></div>
+    </div>
+  </section>
+
+  <section class="blk" id="hitos" aria-labelledby="h-hitos">
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">3 &middot; Hitos</p><h2 id="h-hitos">Las fechas clave</h2></div>
+        <p class="src">Hitos de historia.json; las fechas debatidas se marcan.</p></div>
+      <div class="dtable" id="hit"></div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<footer class="foot" id="fuentes">
+  <div class="wrap">
+    <h2>Fuentes y licencias</h2>
+    <ul id="credits"></ul>
+    <p>Elaboración propia a partir de estos ficheros; los organismos citados no participan ni respaldan este mapa.</p>
+  </div>
+</footer>
+<script type="module" src="historia/historia.js?v=2&d=55"></script>
+</body>
+</html>

@@ -81,5 +81,35 @@ console.log(JSON.stringify(calls));
                 self.assertEqual(self.run_case("", h), [])
 
 
+def _view_forward_script() -> str:
+    m = re.search(r"<script>\s*// Old links to the Sueldos and Historia views(.*?)</script>", MAPA, re.S)
+    assert m, "view forward script not found in web/mapa.html"
+    return "// Old links to the Sueldos and Historia views" + m.group(1)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class MapaViewForwardTest(unittest.TestCase):
+    def run_case(self, hash_: str):
+        js = """
+const vm = require('vm');
+const calls = [];
+const location = {search: '', hash: %s, replace: (u) => calls.push(u)};
+vm.runInNewContext(%s, {location, URLSearchParams});
+console.log(JSON.stringify(calls));
+""" % (json.dumps(hash_), json.dumps(_view_forward_script()))
+        return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+
+    def test_forwards(self):
+        self.assertEqual(self.run_case("#v=sueldos"), ["sueldos.html"])
+        self.assertEqual(self.run_case("#h=1983"), ["historia.html#h=1983"])
+        self.assertEqual(self.run_case("#h=1937.9"), ["historia.html#h=1937.9"])
+        self.assertEqual(self.run_case("#h=-218"), ["historia.html#h=-218"])
+
+    def test_stays(self):
+        for h in ["", "#m=41091", "#v=sueldos&m=41091", "#h=1936&pob=1", "#h=1936&pc=1950", "#v=terrorismo", "#i=income", "#h=1936&m=41091"]:
+            with self.subTest(hash=h):
+                self.assertEqual(self.run_case(h), [])
+
+
 if __name__ == "__main__":
     unittest.main()

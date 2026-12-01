@@ -24,6 +24,13 @@ class DataVersionTest(unittest.TestCase):
         city = (WEB / "ciudad.html").read_text(encoding="utf-8")
         self.assertEqual(_d(idx, "home/home.js"), _d(city, "ciudad/ciudad.js"))
 
+    def test_new_view_pages_share_the_data_version(self):
+        idx = (WEB / "mapa.html").read_text(encoding="utf-8")
+        d = _d(idx, "home/home.js")
+        for page, script in (("sueldos.html", "sueldos/sueldos.js"), ("historia.html", "historia/historia.js")):
+            with self.subTest(page=page):
+                self.assertEqual(d, _d((WEB / page).read_text(encoding="utf-8"), script))
+
     def test_report_page_shares_the_data_version(self):
         idx = (WEB / "mapa.html").read_text(encoding="utf-8")
         rep = (WEB / "index.html").read_text(encoding="utf-8")

@@ -6,7 +6,7 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
-El sitio tiene tres páginas sobre los mismos datos:
+El sitio tiene cinco páginas sobre los mismos datos (más la de la ciudad y el directo):
 
 - **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
   mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de
@@ -16,6 +16,11 @@ El sitio tiene tres páginas sobre los mismos datos:
   municipios, las ciudades con su cifra, una barra para cambiar de dato (25 indicadores), un panel que se abre al tocar
   un municipio y capas sobre el mapa (trenes de Renfe en directo, aeropuertos, puertos y Patrimonio Mundial). Los
   enlaces antiguos a la raíz (`#m=...`, `#v=...`) se redirigen aquí.
+- **Sueldos públicos** (`web/sueldos.html`, `web/sueldos/`): el sueldo del alcalde de cada municipio frente al tope legal
+  (`#m=<ine>` elige municipio) y lo que cobran Gobierno, autonomías, policía autonómica, justicia y funcionarios. Sin
+  nombres de personas. `mapa.html#v=sueldos` redirige aquí.
+- **Historia** (`web/historia.html`, `web/historia/`): la península corte a corte con eras, deslizador, ficha de lo que
+  cambió, linajes e hitos (`#h=<año>`). `mapa.html#h=<año>` redirige aquí; la población por censo (`pob=1`) sigue en el mapa.
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
 - **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una

@@ -1752,7 +1752,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-sueldos, #m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec('c2023'); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec('c2023'); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -2200,7 +2200,7 @@ function teHTML() {
   h += `<div class="te-chart">${teChartSVG(328, 160)}</div><p class="cap">Personas por año del atentado, todas las autorías</p>`;
   h += `<p class="cap te-note">Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría. Los municipios con menos de 5 víctimas se muestran como «1 a 4».</p>`;
   h += `<p class="cap te-src">Origen de los datos: <a href="${esc(m.url)}" target="_blank" rel="noopener">Ministerio del Interior</a> (PDF de 21-03-2022). Elaboración propia; el Ministerio no participa ni respalda este mapa.</p>`;
-  return h + `<a class="full te-eta" href="#h=1983">Hitos de ETA en el modo Historia</a>`;
+  return h + `<a class="full te-eta" href="historia.html#h=1983">Hitos de ETA en el modo Historia</a>`;
 }
 function tePanel() {
   $('ptitle').textContent = 'Terrorismo'; $('pbody').innerHTML = teHTML();
@@ -2900,7 +2900,7 @@ function histPobWire(body) {
   const b = body.querySelector('#hpob'); if (!b) return;
   b.onclick = () => { POB.on = !POB.on; POB.dock = ''; if (POB.on) histPobLoad(); histPobRefresh(); };
 }
-$('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else { wantPush(); histOn(); } });
+$('hbtn').addEventListener('click', () => { if (HS.on) histOff(); else location.href = 'historia.html'; });
 $('hplay').addEventListener('click', histTogglePlay);
 $('hprev').addEventListener('click', () => histSetCut(HS.ci - 1));
 $('hnext').addEventListener('click', () => histSetCut(HS.ci + 1));

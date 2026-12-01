@@ -1,0 +1,185 @@
+"""The live page (web/directo.html + web/directo/): links, data version, the relay helper copied from the map, shared reference tables,
+attributions, no foreign fetches, and a node run of the parsing code on a small relay-shaped fixture."""
+import json
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+HTML = (WEB / "directo.html").read_text(encoding="utf-8")
+JS_PATH = WEB / "directo" / "directo.js"
+JS = JS_PATH.read_text(encoding="utf-8")
+CSS = (WEB / "directo" / "directo.css").read_text(encoding="utf-8")
+HOME = (WEB / "home" / "home.js").read_text(encoding="utf-8")
+CONFIG = (WEB / "js" / "ext" / "live" / "config.js").read_text(encoding="utf-8")
+RELAY = "https://spain-strategy-map-live.daniel-l-pez.workers.dev"
+
+
+def _strip(url: str) -> str:
+    return re.split(r"[?#]", url, maxsplit=1)[0]
+
+
+def _d(html: str, script: str):
+    m = re.search(r'src="%s\?[^"]*?\bd=(\d+)' % re.escape(script), html)
+    return m.group(1) if m else None
+
+
+def _live_block(src: str) -> str:
+    """The relay comment + LIVE_URL, and liveUrl(), with `export` removed, so the copy can be compared with js/ext/live/config.js."""
+    a = src.index("// Relay for the live layers")
+    head = src[a:src.index("\n\n", a)]
+    f = src.index("function liveUrl()")
+    body = src[f:src.index("  return LIVE_URL;\n}", f) + len("  return LIVE_URL;\n}")]
+    return (head + "\n\n" + body).replace("export ", "")
+
+
+def _const(src: str, name: str) -> str:
+    m = re.search(r"^const %s = .*?;$" % name, src, re.S | re.M)
+    assert m, name
+    return m.group(0)
+
+
+class DirectoPageTest(unittest.TestCase):
+    def test_files_exist_and_links_resolve(self):
+        for r in re.findall(r'\b(?:href|src)="([^"]+)"', HTML):
+            if r.startswith(("http:", "https:", "data:", "#", "mailto:")) or _strip(r) in ("", "./"):
+                continue
+            self.assertTrue((WEB / _strip(r)).is_file(), f"directo.html points to a missing file: {r}")
+        self.assertIn('href="directo/directo.css', HTML)
+        self.assertIn('src="directo/directo.js', HTML)
+        self.assertIn('href="ciudad/ciudad.css', HTML)
+        self.assertIn('href="informe/informe.css', HTML)
+
+    def test_module_imports_resolve(self):
+        for imp in re.findall(r"""import\s+[^'"]*['"]([^'"]+)['"]""", JS):
+            self.assertTrue((JS_PATH.parent / _strip(imp)).resolve().is_file(), f"directo.js imports a missing file: {imp}")
+
+    def test_same_data_version_as_the_map(self):
+        mapa = (WEB / "mapa.html").read_text(encoding="utf-8")
+        d = _d(mapa, "home/home.js")
+        self.assertIsNotNone(d)
+        self.assertEqual(_d(HTML, "directo/directo.js"), d)
+        self.assertIn('<link rel="preload" href="data/simple.json?v=%s" as="fetch" crossorigin>' % d, HTML)
+
+    def test_head_and_header_like_the_city_page(self):
+        city = (WEB / "ciudad.html").read_text(encoding="utf-8")
+        for tag in ('<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="color-scheme" content="light">', '<meta name="theme-color" content="#0f766e">'):
+            self.assertIn(tag, city)
+            self.assertIn(tag, HTML)
+        self.assertIn('<header class="top">', HTML)
+        self.assertRegex(HTML, r'<a class="word" href="\./">')
+        self.assertRegex(HTML, r'<a class="back" href="\./">&larr; Volver a España</a>')
+        self.assertIn('<footer class="foot" id="fuentes">', HTML)
+        self.assertEqual(len(re.findall(r"<h1[ >]", HTML)), 1)
+
+    def test_live_url_is_the_map_one(self):
+        self.assertEqual(_live_block(JS), _live_block(CONFIG))
+        self.assertIn(RELAY, JS)
+
+    def test_polling_like_the_map(self):
+        self.assertEqual(re.search(r"const TRAIN_EVERY = (\d+)", JS).group(1), re.search(r"const TRAIN_EVERY = (\d+)", HOME).group(1))
+        self.assertEqual(re.search(r"PLANE_EVERY = (\d+)", JS).group(1), re.search(r"PLANE_EVERY = (\d+)", HOME).group(1))
+        self.assertEqual(re.search(r"PL_MAX_EXTRAP = (\d+)", JS).group(1), re.search(r"PL_MAX_EXTRAP = (\d+)", HOME).group(1))
+        self.assertIn("TRAIN_EVERY = 30000", JS)
+        self.assertIn("PLANE_EVERY = 60000", JS)
+        self.assertIn("`${liveUrl()}/${path}`", JS)
+        self.assertIn("getRelay('trains'", JS)
+        self.assertIn("getRelay('flights'", JS)
+        self.assertIn("cache: 'no-store'", JS)
+        self.assertIn("new AbortController()", JS)
+        self.assertIn("document.hidden", JS)
+        self.assertIn("visibilitychange", JS)
+        self.assertEqual(len(re.findall(r"requestAnimationFrame\(loop\)", JS)), 2, "one animation loop only")
+        self.assertIn("'trainsFixture'", JS)
+        self.assertIn("'flightsFixture'", JS)
+
+    def test_reference_tables_are_the_map_ones(self):
+        for name in ("AIRLINES", "BIZJET", "PL_LEG", "TRAIN_STATUS", "KT"):
+            pat = r"^(?:const )?%s = .*$" % name if name != "KT" else r"KT = [\d.]+"
+            a, b = re.search(pat, JS, re.M), re.search(pat, HOME, re.M)
+            self.assertTrue(a and b, name)
+            if name == "KT":
+                self.assertEqual(a.group(0), b.group(0))
+            else:
+                self.assertEqual(a.group(0).replace("const ", ""), b.group(0).replace("const ", ""), name)
+        d = re.search(r"const PLANE = new Path2D\('([^']+)'\)", HOME).group(1)
+        self.assertIn(f"const PLANE_D = '{d}'", JS)
+
+    def test_attributions_and_failure_text(self):
+        for text in ("Trenes: Renfe (CC BY 4.0).", "Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas."):
+            self.assertIn(text, HTML)
+            self.assertIn(text, JS)
+        self.assertIn("Límites municipales", JS)
+        self.assertIn("sin datos ahora", JS)
+        self.assertIn("Actualizado a las", JS)
+        self.assertIn("trenes de las", JS)
+        self.assertIn("aviones de las", JS)
+        self.assertIn("trenes cada 30 s, aviones cada minuto", JS)
+        self.assertNotIn("Captura de las", HTML + JS)
+        self.assertRegex(JS, r"No llegan los datos de trenes ahora")
+
+    def test_no_fetch_outside_the_relay_and_data(self):
+        calls = re.findall(r"\bfetch\((.{0,24})", JS)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[0].startswith("`${liveUrl()}/${path}`"), f"unexpected fetch: {calls[0]}")
+        self.assertTrue(calls[1].startswith("u)"), f"unexpected fetch: {calls[1]}")
+        self.assertRegex(JS, r"const getJSON = async \(u\) => \{ const r = await fetch\(u\)")
+        self.assertEqual(re.findall(r"getJSON\(dataURL\('([^']+)'\)\)", JS), ["../data/simple.json", "../data/projection.json"])
+        urls = set(re.findall(r"https?://[A-Za-z0-9./_-]+", JS))
+        self.assertEqual(urls, {RELAY}, "directo.js may name only the relay")
+        for u in re.findall(r"""(?:src|href)=["'](https?://[^"']+)""", HTML):
+            self.assertTrue(u.startswith("https://0xdaniellopez.github.io/"), f"directo.html loads from outside the site: {u}")
+        self.assertNotIn("@import", CSS)
+        self.assertNotRegex(CSS, r"url\(\s*['\"]?https?:")
+
+    def test_no_internal_game_name(self):
+        self.assertNotRegex(JS, r"\bCiv\b")
+        self.assertNotRegex(HTML, r"\bCiv\b")
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_node_check_and_parse(self):
+        subprocess.run(["node", "--check", str(JS_PATH)], check=True)
+        trains = {"updated": "2026-12-01T10:00:00.000Z", "trains": [
+            {"id": "cercanias:1", "net": "cercanias", "lat": 40.40, "lon": -3.70, "trip": "A", "label": "C5-12345-PLATF.(1)", "delay": 400, "status": "STOPPED_AT"},
+            {"id": "ld:2", "net": "ld", "lat": 37.38, "lon": -5.98, "trip": "B", "label": "AVE 100", "delay": 0, "status": "IN_TRANSIT_TO"},
+            {"id": "ld:3", "net": "ld", "lat": 41.38, "lon": 2.17, "trip": "C", "label": "AVE 101", "delay": 90000, "status": "IN_TRANSIT_TO"},
+            {"id": "bad", "net": "ld", "lat": None, "lon": 1, "trip": "D", "label": "x", "delay": 0},
+        ], "cancelled": {"cercanias": 2, "ld": 3, "partial": False}, "alerts": [{"text": "a"}], "alerts_total": 5}
+        flights = {"updated": "2026-12-01T10:00:00.000Z", "stale": False, "flights": [
+            {"id": "IBE123", "type": "A320", "lat": 40.5, "lon": -3.6, "alt_ft": 34000, "gs_kt": 450, "track": 90},
+            {"id": "RYR9X", "type": "B738", "lat": 28.1, "lon": -15.4, "alt_ft": None, "gs_kt": 10, "track": 10},
+            {"id": "NJE1", "type": "E55P", "lat": 40.6, "lon": -3.5, "alt_ft": 30000, "gs_kt": 400, "track": 10},
+            {"id": "FAR1", "type": "A333", "lat": 45.0, "lon": 30.0, "alt_ft": 35000, "gs_kt": 450, "track": 90},
+        ]}
+        script = """
+import fs from 'node:fs';
+const m = await import(process.argv[1]);
+const simple = JSON.parse(fs.readFileSync(process.argv[2])), pd = JSON.parse(fs.readFileSync(process.argv[3]));
+const geo = m.makeGeo(simple, pd);
+const T = m.parseTrains(JSON.parse(process.argv[4]), geo, new Map(), 0), P = m.parsePlanes(JSON.parse(process.argv[5]), geo, new Map(), 0, Date.parse('2026-12-01T10:00:30Z'));
+const ts = m.trainStats(T), ps = m.planeStats(P);
+console.log(JSON.stringify({ trains: T.items.length, ld: ts.ld, d5: ts.d5, dud: ts.dud, cancelled: T.cancelled, alerts: T.alertsTotal, planes: P.items.length, off: P.off, ground: ps.byBand[0], vx: P.items[0].vx > 0, top: m.delayedTop(T.items, 3).length }));
+let threw = 0; for (const bad of [null, {}, { trains: 'x' }]) { try { m.parseTrains(bad, geo, new Map(), 0); } catch (e) { threw++; } }
+console.log(threw);
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", script, str(JS_PATH), str(WEB / "data" / "simple.json"), str(WEB / "data" / "projection.json"), json.dumps(trains), json.dumps(flights)],
+                           capture_output=True, text=True, check=True)
+        out = json.loads(r.stdout.splitlines()[0])
+        self.assertEqual(out["trains"], 3)
+        self.assertEqual(out["ld"], 2)
+        self.assertEqual(out["d5"], 1)
+        self.assertEqual(out["dud"], 1)
+        self.assertEqual(out["cancelled"], {"cercanias": 2, "ld": 3, "partial": False})
+        self.assertEqual(out["alerts"], 5)
+        self.assertEqual(out["planes"], 2)  # the business jet and the one over the Black Sea are out
+        self.assertEqual(out["off"], 1)
+        self.assertEqual(out["ground"], 1)
+        self.assertTrue(out["vx"])
+        self.assertEqual(out["top"], 1)
+        self.assertEqual(r.stdout.splitlines()[1], "3")
+
+
+if __name__ == "__main__":
+    unittest.main()

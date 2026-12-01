@@ -269,8 +269,12 @@ function views() {
   <article class="vc"><h3>Historia</h3>
     <p class="big">${HI.cuts}<small>cortes en el tiempo, de ${esc(yr(HI.first_year))} a ${esc(yr(HI.last_year))}</small></p>
     <p>Un mapa de las fronteras de España a lo largo de la historia, con una línea del tiempo para moverse por ellas.</p>
-    <a class="go" href="mapa.html#h=${HI.last_year}">Abrir la vista Historia</a>
+    <a class="go" href="historia.html#h=${HI.last_year}">Abrir la vista Historia</a>
     ${src(esc(M.sources.historia), esc(M.licences.historia))}</article>
+  <article class="vc"><h3>Sueldos públicos</h3>
+    <p>Cuánto cobra el alcalde de cada municipio frente al tope legal, y lo que cobran el Gobierno, las autonomías, la policía autonómica, la justicia y los funcionarios.</p>
+    <a class="go" href="sueldos.html">Abrir la vista Sueldos</a>
+    <p class="vsrc">Fuentes: BOE, ISPA, Ministerio de Hacienda, Generalitat e INE.</p></article>
   <article class="vc"><h3>Personajes</h3>
     <p class="big">${N0.format(P.people)}<small>personas en ${N0.format(P.municipalities)} de ${N0.format(P.municipalities_total)} municipios</small></p>
     <p>Quién nació en cada municipio, según los artículos de la enciclopedia libre. Aquí solo se cuentan.</p>
@@ -288,7 +292,11 @@ function views() {
     <p>${andList(own.map((o) => `${N0.format(o.hospitals)} ${esc(OWN[o.id] || o.label.toLowerCase())}`))}. Además, ${nOp} ${plural(nOp, 'central nuclear en funcionamiento', 'centrales nucleares en funcionamiento')}, ${nDes} en desmantelamiento y ${nSt} ${plural(nSt, 'almacén', 'almacenes')} de residuos radiactivos.</p>
     <p class="nuc">${esc(NU.note)}.</p>
     <a class="go" href="mapa.html#ly=hospitals,nuclear">Abrir las capas Hospitales y Nuclear</a>
-    ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>`;
+    ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>
+  <article class="vc"><h3>En directo</h3>
+    <p>Los trenes de Renfe y los aviones sobre España ahora mismo, en un solo mapa, con la ficha del que elijas y cómo van los retrasos.</p>
+    <a class="go" href="directo.html">Abrir la vista En directo</a>
+    <p class="vsrc">Trenes: Renfe (CC BY 4.0). Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B.</p></article>`;
 }
 
 function credits() {
