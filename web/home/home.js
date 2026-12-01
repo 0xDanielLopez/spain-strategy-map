@@ -2112,7 +2112,7 @@ function psHTML() {
   const { title, list } = psScopeList();
   h += `<p class="p-sub">${esc(PS.data.meta.note)}. El color cuenta cuántos hay por municipio (hasta 10 por municipio en el fichero). Pulsa un municipio del mapa para ver los suyos.</p>`;
   h += `<label class="ps-sel"><span>Ver los más famosos de</span><select id="ps-scope">${opt('nat', 'España (los 20 primeros)')}<optgroup label="Comunidades">${cc.map(([c, n]) => opt('c:' + c, n)).join('')}</optgroup><optgroup label="Provincias">${pv.map(([c, x]) => opt('p:' + c, x.name)).join('')}</optgroup></select></label>`;
-  h += `<h3 class="m-lab">${esc(title)}</h3><ol class="ps-l ps-top">${list.map((p) => psRow(p, true)).join('')}</ol><p class="cap el-note">Fama = enlaces a sitios de Wikimedia. Fuente: Wikidata (CC0).</p>`;
+  h += `<h3 class="m-lab">${esc(title)}</h3><ol class="ps-l ps-top">${list.map((p) => psRow(p, true)).join('')}</ol><p class="cap el-note">Fama = número de Wikipedias con artículo. Fuente: Wikidata (CC0).</p>`;
   return h;
 }
 $('pbody').addEventListener('click', (e) => { const b = e.target.closest('[data-psm]'); if (b && IDX[b.dataset.psm] != null) select(b.dataset.psm); });

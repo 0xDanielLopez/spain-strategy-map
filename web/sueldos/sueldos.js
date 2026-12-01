@@ -13,6 +13,11 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; retur
 
 let SI, S, M, G, SRC, AL, ROWS, IDX, PATHS, withData, BRK, LAB, TR, topN, nz;
 const PAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], NODATA = '#d6d2c8';
+// Grey municipalities on the map: the ones ISPA lists as not remitted, any other without data, and Ceuta and Melilla.
+function greyNote() {
+  const grey = ROWS.filter((r) => r[3] == null && r[0] !== '51001' && r[0] !== '52001').length, nr = AL.n_sin_remitir, other = grey - nr;
+  return `Salen en gris ${grp(grey)} municipios sin dato: ${grp(nr)} ayuntamientos que no remitieron datos a ISPA${other > 0 ? ` y ${grp(other)} sin dato por otro motivo` : ''}, además de Ceuta y Melilla, que no tienen dato de alcalde en ISPA.`;
+}
 const DED = { e: 'Dedicación exclusiva', p: 'Dedicación parcial', s: 'Sin dedicación', '-': 'Sin dato' };
 const ST = { filt: '', sel: null };
 const INSETS = [{ code: '51001', name: 'Ceuta', box: [186, 806, 120, 96] }, { code: '52001', name: 'Melilla', box: [318, 806, 120, 96] }];
@@ -74,7 +79,7 @@ function page() {
 <div class="chips" id="chips" role="group" aria-label="Dedicación"><button class="chip" aria-pressed="true" data-f="">Todos (${grp(AL.n_con_dato)})</button><button class="chip" aria-pressed="false" data-f="e">Exclusiva (${grp(dd.exclusiva)})</button><button class="chip" aria-pressed="false" data-f="p">Parcial (${grp(dd.parcial)})</button><button class="chip" aria-pressed="false" data-f="s">Sin dedicación (${grp(dd['sin dedicación'])})</button></div>
 <div class="mapgrid"><div class="mapbox" id="mapbox"><div id="map1" class="svgwrap"><canvas id="cv" role="img" aria-label="Mapa de los municipios de España coloreado por el sueldo del alcalde"></canvas></div><div class="legend" id="legend1"></div><div class="tip" id="tip" hidden></div></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
-<p class="note">${esc(AL.nota)} ${grp(ROWS.filter((r) => r[3] == null && r[0] !== '51001' && r[0] !== '52001').length)} ayuntamientos no remitieron datos y salen en gris, igual que Ceuta y Melilla, que no tienen dato de alcalde en ISPA.</p></div></section>
+<p class="note">${esc(AL.nota)} ${greyNote()}</p></div></section>
 <section class="blk alt" id="tramos" aria-labelledby="h-t"><div class="wrap">${bh('2 · Por tamaño', 'Lo cobrado frente al tope legal, según habitantes', 'h-t', srcLine(['ispa', 'boe_sueldos']))}
 <p class="cap">Cada fila compara la mediana real de los alcaldes de ese tramo (ISPA, 2024) con el tope legal (BOE, 2023). ${esc(AL.tope_nota)} Los tramos se calculan aquí con la población del mapa, que puede diferir de la cifra oficial en municipios cerca del límite.</p>
 <div class="legline"><span><i style="background:#b7dcd5"></i>Tope legal</span><span><i style="background:#0b4f49"></i>Mediana cobrada</span><span><u></u>Máximo cobrado</span></div>
