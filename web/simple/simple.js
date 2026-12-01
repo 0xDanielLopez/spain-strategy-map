@@ -666,8 +666,10 @@ function showCard(root, code) {
         <h2 class="h2" id="sh">🧩 Se parecen a ${esc(name)}</h2>
         ${sim.length ? `<p class="note">Municipios de tamaño parecido con indicadores parecidos.</p><div class="chips">${sim.map((i) => `<a class="chip sim" href="#m=${CODES[i]}&i=${state.key}"><b>${esc(ROWS[i][1])}</b><span>${esc(PROV[ROWS[i][2]] ? PROV[ROWS[i][2]].name : '')}</span></a>`).join('')}</div>` : `<p class="note">No hay municipios comparables: ${NA}.</p>`}
         <p class="note">${sim.length ? `<a href="mapa.html#m=${esc(code)}&c=${CODES[sim[0]]}&i=${state.key}">Comparar con ${esc(ROWS[sim[0]][1])} en el mapa</a>` : `<a href="mapa.html${homeHash(code)}">Compáralo con otro municipio en el mapa</a>`}</p>
+        <p class="note"><a href="comparar.html#m=${esc(code)}${sim.length ? '&c=' + CODES[sim[0]] : ''}">Compararlo indicador a indicador con otro municipio</a></p>
         <h2 class="h2 share-h">🔗 Comparte</h2>
         <button type="button" class="btn" id="copy">Copiar enlace</button>
+        <p class="note"><a href="tarjeta.html#m=${esc(code)}">Tarjeta con sus cifras para compartir (imagen)</a></p>
         <p class="note muted" id="copymsg" role="status"></p>
       </section>
     </div>

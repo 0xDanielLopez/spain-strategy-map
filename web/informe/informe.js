@@ -213,6 +213,8 @@ function card() {
       <h3>Datos del municipio</h3><ul class="kv">${['income', 'age_mean', 'growth', 'density', 'foreign', 'unemployment'].map((x) => `<li><span>${esc(short(x))}</span><b>${esc(fmt(x, val(sel, x)))}</b></li>`).join('')}</ul>
       <a class="lnk" href="mapa.html#m=${encodeURIComponent(sel[0])}&i=${k}">Abrir en el mapa completo</a>
       <a class="lnk alt" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
+      <a class="lnk alt" href="tarjeta.html#m=${encodeURIComponent(sel[0])}">Tarjeta para compartir</a>
+      <a class="lnk alt" href="comparar.html#m=${encodeURIComponent(sel[0])}">Comparar con otro</a>
       <button class="xbtn" type="button" id="xs">Quitar selección</button>`;
     $('xs').onclick = () => select(null); return;
   }
@@ -296,7 +298,11 @@ function views() {
   <article class="vc"><h3>En directo</h3>
     <p>Los trenes de Renfe y los aviones sobre España ahora mismo, en un solo mapa, con la ficha del que elijas y cómo van los retrasos.</p>
     <a class="go" href="directo.html">Abrir la vista En directo</a>
-    <p class="vsrc">Trenes: Renfe (CC BY 4.0). Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B.</p></article>`;
+    <p class="vsrc">Trenes: Renfe (CC BY 4.0). Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B.</p></article>
+  <article class="vc"><h3>Vista 3D</h3>
+    <p>El relieve de España en hexágonos de 10 km y Sevilla en hexágonos de 150 m que suben según su población estimada. Se gira y se acerca.</p>
+    <a class="go" href="vista3d.html">Abrir la vista 3D</a>
+    <p class="vsrc">Altitud: NOAA ETOPO1 (dominio público). Sevilla: INE, secciones censales y Censo anual de población.</p></article>`;
 }
 
 function credits() {

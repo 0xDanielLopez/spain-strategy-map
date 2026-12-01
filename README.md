@@ -6,7 +6,7 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
-El sitio tiene nueve páginas sobre los mismos datos (más la de la ciudad y el directo):
+El sitio tiene doce páginas sobre los mismos datos (más la de la ciudad y el directo):
 
 - **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
   mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de
@@ -27,6 +27,12 @@ El sitio tiene nueve páginas sobre los mismos datos (más la de la ciudad y el 
   comunidad; toda cifra menor de 5 se muestra como 1-4, sin nombres ni detalle por atentado (`#m=<ine>`). `mapa.html#v=terrorismo` redirige aquí.
 - **Servicios** (`web/servicios.html`, `web/servicios/`): los 848 hospitales y las centrales nucleares con sus zonas de 10 y 30 km, ficha del
   municipio o de la central (`#m=<ine>`, `#n=<id>`) y tabla por comunidad. Las capas `#ly=hospitals,nuclear` siguen en el mapa.
+- **Comparar** (`web/comparar.html`, `web/comparar/`): dos municipios lado a lado, indicador a indicador, con barras y
+  un mapa pequeño con los dos (`#m=<ine>&c=<ine>`, las mismas claves que la comparación del mapa). Sin ganadores.
+- **Tarjeta** (`web/tarjeta.html`, `web/tarjeta/`): una imagen vertical de 1080x1350 con la silueta y 6 cifras de un
+  municipio, su puesto y su percentil, para descargar en PNG o compartir (`#m=<ine>`).
+- **Vista 3D** (`web/vista3d.html`, `web/vista3d/`): el relieve de España en hexágonos de 10 km (altitud media, ETOPO1) y
+  Sevilla en hexágonos de 150 m que suben según su población estimada (`#t=sevilla`); no son edificios.
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
 - **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una
