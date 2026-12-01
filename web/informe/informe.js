@@ -278,20 +278,20 @@ function views() {
   <article class="vc"><h3>Personajes</h3>
     <p class="big">${N0.format(P.people)}<small>personas en ${N0.format(P.municipalities)} de ${N0.format(P.municipalities_total)} municipios</small></p>
     <p>Quién nació en cada municipio, según los artículos de la enciclopedia libre. Aquí solo se cuentan.</p>
-    <a class="go" href="mapa.html#v=personajes">Abrir la vista Personajes</a>
+    <a class="go" href="personajes.html">Abrir la vista Personajes</a>
     ${src(esc(M.sources.personajes) + ', ' + esc(dateEs(P.date)) + '.', esc(M.licences.personajes))}</article>
   <article class="vc"><h3>Terrorismo</h3>
     <p class="big">${N0.format(T.total)}<small>víctimas mortales: ${N0.format(T.in_spain)} en España y ${N0.format(T.abroad)} en el extranjero</small></p>
     <div class="spark" role="img" aria-label="Víctimas mortales por año en España, de ${y0} a ${y1}">${sp.map(([y, v]) => `<i${v > 0 && v < 5 ? ' class="lo"' : ''} style="height:${v === 0 ? 0 : (v < 5 ? 4 : v) / mx * 100}%" title="${y}: ${lab(v)}"></i>`).join('')}</div><div class="sparkx"><span>${y0}</span><span>${y1}</span></div>
     <p class="nuc">Barras: víctimas por año en España. Un año con menos de 5 se muestra como 1-4.</p>
-    <a class="go" href="mapa.html#v=terrorismo">Abrir la vista Terrorismo</a>
+    <a class="go" href="terrorismo.html">Abrir la vista Terrorismo</a>
     ${src(esc(M.sources.terrorismo) + ', listado de ' + esc(dateEs(T.document_date)) + '. ' + esc(T.note), esc(M.licences.terrorismo))}</article>
   <article class="vc"><h3>Servicios</h3>
     <p class="big">${N0.format(H.total)}<small>hospitales</small></p>
     <div class="split" role="img" aria-label="Hospitales por titularidad">${own.map((o) => `<i style="width:${(o.hospitals / H.total) * 100}%;background:${col[o.id] || '#8a8a8a'}" title="${esc(o.label)}: ${o.hospitals}"></i>`).join('')}</div>
     <p>${andList(own.map((o) => `${N0.format(o.hospitals)} ${esc(OWN[o.id] || o.label.toLowerCase())}`))}. Además, ${nOp} ${plural(nOp, 'central nuclear en funcionamiento', 'centrales nucleares en funcionamiento')}, ${nDes} en desmantelamiento y ${nSt} ${plural(nSt, 'almacén', 'almacenes')} de residuos radiactivos.</p>
     <p class="nuc">${esc(NU.note)}.</p>
-    <a class="go" href="mapa.html#ly=hospitals,nuclear">Abrir las capas Hospitales y Nuclear</a>
+    <a class="go" href="servicios.html">Abrir la vista Servicios</a>
     ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>
   <article class="vc"><h3>En directo</h3>
     <p>Los trenes de Renfe y los aviones sobre España ahora mismo, en un solo mapa, con la ficha del que elijas y cómo van los retrasos.</p>

@@ -82,9 +82,9 @@ console.log(JSON.stringify(calls));
 
 
 def _view_forward_script() -> str:
-    m = re.search(r"<script>\s*// Old links to the Sueldos and Historia views(.*?)</script>", MAPA, re.S)
+    m = re.search(r"<script>\s*// Old links to the Sueldos, Historia, Personajes and Terrorismo views(.*?)</script>", MAPA, re.S)
     assert m, "view forward script not found in web/mapa.html"
-    return "// Old links to the Sueldos and Historia views" + m.group(1)
+    return "// Old links to the Sueldos, Historia, Personajes and Terrorismo views" + m.group(1)
 
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
@@ -101,12 +101,14 @@ console.log(JSON.stringify(calls));
 
     def test_forwards(self):
         self.assertEqual(self.run_case("#v=sueldos"), ["sueldos.html"])
+        self.assertEqual(self.run_case("#v=personajes"), ["personajes.html"])
+        self.assertEqual(self.run_case("#v=terrorismo"), ["terrorismo.html"])
         self.assertEqual(self.run_case("#h=1983"), ["historia.html#h=1983"])
         self.assertEqual(self.run_case("#h=1937.9"), ["historia.html#h=1937.9"])
         self.assertEqual(self.run_case("#h=-218"), ["historia.html#h=-218"])
 
     def test_stays(self):
-        for h in ["", "#m=41091", "#v=sueldos&m=41091", "#h=1936&pob=1", "#h=1936&pc=1950", "#v=terrorismo", "#i=income", "#h=1936&m=41091"]:
+        for h in ["", "#m=41091", "#v=sueldos&m=41091", "#v=personajes&m=41091", "#v=terrorismo&m=28079", "#ly=hospitals,nuclear", "#h=1936&pob=1", "#h=1936&pc=1950", "#v=elecciones", "#i=income", "#h=1936&m=41091"]:
             with self.subTest(hash=h):
                 self.assertEqual(self.run_case(h), [])
 

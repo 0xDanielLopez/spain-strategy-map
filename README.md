@@ -6,7 +6,7 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
-El sitio tiene cinco páginas sobre los mismos datos (más la de la ciudad y el directo):
+El sitio tiene nueve páginas sobre los mismos datos (más la de la ciudad y el directo):
 
 - **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
   mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de
@@ -21,6 +21,12 @@ El sitio tiene cinco páginas sobre los mismos datos (más la de la ciudad y el 
   nombres de personas. `mapa.html#v=sueldos` redirige aquí.
 - **Historia** (`web/historia.html`, `web/historia/`): la península corte a corte con eras, deslizador, ficha de lo que
   cambió, linajes e hitos (`#h=<año>`). `mapa.html#h=<año>` redirige aquí; la población por censo (`pob=1`) sigue en el mapa.
+- **Personajes** (`web/personajes.html`, `web/personajes/`): mapa de municipios por número de personajes con artículo en Wikipedia y ficha
+  (`#m=<ine>`): los más famosos de España o de la comunidad, tabla por comunidad y cómo se cuenta. `mapa.html#v=personajes` redirige aquí.
+- **Terrorismo** (`web/terrorismo.html`, `web/terrorismo/`): víctimas mortales por municipio del atentado, gráfico anual y tabla por
+  comunidad; toda cifra menor de 5 se muestra como 1-4, sin nombres ni detalle por atentado (`#m=<ine>`). `mapa.html#v=terrorismo` redirige aquí.
+- **Servicios** (`web/servicios.html`, `web/servicios/`): los 848 hospitales y las centrales nucleares con sus zonas de 10 y 30 km, ficha del
+  municipio o de la central (`#m=<ine>`, `#n=<id>`) y tabla por comunidad. Las capas `#ly=hospitals,nuclear` siguen en el mapa.
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
 - **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una

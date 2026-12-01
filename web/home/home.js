@@ -1752,7 +1752,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-transp, #m-elec, #m-pers, #m-terr'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else if (a.id === 'm-elec') openElec('c2023'); else if (a.id === 'm-pers') openPers(); else if (a.id === 'm-terr') openTerr(); else openSueldos(); });
+$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-transp, #m-elec'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else openElec('c2023'); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {

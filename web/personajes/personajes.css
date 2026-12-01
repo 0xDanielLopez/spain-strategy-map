@@ -1,0 +1,54 @@
+/* Personajes: only what this page adds on top of ciudad/ciudad.css and informe/informe.css (loaded first). */
+.band .go2{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:13px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.kpis .k-v small{font:400 13px var(--text);color:var(--muted)}
+/* map box: the legend sits under the canvas */
+#mapbox .svgwrap{inset:0 0 44px 0}
+/* scope chips + select */
+.scopebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.scopebar .sel{width:auto;flex:0 1 280px;max-width:100%}
+.scopebar .sel[hidden]{display:none}
+.sel{border:1px solid var(--line);border-radius:999px;background:var(--surface);font:inherit;min-height:44px;padding:0 16px;min-width:0;cursor:pointer}
+/* people */
+.pers-o{display:block;font-size:12px;color:var(--muted)}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.pl .muted{font-size:12px}.pl .pers-o{grid-column:1/-1}
+.pl .fama-n{grid-row:1;grid-column:2}
+.pl .lk{grid-column:1/-1;justify-self:start}
+ul.pers{list-style:none;padding:0;margin:0}
+.fama-n{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;white-space:nowrap}
+.fama-n::after{content:" wiki";font-weight:400;color:var(--muted);font-size:11px}
+.lk{border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;font-size:13px;padding:2px 0;min-height:28px;text-decoration:underline;text-underline-offset:2px}
+.lk:hover{color:#0b5e57}
+/* cards, tables */
+.twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px rgba(22,33,31,.05);min-width:0}
+.fcard h3{font:700 19px/1.2 var(--head);letter-spacing:-.01em;margin-bottom:4px}
+.fcard .cap{margin-bottom:10px;font-size:13px}
+.mtab{width:100%;border-collapse:collapse;font-size:14px}
+.mtab th,.mtab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:middle}
+.mtab thead th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--bg)}
+.mtab td.num,.mtab th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtab td:first-child{font-weight:600}
+.mtab .track{min-width:90px}
+.mtab td.bar{width:34%;min-width:110px}
+.mtab tr.clk{cursor:pointer}.mtab tr.clk:hover td{background:var(--accent-soft)}
+.mtab tr.sel td{background:var(--accent-soft)}
+.mtab tfoot td{font-weight:700;background:var(--bg)}
+.tw{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:auto}
+.tw .mtab{min-width:520px}
+.omit li{font-size:13px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}.omit li b{color:var(--ink);font-weight:600}
+.omit{margin-top:10px}
+.foot h3{font:600 14px var(--head);margin:18px 0 4px}
+.foot a{word-break:break-all}
+/* desktop: map and card keep the same fixed height (informe.css drops the card max-height) */
+@media (min-width:1101px){.mapgrid{align-items:start}#mapbox{height:min(76vh,780px)}.mapgrid>.card{max-height:min(76vh,780px);overflow-y:auto}}
+@media (max-width:1100px){.twocol{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+.scopebar .sel{flex:1 1 100%;width:100%}
+.mtab{font-size:13px}.mtab th,.mtab td{padding:7px 6px}
+.mtab td.bar,.mtab thead th.bar{display:none}
+.tw .mtab{min-width:0}
+.legend{font-size:11px}
+html,body{overflow-x:hidden}
+}
+@media (max-width:760px){#mapbox .svgwrap{inset:0 0 70px 0}}

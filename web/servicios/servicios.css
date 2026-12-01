@@ -1,0 +1,120 @@
+/* Servicios: only what this page adds on top of ciudad/ciudad.css and informe/informe.css (loaded first). */
+.kpis .k-v small{font:400 13px var(--text);color:var(--muted)}
+.omit li{font-size:13px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}.omit li b{color:var(--ink);font-weight:600}
+.omit{margin-top:10px}
+.foot h3{font:600 14px var(--head);margin:18px 0 4px}
+.foot a{word-break:break-all}
+.mapctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 12px}
+.mapctl .chips{margin:0}
+.card .sub3{font:600 15px/1.3 var(--head);margin:14px 0 6px}
+.card .rx{margin:6px 0 0;padding:0;list-style:none;font-size:13px}
+.card .rx li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.card .rx li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fnrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:13px;margin:6px 0}
+.fnrow span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stab .bar{display:flex;align-items:center;gap:8px;min-width:0}
+.stab .bar .track{flex:1}
+.stab .bar b{font-weight:700;min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dgrid .pane{min-width:0}
+@media (max-width:1100px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){html,body{overflow-x:hidden}}
+/* ===== Servicios: clases compartidas por las variantes a, b y c ===== */
+:root{--t-pu:#2b79a6;--t-pr:#e8833a;--t-ot:#8a8a8a;--d0:#dbe9e6;--d1:#f3d29c;--d2:#e8a85a;--d3:#cc7a22;--d4:#8a4a0b;--ring1:#b4262b;--ring2:#cc7a22}
+/* leyendas con puntos y anillos (dentro de .legend o .legline) */
+.legend i.dt{border-radius:50%}
+.legend i.ring,.legline i.ring{width:16px;height:16px;border-radius:50%;background:none;border:2px dashed var(--ring1);box-shadow:none}
+.legend i.ring.r2,.legline i.ring.r2{border-color:var(--ring2)}
+.legend i.sq,.legline i.sq{border-radius:3px}
+.legline i.dt{width:11px;height:11px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px rgba(22,33,31,.25)}
+.legline i.ring{background:none;border:2px dashed var(--ring1);border-radius:50%;width:16px;height:16px}
+.legline i.ring.r2{border-color:var(--ring2)}
+/* insignias de titularidad y funcion */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:1;padding:4px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.badge i{width:9px;height:9px;border-radius:50%;background:var(--bc,var(--muted));flex:none}
+.badge.fn i{border-radius:2px;background:var(--accent)}
+/* tarjeta de hospital */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.hcard{display:flex;flex-direction:column;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.hcard b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.hcard .hmeta{font-size:12px;color:var(--muted)}
+.hcard .hbadges{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.card .hcard{margin-bottom:8px}
+/* bloques de cifras */
+.big3{font:700 30px/1.1 var(--head);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.big3 small{font:400 13px var(--text);color:var(--muted);margin-left:6px}
+.stat2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.stat2>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.stat2 span{display:block;font-size:12px;color:var(--muted)}.stat2 b{font:700 20px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.near{background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.near b{font-variant-numeric:tabular-nums}
+/* barra apilada por titularidad */
+.track.stk{height:12px;border-radius:6px;overflow:hidden}.track.stk i{height:100%}
+/* histograma vertical (distancias, siglos, anos) */
+.hist{display:flex;align-items:flex-end;gap:6px;height:190px;padding:20px 4px 0;border-bottom:1px solid var(--line)}
+.hb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.hb i{display:block;width:100%;border-radius:4px 4px 0 0;min-height:2px}
+.hb .hv{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:3px;white-space:nowrap}
+.hb .hl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:5px;font-size:11px;color:var(--muted);text-align:center;width:100%;line-height:1.2}
+.hist-wrap{padding-bottom:42px}
+/* cuadrillas de dos fichas (hospitales / centrales) */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.two>*{min-width:0}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 2px 8px rgba(22,33,31,.05);min-width:0}
+.pane h3{font:700 20px/1.2 var(--head);margin-bottom:4px}
+/* mapa pequeno: <div class="mapbox sm"><div class="svgwrap" id=..></div><div class="tip" hidden></div></div> (leyenda fuera, en .legline) */
+.mapbox.sm{height:auto!important;min-height:0!important;aspect-ratio:1000/919;width:100%;margin:10px 0}
+.mapbox.sm .svgwrap{inset:0}
+/* mapa pequeno autonomo (sin .mapgrid): usa .mapbox > .svgwrap */
+.mini-map{position:relative;aspect-ratio:1000/919;width:100%;background:var(--sea);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mini-map .svgwrap{position:absolute;inset:0}
+.mini-map canvas{display:block}
+/* tablas */
+.stab{width:100%;border-collapse:collapse;font-size:14px}
+.stab th,.stab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:middle}
+.stab thead th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--bg);white-space:nowrap}
+.stab td.num,.stab th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stab td:first-child{font-weight:600}.stab tbody tr:hover td{background:var(--accent-soft)}
+.stab tfoot td{font-weight:700;background:var(--bg)}
+.stab .track{min-width:80px}
+/* reactores y centrales */
+.nuc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.nuc-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.nuc-card h3{font:700 17px/1.2 var(--head);margin-bottom:2px}
+.nuc-card .st{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin:4px 0 8px}
+.nuc-card .st.on{background:#fde9e3;border-color:#efb5a3;color:#8a2b12}
+.nuc-card .st.off{background:#eceae3}
+.nuc-card ul.kv li{padding:5px 0}
+.rtab{width:100%;border-collapse:collapse;font-size:13px}
+.rtab th,.rtab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}
+.rtab thead th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.rtab td.num,.rtab th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rtab td:first-child{font-weight:600}.rtab .nt{color:var(--muted);font-size:12px}
+.zbar{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;font-size:13px;margin-top:6px}
+.zbar .track{height:8px}
+.note2{font-size:13px;color:var(--muted);margin-top:10px}
+.note2 b{color:var(--ink)}
+/* selector de funcion */
+.fsel{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.fsel select{min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:0 14px;font:inherit;color:var(--ink);max-width:100%}
+.frow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+/* mapas con anillos: etiqueta de sitio */
+.mapnote{font-size:12px;color:var(--muted);margin-top:6px}
+@media (max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){
+.big3{font-size:26px}
+.stat2 b{font-size:18px}
+.hgrid{grid-template-columns:minmax(0,1fr)}
+.hist{height:160px;gap:3px}.hb .hl{font-size:10px}.hb .hv{font-size:10px}
+.stab{font-size:13px}.stab th,.stab td{padding:7px 6px}
+.stab .hm{display:none}
+.pane{padding:14px}
+.nuc-grid{grid-template-columns:minmax(0,1fr)}
+.rtab{font-size:12px}
+.fsel{width:100%}.fsel select{flex:1}
+.mapbox.sm{aspect-ratio:1/1.05!important}
+}
+
+/* 01-12: en escritorio el mapa y la ficha no crecen con la lista de la ficha (informe.css quita el max-height de .card) */
+@media (min-width:1101px){.mapgrid{align-items:start}#mapbox{height:min(76vh,780px)}.mapgrid>.card{max-height:min(76vh,780px);overflow-y:auto}}
