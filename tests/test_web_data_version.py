@@ -29,7 +29,8 @@ class DataVersionTest(unittest.TestCase):
         d = _d(idx, "home/home.js")
         for page, script in (("sueldos.html", "sueldos/sueldos.js"), ("historia.html", "historia/historia.js"),
                              ("personajes.html", "personajes/personajes.js"), ("terrorismo.html", "terrorismo/terrorismo.js"),
-                             ("servicios.html", "servicios/servicios.js")):
+                             ("servicios.html", "servicios/servicios.js"), ("tarjeta.html", "tarjeta/tarjeta.js"),
+                             ("vista3d.html", "vista3d/vista3d.js"), ("comparar.html", "comparar/comparar.js")):
             with self.subTest(page=page):
                 self.assertEqual(d, _d((WEB / page).read_text(encoding="utf-8"), script))
 
