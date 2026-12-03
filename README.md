@@ -6,7 +6,7 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
-El sitio tiene doce páginas sobre los mismos datos (más la de la ciudad y el directo):
+El sitio tiene trece páginas sobre los mismos datos (más la de la ciudad y el directo):
 
 - **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
   mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de

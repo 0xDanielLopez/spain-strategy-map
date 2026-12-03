@@ -100,7 +100,7 @@ function proyectos() {
   if (!P || !P.length) return '';
   const cifra = (p) => `${esc(eurx(p.importe))}<small>${esc(p.iva)} · ${esc(meur(p.importe))}</small>`;
   return `<section class="blk" id="proyectos"><div class="wrap">${bh('2 · Grandes proyectos', 'Grandes proyectos en Sevilla', 'h-p', 'BOE y PLACSP; cada fila con su fuente')}
-<p class="cap">Son cifras de otras administraciones y de varios años: no forman parte del gasto del Ayuntamiento de arriba y no se suman a él.</p>
+<p class="cap">Son importes de contratos y convenios de varios años, algunos de otras administraciones: no se suman al gasto anual de arriba.</p>
 <div class="tw"><table class="mtab ptab"><thead><tr><th>Proyecto</th><th>Administración</th><th class="num">Cifra</th><th>Qué es la cifra</th><th>Fecha</th><th>Estado</th><th>Fuente</th></tr></thead><tbody>${P.map((p) => `<tr><td class="pn" data-l="Proyecto">${esc(p.n)}</td><td data-l="Administración">${esc(p.adm)}</td><td class="num" data-l="Cifra">${cifra(p)}</td><td data-l="Qué es la cifra">${esc(p.tipo)}</td><td data-l="Fecha" style="white-space:nowrap">${esc(p.fecha)}</td><td data-l="Estado">${esc(p.estado)}</td><td class="pf" data-l="Fuente">${srcLink(p.url, p.fuente)}</td></tr>`).join('')}</tbody></table></div>
 <p class="pnota">${esc(G.proyectos.nota)}</p></div></section>`;
 }

@@ -49,7 +49,7 @@ PROYECTOS = [
      "estado": "Contrato con modificación en 2025", "fuente": "PLACSP, archivo de contratos 2025, expediente 2022/000389",
      "url": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=T%2FWtJObu7CsSugstABGr5A%3D%3D"},
 ]
-PROYECTOS_NOTA = "Cifras de varios años y de otras administraciones: no se suman al gasto anual del Ayuntamiento."
+PROYECTOS_NOTA = "Importes de contratos y convenios de varios años, algunos de otras administraciones: no se suman al gasto anual del Ayuntamiento."
 
 
 def eur(cents: int) -> float:
