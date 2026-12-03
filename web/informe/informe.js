@@ -211,7 +211,7 @@ function card() {
     const v = val(sel, k), prov = S.provinces.find((p) => p.code === val(sel, 'province'));
     el.innerHTML = `<h3 class="name" style="font:700 26px/1.1 var(--head);margin:0 0 4px">${esc(sel[1])}</h3><p class="meta">${esc(prov ? prov.name : '')} &middot; ${esc(prov ? prov.ccaa_name : '')} &middot; ${N0.format(val(sel, 'population'))} habitantes</p>
       <p class="m-lab">${esc(ind.label)}</p><p class="m-val">${esc(fmt(k, v))}</p>
-      <p class="m-sent">${isNum(v) ? `La ${esc(natWord(k))} es ${esc(fmt(k, NAT[k]))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
+      <p class="m-sent">${isNum(v) ? `La ${esc(natWord(k))} es ${esc(String(fmt(k, NAT[k])).replace(/\.$/, ''))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
       <h3>Datos del municipio</h3><ul class="kv">${['income', 'age_mean', 'growth', 'density', 'foreign', 'unemployment'].map((x) => `<li><span>${esc(short(x))}</span><b>${esc(fmt(x, val(sel, x)))}</b></li>`).join('')}</ul>
       <a class="lnk" href="mapa.html#m=${encodeURIComponent(sel[0])}&i=${k}">Abrir en el mapa completo</a>
       <a class="lnk alt" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
