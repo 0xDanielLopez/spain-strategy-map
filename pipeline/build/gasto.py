@@ -9,6 +9,7 @@ CONSOLIDATED accounts (the Ayuntamiento plus its organismos autónomos; the full
 * `nombres`: programme code (1-4 digits) -> official name (areas, políticas, grupos and programas that appear).
 * `sevilla` (INE 41091): `cuadre` (the Ayuntamiento alone, 2024, by chapter, to tie out with the Intervención General), `por_ano`
   {year: {total, nofin, cap8, cap9, cap {1..9}, pol {código: nofin}, pop, pc}}, `arbol` (2024: area -> política -> grupo -> programa, nofin and, per política, the split by chapter).
+* `proyectos`: the big projects shown under the spending page (official rows only, each with its source; amounts of other administrations and other years, never added to the Ayuntamiento's spending).
 * `municipios`: {INE: {nofin, pol {código de política (2 dígitos): nofin}, pop, pc}} for 2024, every town hall with data; the rest are absent (counted in meta).
 
 A level of the classification is never added to another one: a política is the rows with a 2-digit code. Only public bodies and numbers: no persons.
@@ -37,6 +38,18 @@ CUADRE_2024 = {"1": 297996198.24, "2": 154650434.50, "3": 11632864.66, "4": 3701
 CUADRE_TOTAL_2024 = 959132941.53
 CONSOLIDADO_TOTAL_2024 = 981142395.26
 CONSOLIDADO_NOFIN_2024 = 935586190.21
+# Big projects in Sevilla: only rows with an official source. Not part of the Ayuntamiento's annual spending, never summed with it.
+PROYECTOS = [
+    {"n": "Línea 3 del metro, tramo norte (Pino Montano - Prado de San Sebastián)", "adm": "Junta de Andalucía y Estado, 50 % cada uno",
+     "importe": 1301300000.0, "tipo": "Coste de las obras en el convenio de financiación", "iva": "con IVA", "fecha": "25-01-2023",
+     "estado": "Obras iniciadas el 08-04-2024 (acto oficial)", "fuente": "BOE-A-2023-4307 (convenio) y La Moncloa, 25-01-2023",
+     "url": "https://www.boe.es/boe/dias/2023/02/17/pdfs/BOE-A-2023-4307.pdf"},
+    {"n": "Carril bus Torreblanca - Sevilla Este - Santa Justa", "adm": "Ayuntamiento de Sevilla (fondos europeos de recuperación)",
+     "importe": 18473593.55, "tipo": "Adjudicado 17.176.016,55 + modificado 1.297.577", "iva": "sin IVA", "fecha": "2025",
+     "estado": "Contrato con modificación en 2025", "fuente": "PLACSP, archivo de contratos 2025, expediente 2022/000389",
+     "url": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=T%2FWtJObu7CsSugstABGr5A%3D%3D"},
+]
+PROYECTOS_NOTA = "Cifras de varios años y de otras administraciones: no se suman al gasto anual del Ayuntamiento."
 
 
 def eur(cents: int) -> float:
@@ -174,6 +187,7 @@ def build_doc(p: dict) -> dict:
         "sevilla": {"cuadre": {"year": MUNI_YEAR, "total": round(sum(cuadre_cap.values()), 2), "cap": cuadre_cap,
                                "fuente": "Intervención General del Ayuntamiento de Sevilla, expediente 9/2025 (Ayuntamiento solo, sin organismos autónomos)"},
                     "por_ano": por_ano, "arbol": {"year": MUNI_YEAR, "areas": arbol}},
+        "proyectos": {"nota": PROYECTOS_NOTA, "items": PROYECTOS},
         "municipios": municipios,
     }
 
@@ -260,6 +274,9 @@ def check(web_dir, today=None) -> list[tuple[str, str]]:
     nm = d.get("nombres") or {}
     miss = [k for a in areas for k in [a["c"]] + [q["c"] for q in a["pol"]] if k not in nm]
     out.append(("WARN", f"gasto.json: áreas o políticas de Sevilla sin nombre: {miss[:5]}") if miss else ("PASS", "gasto.json: áreas y políticas de Sevilla con nombre"))
+    pr = (d.get("proyectos") or {}).get("items") or []
+    out.append(("PASS", f"gasto.json: {len(pr)} grandes proyectos con fuente") if pr and all(x.get("url") and x.get("fuente") for x in pr)
+               else ("WARN", "gasto.json: sin grandes proyectos con fuente (vuelve a construir)"))
     pv = privacy_violations(d)
     out.append(("FAIL", f"gasto.json: posibles datos personales {pv[:3]}") if pv else ("PASS", "gasto.json: estructura sin datos personales (códigos y cifras)"))
     return out

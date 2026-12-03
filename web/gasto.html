@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>En qué gasta el Ayuntamiento de Sevilla | España, municipio a municipio</title>
+  <meta name="description" content="Reparto del gasto no financiero de 2024 del Ayuntamiento de Sevilla y sus organismos por política de gasto, con la cuenta que lo une a la liquidación oficial. Cada cifra con su fuente.">
+  <meta name="theme-color" content="#0f766e">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="España, municipio a municipio">
+  <meta property="og:title" content="En qué gasta el Ayuntamiento de Sevilla | España, municipio a municipio">
+  <meta property="og:description" content="Reparto del gasto no financiero de 2024 del Ayuntamiento de Sevilla y sus organismos por política de gasto, con la cuenta que lo une a la liquidación oficial. Cada cifra con su fuente.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="En qué gasta el Ayuntamiento de Sevilla | España, municipio a municipio">
+  <meta name="twitter:description" content="Reparto del gasto no financiero de 2024 del Ayuntamiento de Sevilla y sus organismos por política de gasto, con la cuenta que lo une a la liquidación oficial. Cada cifra con su fuente.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="ciudad/ciudad.css?v=4">
+  <link rel="stylesheet" href="informe/informe.css?v=3">
+  <link rel="stylesheet" href="gasto/gasto.css?v=1">
+  <link rel="preload" href="data/gasto.json?v=55" as="fetch" crossorigin>
+</head>
+<body>
+<a class="skip" href="#cada100">Saltar al contenido</a>
+<header class="top">
+  <a class="word" href="./">España, municipio a municipio</a>
+  <nav class="tnav" aria-label="Apartados del informe">
+    <a href="#cada100">Cada 100 €</a><a href="#proyectos">Proyectos</a><a href="#fuentes">Fuentes</a>
+  </nav>
+</header>
+<main id="app">
+  <p class="wrap loading" id="loading">Cargando el gasto…</p>
+</main>
+<footer class="foot" id="fuentes" hidden>
+  <div class="wrap" id="foot"></div>
+</footer>
+<script type="module" src="gasto/gasto.js?v=1&d=55"></script>
+</body>
+</html>

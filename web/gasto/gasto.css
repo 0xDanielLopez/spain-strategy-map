@@ -1,0 +1,81 @@
+/* Gasto: lo que esta pagina anade sobre ciudad/ciudad.css e informe/informe.css (se cargan antes). */
+/* gasto: base de maqueta (de obras.css) + piezas propias. Se carga DESPUES de ciudad.css e informe.css. */
+.tw{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:auto;max-width:100%}
+.mtab{width:100%;border-collapse:collapse;font-size:13px}
+.mtab th,.mtab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}
+.mtab thead th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--bg)}
+.mtab td.num,.mtab th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtab tfoot td{font-weight:700;background:var(--bg)}
+.mtab tr:last-child td{border-bottom:0}
+.tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.legline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.legline span{display:inline-flex;align-items:center;gap:6px}.legline i{display:inline-block;width:18px;height:10px;border-radius:3px}
+.cnota{font-size:12px;margin-top:8px;max-width:900px}
+.foot h3{font:600 14px var(--head);margin:18px 0 4px}.foot a{word-break:break-all}
+.kv li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.kv li span{color:var(--muted)}.kv li b{text-align:right}
+/* desplegables (details) */
+details.dt{margin-top:10px}
+details.dt>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--accent);font-size:14px}
+details.dt>summary:focus-visible,.gbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.dt .dtb{margin-top:6px}
+/* barras horizontales: nombre | barra | cifras */
+.gbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.8fr) 150px 90px;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit}
+button.gbar{cursor:pointer}button.gbar:hover,button.gbar[aria-expanded="true"]{background:var(--accent-soft)}
+.gbar .gn{min-width:0;font-size:14px}.gbar .gn small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.gbar .gv,.gbar .gp{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.gbar .gv small,.gbar .gp small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.gbar .track{height:14px}.gbar .track i{border-radius:0 6px 6px 0}
+.gbar.mini{padding:5px 12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1.8fr) 150px 90px}.gbar.mini .track{height:8px}.gbar.mini .gn{font-size:13px}
+.gbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.inc{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;overflow-wrap:anywhere}
+/* barra apilada por area */
+.stackbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:#eef1ef;border:1px solid var(--line)}
+.stackbar i{display:block;height:100%;min-width:2px;border-right:2px solid #fff}.stackbar i:last-child{border-right:0}
+/* puente de cifras */
+.bridge{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:16px 0}
+.bridge .bl{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.bridge .bs{flex:1 1 200px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.bridge .bs.last{background:var(--accent-soft);border-color:var(--seq-3)}
+.bridge .bs span{display:block;font-size:12px;color:var(--muted)}.bridge .bs b{font:700 20px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.bridge .ba{align-self:center;color:var(--muted);font-size:18px}
+.bridge ul{margin-top:8px}.bridge li{font-size:13px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}.bridge li b{color:var(--ink);font-weight:600}.bridge li a{overflow-wrap:anywhere}
+/* grandes proyectos */
+.ptab{min-width:980px}.ptab td.pn{font-weight:600;min-width:220px}.ptab td.pf{min-width:200px;font-size:12px}
+.ptab small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.ptab td a{overflow-wrap:anywhere}
+.pnota{font-size:13px;color:var(--muted);margin-top:10px;max-width:900px}
+@media (max-width:1100px){.gbar{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
+@media (max-width:760px){
+.wrap{padding:0 16px}h1{font-size:32px}.src{text-align:left}.tnav{display:none}.top{padding:0 16px}
+.gbar,.gbar.mini{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "bar p";gap:6px 10px}
+.gbar>.gn{grid-area:n}.gbar>.track{grid-area:bar}.gbar>.gv{grid-area:v}.gbar>.gp{grid-area:p;white-space:nowrap}
+.bridge .ba{display:none}.bridge .bs{flex-basis:100%}
+.ptab{min-width:0}.ptab thead{display:none}.ptab,.ptab tbody,.ptab tr,.ptab td{display:block;width:100%}
+.ptab tr{background:var(--surface);border-bottom:8px solid var(--bg);padding:10px 12px}
+.ptab td{border:0;padding:3px 0;text-align:left!important;white-space:normal!important;min-width:0!important}
+.ptab td::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ptab td.pn::before{display:none}
+}
+
+/* 03-12 (main): el puente va en su propia franja alineada con .wrap; en movil se ven la entradilla y los subtitulos de los KPI (ciudad.css los oculta) */
+.bridgeband{padding:0 0 6px}
+@media (max-width:760px){.band .lede{display:block}.kpis:not(.small) .k-s{display:block}}
+
+/* bloque de detalle de cada politica */
+.gbox .grow{border-bottom:1px solid var(--line)}
+.gbox .grow>.gbar{border-bottom:0}
+.gdet{background:var(--accent-soft);padding:6px 0 12px;border-top:1px dashed var(--line)}
+.gdet[hidden]{display:none}
+.gdet h3{font:600 13px var(--head);margin:10px 12px 4px}
+.gdet .gbar.mini{border-bottom:0}
+.gbox .gbar .gn .chev{display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+.gbar[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.areasum{margin:14px 0 6px}
+.areasum .stackbar{height:18px}
+.more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;color:var(--accent);font-weight:600;font-size:14px}
+.more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.gcols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.8fr) 150px 90px;gap:12px;padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.gcols span:nth-child(3),.gcols span:nth-child(4){text-align:right}
+@media (max-width:1100px){.gcols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
+@media (max-width:760px){.gcols{display:none}}
