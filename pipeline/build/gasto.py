@@ -165,6 +165,7 @@ def build_doc(p: dict) -> dict:
             "unit": "euros",
             "counts": {"municipios": len(municipios), "sin_dato": len(lau - set(municipios)), "no_en_el_mapa": unmatched},
             "no_cuadran": {y: blocks[y]["mismatch"] for y in years if blocks[y]["mismatch"]},
+            "duplicados": {y: blocks[y].get("duplicados") for y in years if blocks[y].get("duplicados")},
             "arbol_sin_padre": orphans,
             "note": ("2025 es un avance de la liquidación (datos a 30-11-2026), no definitivo; " if avance else "")
                     + "Los ayuntamientos que no rindieron cuentas no aparecen (sin dato), nunca como 0.",

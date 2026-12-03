@@ -98,6 +98,7 @@ class Programas:
         self.levels: dict[str, list[int]] = {}
         self.tree: dict[str, dict[str, int]] = {}
         self.rows = 0
+        self.dups: list[str] = []  # 'INE code chapter' rows seen twice: added up and listed (an odd row must not drop the whole year)
 
     def add(self, row: dict) -> None:
         self.rows += 1
@@ -117,13 +118,13 @@ class Programas:
         if lvl == 2:
             slot = self.pol.setdefault(ine, {}).setdefault(code, {})
             if cap in slot:
-                raise ValueError(f"hacienda_conprel_programas: {ine} politica {code} chapter {cap} twice")
-            slot[cap] = cents
+                self.dups.append(f"{ine} {code} {cap}")
+            slot[cap] = slot.get(cap, 0) + cents
         if ine == SEVILLA:
             slot = self.tree.setdefault(code, {})
-            if cap in slot:
-                raise ValueError(f"hacienda_conprel_programas: {ine} code {code} chapter {cap} twice")
-            slot[cap] = cents
+            if cap in slot and lvl != 2:
+                self.dups.append(f"{ine} {code} {cap}")
+            slot[cap] = slot.get(cap, 0) + cents
 
     def mismatch(self) -> list[str]:
         """INE codes whose level 1, 2 and 3 sums are not equal (1 cent tolerance)."""
@@ -198,6 +199,7 @@ def year_block(year: int, got: dict, file_date: str | None) -> dict:
         "rows_read": prog.rows,
         "con_programas": sorted(prog.pol),
         "mismatch": prog.mismatch(),
+        "duplicados": prog.dups,
         "pol": prog.pol,
         "sevilla": {"tree": prog.tree, "cuadre": got["cuadre"]},
     }

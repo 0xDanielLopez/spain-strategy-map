@@ -53,12 +53,14 @@ class Levels(unittest.TestCase):
         self.assertEqual(p.levels["41091"][:2], [15700, 15700])  # level 1 and level 2 give the same total; they are never added together
         self.assertNotIn("99", p.pol)  # entities that are not principal town halls are skipped
 
-    def test_bad_rows_skipped_and_duplicates_fail(self):
+    def test_bad_rows_skipped_and_duplicates_added_and_listed(self):
         p = prog([frow(10, "12", "92", "1"), frow(10, "0", "92", "1"), frow(10, "1", "92x", "1"), frow(10, "1", "92", ""), frow(10, "1", "12345", "5")])
         self.assertEqual(p.pol, {})
         self.assertEqual(p.rows, 5)
-        with self.assertRaises(ValueError):
-            prog([frow(10, "1", "92", "1"), frow(10, "1", "92", "2")])
+        d = prog([frow(10, "1", "92", "1"), frow(10, "1", "92", "2"), frow(20, "1", "33", "1"), frow(20, "1", "33", "1")])
+        self.assertEqual(d.pol["41091"]["92"]["1"], 300)
+        self.assertEqual(d.pol["42002"]["33"]["1"], 200)
+        self.assertEqual(d.dups, ["41091 92 1", "42002 33 1"])  # listed once per repeated row, Sevilla's tree does not list it twice
 
     def test_sevilla_tree_has_all_levels_by_chapter(self):
         p = prog(self.ROWS)
