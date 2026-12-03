@@ -41,7 +41,7 @@ CONSOLIDADO_NOFIN_2024 = 935586190.21
 # Big projects in Sevilla: only rows with an official source. Not part of the Ayuntamiento's annual spending, never summed with it.
 PROYECTOS = [
     {"n": "Línea 3 del metro, tramo norte (Pino Montano - Prado de San Sebastián)", "adm": "Junta de Andalucía y Estado, 50 % cada uno",
-     "importe": 1301300000.0, "tipo": "Coste de las obras en el convenio de financiación", "iva": "con IVA", "fecha": "25-01-2023",
+     "importe": 1301265429.19, "tipo": "Importe del convenio de financiación (obras, instalaciones, dirección y asistencias técnicas)", "iva": "con IVA", "fecha": "25-01-2023",
      "estado": "Obras iniciadas el 08-04-2024 (acto oficial)", "fuente": "BOE-A-2023-4307 (convenio) y La Moncloa, 25-01-2023",
      "url": "https://www.boe.es/boe/dias/2023/02/17/pdfs/BOE-A-2023-4307.pdf"},
     {"n": "Carril bus Torreblanca - Sevilla Este - Santa Justa", "adm": "Ayuntamiento de Sevilla (fondos europeos de recuperación)",
