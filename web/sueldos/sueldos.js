@@ -45,6 +45,7 @@ function footer() {
   $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul>${used.map((i) => `<li><b>${esc(SRC[i].editor)}</b>. ${esc(SRC[i].vintage)}. ${esc(credit(i))}</li>`).join('')}</ul>
 <h3>Documentos leídos</h3><ul>${S.documentos.map((d) => `<li><b>${esc(SHORT[d.fuente])}</b>: <a href="${esc(d.url)}" rel="noopener">${esc(d.url)}</a></li>`).join('')}</ul>
 <h3>Lo que no está en los datos</h3><ul class="omit">${S.omitidas.map((o) => `<li><b>${esc(o.que)}.</b> ${esc(o.motivo)}</li>`).join('')}</ul>
+<p>Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial).</p>
 <p>${esc(S.meta.nota)} Datos actualizados el ${esc(S.meta.updated)}. Las cifras de alcaldes son el pago de una persona identificable: ISPA no publica nombres y aquí no se añaden.</p>`;
   $('fuentes').hidden = false;
 }

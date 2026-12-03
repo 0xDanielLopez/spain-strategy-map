@@ -1469,7 +1469,7 @@ function renderPanel() {
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
   ${pickHTML()}${scButton(code)}${cityPageLink(code)}
   <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}${povertyLine(st.sel, v)}${balanceLine(st.sel, v)}${employmentLine(st.sel, v)}${giniLine(st.sel, v)}${mixLine(st.sel, v)}${companiesLine(st.sel, v)}
-  <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos.</p>
+  <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos. La frase de arriba cuenta municipios, no personas.</p>
   ${panelFacts(code, r[2])}<ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
   ${trendHTML([code])}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
   $('xbtn').onclick = () => select(null); renderAttr(); lazyWatch();

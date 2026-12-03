@@ -40,6 +40,8 @@ const fmt = (k, v) => {
   if (ind.format === 'int') return N0.format(v);
   return N1.format(v) + (/^por 1\.000/.test(ind.unit || '') ? ' ' + ind.unit : '');
 };
+const isPartial = (k) => { const c = COL[k]; let a = 0, all = 0; for (const r of ROWS) { const p = r[COL.population] || 0; all += p; if (isNum(r[c])) a += p; } return all > 0 && a / all < 0.9; };
+const natWord = (k) => (IND[k] && IND[k].aggregate === 'median' ? 'mediana de los municipios con dato' : isPartial(k) ? `media de los ${N0.format(ROWS.reduce((n, r) => n + (isNum(r[COL[k]]) ? 1 : 0), 0))} municipios con dato` : 'media de España');
 const short = (k) => SHORT[k] || IND[k].label;
 
 Promise.all([getJSON('../data/simple.json'), getJSON('../data/informe.json')]).then(([s, i]) => { S = s; I = i; init(); })
@@ -68,7 +70,7 @@ const pal = (k) => (AMBER.includes(k) ? AMB : TEAL);
 function kpis() {
   $('eyebrow').textContent = `Informe de España · ${N0.format(I.kpis.find((k) => k.key === 'municipalities').value)} municipios`;
   const f = (k) => (k.key === 'population' ? N1.format(k.value / 1e6) + ' M' : k.key === 'municipalities' ? N0.format(k.value) : k.unit === '€' ? N0.format(k.value) + ' €' : k.unit === 'años' ? N1.format(k.value) + ' años' : k.unit.startsWith('%') ? N1.format(k.value) + ' %' : N1.format(k.value));
-  $('kpis').innerHTML = I.kpis.map((k) => `<li><span class="k-l">${esc(k.label)}</span><span class="k-v">${esc(f(k))}</span><span class="k-s">${esc(KPI_SUB[k.key] || k.unit)}</span></li>`).join('');
+  $('kpis').innerHTML = I.kpis.map((k) => `<li><span class="k-l">${esc(k.key === 'unemployment' ? 'Paro registrado (SEPE, no la tasa de la EPA)' : k.label)}</span><span class="k-v">${esc(f(k))}</span><span class="k-s">${esc(KPI_SUB[k.key] || k.unit)}</span></li>`).join('');
 }
 
 function chips() {
@@ -209,7 +211,7 @@ function card() {
     const v = val(sel, k), prov = S.provinces.find((p) => p.code === val(sel, 'province'));
     el.innerHTML = `<h3 class="name" style="font:700 26px/1.1 var(--head);margin:0 0 4px">${esc(sel[1])}</h3><p class="meta">${esc(prov ? prov.name : '')} &middot; ${esc(prov ? prov.ccaa_name : '')} &middot; ${N0.format(val(sel, 'population'))} habitantes</p>
       <p class="m-lab">${esc(ind.label)}</p><p class="m-val">${esc(fmt(k, v))}</p>
-      <p class="m-sent">${isNum(v) ? `La media de España es ${esc(fmt(k, NAT[k]))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
+      <p class="m-sent">${isNum(v) ? `La ${esc(natWord(k))} es ${esc(fmt(k, NAT[k]))}.` : 'Este municipio no tiene dato en este indicador.'}</p>
       <h3>Datos del municipio</h3><ul class="kv">${['income', 'age_mean', 'growth', 'density', 'foreign', 'unemployment'].map((x) => `<li><span>${esc(short(x))}</span><b>${esc(fmt(x, val(sel, x)))}</b></li>`).join('')}</ul>
       <a class="lnk" href="mapa.html#m=${encodeURIComponent(sel[0])}&i=${k}">Abrir en el mapa completo</a>
       <a class="lnk alt" href="municipio.html#m=${encodeURIComponent(sel[0])}&i=${k}">Ficha del municipio</a>
@@ -238,7 +240,7 @@ function ccaaTable() {
     box.innerHTML = `<p class="cc-note">Este indicador no se publica por comunidad autónoma, así que no hay tabla. España: ${esc(fmt(k, NAT[k]))}.</p>`;
     return;
   }
-  $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca negra es el valor de España (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
+  $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca negra es la ${natWord(k)} (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
   const max = Math.max(...rows.map((c) => c.v), NAT[k] || 0) * 1.05, min = Math.min(0, ...rows.map((c) => c.v));
   const span = max - min || 1, w = (v) => Math.max(1, ((v - min) / span) * 100);
   box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.concat(nod).map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${isNum(c.v) ? i + 1 : ''}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}">${isNum(c.v) ? `<i style="width:${w(c.v)}%"></i>` : ''}${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');
