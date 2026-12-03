@@ -1590,8 +1590,12 @@ What the town halls spend on, by programme (política de gasto) and economic cha
   `pc` = `nofin` per inhabitant (INE population of that year, `ine_series`); no population means `pop` and `pc` null.
 - `municipios`: 2024, every town hall with programme data (6,855 of 8,132; the rest are absent, counted in `meta.counts.sin_dato`, never 0).
 - 2025 is an AVANCE of the liquidación (CONPREL: "datos avance de la liquidación del ejercicio 2025 (30/11/2026)"): `meta.estado["2025"] == "avance"`. 2015-2024 are definitive.
-- `names` come from `tb_cuentasProgramas` of the latest processed year. `meta.attribution` and `meta.files` carry the date of each Access file (the licence asks for it).
+- `nombres` come from `tb_cuentasProgramas` of the latest processed year. `meta.attribution` and `meta.files` carry the date of each Access file (the licence asks for it).
 - Licence: same as `conprel.json` (Hacienda's aviso legal). Only public bodies and amounts, no persons. `pipeline check` ties Sevilla 2024 to the figures above to the cent.
+- `meta.duplicados`: {year: ["INE code chapter", ...]} rows that came twice in the source; they are added up, never drop the year. `meta.no_cuadran`: town halls whose levels 1-3 differ.
+- `proyectos`: {nota, items [{n, adm, importe, tipo, iva, fecha, estado, fuente, url}]}: big projects in Sevilla with an official source; multi-year amounts, never added to the annual spending.
+- `centenario`: the puente del Centenario contract (14-SE-5090), only official documents (boe.es, lamoncloa.gob.es, congreso.es): `escalera` (amounts, `tipo` oficial or calculo, VAT as the source states it),
+  `hitos` (dated facts), `no_consta` (what no official source publishes) and `proyecto` (its row in `proyectos`). No press, no company or person names; `pipeline check` enforces the hosts.
 
 ### terrorismo.json
 
