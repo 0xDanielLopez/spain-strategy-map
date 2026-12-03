@@ -79,3 +79,19 @@ button.gbar{cursor:pointer}button.gbar:hover,button.gbar[aria-expanded="true"]{b
 .gcols span:nth-child(3),.gcols span:nth-child(4){text-align:right}
 @media (max-width:1100px){.gcols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
 @media (max-width:760px){.gcols{display:none}}
+
+/* puente del Centenario: escalera de importes, fechas y lo que no consta */
+.cent .cmeta{margin:0 0 14px;font-size:14px;max-width:900px}.cent h3{font:600 15px var(--head);margin:20px 0 8px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:var(--bg);color:var(--muted)}.tag.t-calculo{background:#eef1ef}
+.esc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px 16px}
+.er{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(0,2fr) 150px;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.er:last-child{border-bottom:0}
+.er .el{font-size:14px;font-weight:600}.er .el small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.er .ev{text-align:right;font-variant-numeric:tabular-nums}.er .nbar{font-size:12px;color:var(--muted)}
+.er .et{grid-column:1/-1;font-size:12px;color:var(--muted)}.er .et small{display:block;margin-top:2px}.er .et a{overflow-wrap:anywhere}
+.er .track{height:14px}
+.hl{border-left:3px solid var(--line);margin-left:6px}
+.hl li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:6px 0 6px 16px;border-bottom:1px solid var(--line);position:relative;font-size:13px}
+.hl li::before{content:"";position:absolute;left:-9px;top:11px;width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.hl .tf{font:600 12px var(--head);color:var(--muted)}.hl p{overflow-wrap:anywhere}.hl .himp{font-weight:600}.hl .muted{font-size:12px}.hl a{overflow-wrap:anywhere}
+.omit{margin-top:10px}.omit li{font-size:13px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){.er{grid-template-columns:minmax(0,1fr) auto}.er .track,.er .nbar{grid-column:1/-1;order:3}.hl li{grid-template-columns:minmax(0,1fr);gap:2px}}

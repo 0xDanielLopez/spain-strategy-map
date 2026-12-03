@@ -36,7 +36,7 @@ class GastoPageTest(unittest.TestCase):
     def test_nav_anchors_have_a_target(self):
         nav = re.findall(r'class="tnav".*?</nav>', HTML, flags=re.S)[0]
         anchors = re.findall(r'href="#([^"]+)"', nav)
-        self.assertEqual(anchors, ["cada100", "proyectos", "fuentes"])
+        self.assertEqual(anchors, ["cada100", "proyectos", "centenario", "fuentes"])
         for a in anchors:
             self.assertIn(f'id="{a}"', JS + HTML, f"nav anchor #{a} has no target")
 
@@ -71,13 +71,28 @@ class GastoPageTest(unittest.TestCase):
         self.assertIn("avance", JS)
         self.assertIn("al redondear a un decimal", JS)
 
-    def test_no_centenario_while_it_is_off(self):
-        self.assertIn("const CENTENARIO = false;", JS)
-        self.assertNotIn("centenario", (HTML + CSS).lower())
-        self.assertEqual(len(re.findall("centenario", JS, flags=re.I)), 2)  # only the constant and its comment
+    def test_centenario_is_official_only(self):
+        self.assertIn("const CENTENARIO = true;", JS)
+        self.assertIn('id="centenario"', JS)
+        self.assertIn("El puente del Centenario", JS)
+        self.assertIn('href="#centenario"', HTML)
+        press = ("El Español", "Europa Press", "Andalucía Información", "según prensa")
         p = WEB / "data" / "gasto.json"
+        texts = [HTML, JS, CSS] + ([p.read_text(encoding="utf-8")] if p.exists() else [])
+        for t in texts:
+            for w in press:
+                self.assertNotIn(w, t)
+        for t in texts:
+            self.assertIsNone(re.search(r"sobrecoste|despilfarro|retraso", t, flags=re.I))
         if p.exists():
-            self.assertNotIn("centenario", p.read_text(encoding="utf-8").lower())
+            c = json.loads(p.read_text(encoding="utf-8"))["centenario"]
+            urls = [x["url"] for x in c["escalera"] + c["hitos"] + [c["proyecto"]] if x.get("url")]
+            for u in urls:
+                self.assertRegex(u, r"^https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es)/")
+            for x in c["hitos"]:
+                self.assertTrue(x["url"] and x["fuente"])
+            self.assertEqual(len(c["no_consta"]), 5)
+            self.assertNotIn("UTE de", json.dumps(c).replace("una UTE de tres empresas", ""))
 
     def test_data_has_what_the_page_reads(self):
         p = WEB / "data" / "gasto.json"

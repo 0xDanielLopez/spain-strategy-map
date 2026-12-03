@@ -10,6 +10,7 @@ CONSOLIDATED accounts (the Ayuntamiento plus its organismos autónomos; the full
 * `sevilla` (INE 41091): `cuadre` (the Ayuntamiento alone, 2024, by chapter, to tie out with the Intervención General), `por_ano`
   {year: {total, nofin, cap8, cap9, cap {1..9}, pol {código: nofin}, pop, pc}}, `arbol` (2024: area -> política -> grupo -> programa, nofin and, per política, the split by chapter).
 * `proyectos`: the big projects shown under the spending page (official rows only, each with its source; amounts of other administrations and other years, never added to the Ayuntamiento's spending).
+* `centenario`: the Centenario bridge block (official facts only, each with its BOE / La Moncloa / Congreso URL; own calculations labelled).
 * `municipios`: {INE: {nofin, pol {código de política (2 dígitos): nofin}, pop, pc}} for 2024, every town hall with data; the rest are absent (counted in meta).
 
 A level of the classification is never added to another one: a política is the rows with a 2-digit code. Only public bodies and numbers: no persons.
@@ -18,6 +19,7 @@ A level of the classification is never added to another one: a política is the 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from ..check import privacy_violations
@@ -49,6 +51,88 @@ PROYECTOS = [
      "estado": "Contrato con modificación en 2025", "fuente": "PLACSP, archivo de contratos 2025, expediente 2022/000389",
      "url": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=T%2FWtJObu7CsSugstABGr5A%3D%3D"},
 ]
+BOE = "https://www.boe.es/diario_boe/txt.php?id="
+CM_0920 = "https://www.lamoncloa.gob.es/consejodeministros/referencias/documents/2020/refc20200901.pdf"
+CM_0523 = "https://www.lamoncloa.gob.es/consejodeministros/referencias/Paginas/2023/refc20230523.aspx"
+CONGRESO = "https://www.congreso.es/entradap/l15p/e6/e_0066876_n_000.pdf"
+# Puente del Centenario (contrato 14-SE-5090): ONLY official facts (BOE, Consejo de Ministros, Congreso); own calculations are labelled. No press, no company or person names.
+CENTENARIO = {
+    "nombre": "Sustitución de tirantes del puente del Centenario (SE-30, p. k. 10+000 a 12+000, Sevilla)",
+    "contrato": "14-SE-5090",
+    "organismo": "Dirección General de Carreteras (Ministerio de Transportes)",
+    "contratista": "una UTE de tres empresas",
+    "plazo_previsto": "27 meses desde el contrato (anuncio de licitación)",
+    "fuente": "BOE, Consejo de Ministros (La Moncloa) y Congreso de los Diputados. Solo documentos oficiales; los cálculos propios van rotulados.",
+    "escalera": [
+        {"label": "Valor estimado de la licitación", "valor": 88066903.43, "iva": "sin IVA", "tipo": "oficial", "fecha": "30-09-2020",
+         "fuente": "BOE-B-2020-32552", "url": BOE + "BOE-B-2020-32552"},
+        {"label": "Valor estimado con IVA", "valor": 106560953.15, "iva": "con IVA", "tipo": "oficial", "fecha": "01-09-2020",
+         "fuente": "Consejo de Ministros, 01-09-2020", "url": CM_0920, "nota": "Igual a 88.066.903,43 x 1,21."},
+        {"label": "Adjudicado", "valor": 71404645.30, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "14-05-2021",
+         "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054", "nota": "El anuncio no indica si el importe lleva IVA."},
+        {"label": "Adjudicado con IVA (x 1,21)", "valor": 86399620.81, "iva": "con IVA", "tipo": "calculo", "fecha": "",
+         "fuente": "Cálculo propio: 71.404.645,30 x 1,21", "url": ""},
+        {"label": "Modificación n.º 1", "valor": 16430252.47, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "23-05-2023",
+         "fuente": "Consejo de Ministros, referencia del 23-05-2023", "url": CM_0523, "nota": "La referencia no indica IVA, plazo ni motivo."},
+        {"label": "Vigente con IVA (adjudicado con IVA + modificación n.º 1)", "valor": 102829873.28, "iva": "con IVA", "tipo": "calculo", "fecha": "",
+         "fuente": "Cálculo propio: 86.399.620,81 + 16.430.252,47 (la modificación n.º 1 se toma como importe con IVA)", "url": ""},
+        {"label": "Presupuesto total vigente según el Gobierno", "valor": 128740000, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "29-04-2025",
+         "fuente": "Respuesta del Gobierno a la pregunta 184/021860, 29-04-2025 (BOCG D-334, 12-05-2025)", "url": CONGRESO,
+         "nota": "La respuesta no dice si lleva IVA ni explica la diferencia con el importe vigente calculado arriba."},
+        {"label": "Certificado hasta esa fecha", "valor": 65450000, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "29-04-2025",
+         "fuente": "Respuesta del Gobierno a la pregunta 184/021860, 29-04-2025 (BOCG D-334, 12-05-2025)", "url": CONGRESO},
+    ],
+    "hitos": [
+        {"fecha": "ago-2018", "hecho": "Declaración de emergencia por las patologías de los tirantes tras una inspección especial.", "importe": "",
+         "fuente": "BOE-B-2020-4130", "url": BOE + "BOE-B-2020-4130"},
+        {"fecha": "abr-2019", "hecho": "Declaración de emergencia para monitorización continua y trabajos previos de sustitución.", "importe": "",
+         "fuente": "BOE-B-2020-4130", "url": BOE + "BOE-B-2020-4130"},
+        {"fecha": "06-08-2019", "hecho": "Información pública de los proyectos de desvíos por el Puerto 33-SE-5180 y 33-SE-5170.",
+         "importe": "Base de licitación con IVA: 6.471.332,43 y 5.304.176,75 €", "fuente": "BOE-B-2019-34571", "url": BOE + "BOE-B-2019-34571"},
+        {"fecha": "11-12-2019", "hecho": "Aprobación definitiva del proyecto 33-SE-5180 (BOE del 11-02-2020).",
+         "importe": "Base de licitación con IVA: 6.471.332,43 €", "fuente": "BOE-B-2020-5998", "url": BOE + "BOE-B-2020-5998"},
+        {"fecha": "11-06-2020", "hecho": "Aprobación definitiva del proyecto 33-SE-5170 (BOE del 30-06-2020).",
+         "importe": "Base de licitación con IVA: 5.311.996,68 €", "fuente": "BOE-B-2020-19610", "url": BOE + "BOE-B-2020-19610"},
+        {"fecha": "01-09-2020", "hecho": "El Consejo de Ministros autoriza licitar el contrato de obras.",
+         "importe": "Valor estimado 88,07 millones sin IVA; 106,56 millones con IVA",
+         "fuente": "La Moncloa, referencia del Consejo de Ministros de 01-09-2020", "url": CM_0920},
+        {"fecha": "30-09-2020", "hecho": "Anuncio de licitación en el BOE: procedimiento abierto acelerado, plazo de 27 meses y ofertas hasta el 26-11-2020 (el anuncio se envió al DOUE el 23-09-2020).",
+         "importe": "Valor estimado 88.066.903,43 € sin IVA", "fuente": "BOE-B-2020-32552", "url": BOE + "BOE-B-2020-32552"},
+        {"fecha": "05-01-2021", "hecho": "Licitación del contrato aparte de control y vigilancia de las obras, con plazo estimado de 32 meses.",
+         "importe": "Valor estimado 4.282.903,37 € sin IVA", "fuente": "BOE-B-2021-452", "url": BOE + "BOE-B-2021-452"},
+        {"fecha": "14-05-2021", "hecho": "Adjudicación del contrato de obras a una UTE de tres empresas, entre 6 ofertas.",
+         "importe": "71.404.645,30 € (IVA no indicado en el anuncio)", "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054"},
+        {"fecha": "16-06-2021", "hecho": "Adjudicación del contrato de control y vigilancia, entre 9 ofertas.",
+         "importe": "2.837.066,57 € (el anuncio no dice si lleva IVA)", "fuente": "BOE-B-2021-33944", "url": BOE + "BOE-B-2021-33944"},
+        {"fecha": "08-07-2021", "hecho": "Envío del anuncio de formalización del contrato de obras (la fecha de firma no consta).", "importe": "",
+         "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054"},
+        {"fecha": "22-06-2021 y 25-10-2021", "hecho": "Convenio con la Autoridad Portuaria de Sevilla sobre recepción, puesta en servicio, conservación y explotación de los desvíos 33-SE-5170 y 33-SE-5180 (Consejo de Administración del 22-06-2021; firma del 25-10-2021).",
+         "importe": "Sin importe", "fuente": "BOE-B-2021-32632 y BOE-A-2022-329", "url": BOE + "BOE-A-2022-329"},
+        {"fecha": "23-05-2023", "hecho": "El Consejo de Ministros autoriza la modificación n.º 1 del contrato de obras.",
+         "importe": "16.430.252,47 € (IVA no indicado en la referencia)",
+         "fuente": "La Moncloa, referencia del Consejo de Ministros de 23-05-2023", "url": CM_0523},
+        {"fecha": "03-02-2025", "hecho": "Concesión portuaria a la UTE para un sistema de monitorización del tablero durante las obras, del 01-01-2025 al 31-12-2025, prorrogable hasta el 30-06-2026 (BOE del 02-04-2025).",
+         "importe": "Tasas, no es precio del contrato", "fuente": "BOE-B-2025-12095", "url": BOE + "BOE-B-2025-12095"},
+        {"fecha": "02-04-2025", "hecho": "Pregunta escrita al Gobierno sobre grado de ejecución, plazos, nuevo plazo y presupuesto total actualizado (contestada el 29-04-2025).", "importe": "",
+         "fuente": "Congreso, BOCG serie D n.º 315, expediente 184/021860 (se cita en la respuesta del Gobierno)", "url": CONGRESO},
+        {"fecha": "29-04-2025", "hecho": "Respuesta del Gobierno: certificados 65,45 millones de euros en trabajos hasta esa fecha; presupuesto total vigente de 128,74 millones. No da nuevo plazo de fin.",
+         "importe": "Certificado 65,45 M€; vigente 128,74 M€ (IVA no indicado)",
+         "fuente": "Respuesta del Gobierno a la pregunta 184/021860, 29-04-2025 (BOCG D-334, 12-05-2025)", "url": CONGRESO},
+        {"fecha": "27-11-2025", "hecho": "Adenda: el convenio portuario se prorroga cuatro años, hasta el 03-12-2029, y se extingue un año después del acta de recepción de las obras (BOE del 12-12-2025). Es el límite del convenio, no una fecha de fin de obra.",
+         "importe": "Sin importe", "fuente": "BOE-A-2025-25485", "url": BOE + "BOE-A-2025-25485"},
+    ],
+    "no_consta": [
+        "Fecha de firma del contrato de obras y del acta de replanteo (inicio real).",
+        "Plazo y texto de la modificación n.º 1.",
+        "Prórrogas formales del plazo.",
+        "Fecha oficial de fin de obra: ninguna publicada.",
+        "Estado jurídico actual del contrato.",
+    ],
+    "proyecto": {"n": "Puente del Centenario: sustitución de tirantes (SE-30)", "adm": "Ministerio de Transportes (Dirección General de Carreteras)",
+                 "importe": 128740000, "tipo": "Presupuesto total vigente de las obras, según el Gobierno", "iva": "IVA no indicado", "fecha": "29-04-2025",
+                 "estado": "Certificado 65,45 M€ a esa fecha; sin fecha oficial de fin publicada",
+                 "fuente": "Respuesta del Gobierno a la pregunta 184/021860 (Congreso)", "url": CONGRESO},
+}
 PROYECTOS_NOTA = "Importes de contratos y convenios de varios años, algunos de otras administraciones: no se suman al gasto anual del Ayuntamiento."
 
 
@@ -188,6 +272,7 @@ def build_doc(p: dict) -> dict:
                                "fuente": "Intervención General del Ayuntamiento de Sevilla, expediente 9/2025 (Ayuntamiento solo, sin organismos autónomos)"},
                     "por_ano": por_ano, "arbol": {"year": MUNI_YEAR, "areas": arbol}},
         "proyectos": {"nota": PROYECTOS_NOTA, "items": PROYECTOS},
+        "centenario": CENTENARIO,
         "municipios": municipios,
     }
 
@@ -277,6 +362,17 @@ def check(web_dir, today=None) -> list[tuple[str, str]]:
     pr = (d.get("proyectos") or {}).get("items") or []
     out.append(("PASS", f"gasto.json: {len(pr)} grandes proyectos con fuente") if pr and all(x.get("url") and x.get("fuente") for x in pr)
                else ("WARN", "gasto.json: sin grandes proyectos con fuente (vuelve a construir)"))
+    cen = d.get("centenario")
+    if cen is not None:
+        urls = [x.get("url") for x in cen.get("escalera", []) + cen.get("hitos", []) + [cen.get("proyecto", {})] if x.get("url")]
+        hosts = {re.sub(r"^https?://(?:www\.)?([^/]+)/.*$", r"\1", u) for u in urls}
+        blob = json.dumps(cen, ensure_ascii=False)
+        press = re.search(r"El Español|Europa Press|Andalucía Información|prensa", blob, flags=re.I)
+        bad_u = [u for u in urls if not re.match(r"https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es)/", u)]
+        no_src = [x.get("label") or x.get("fecha") for x in cen.get("escalera", []) + cen.get("hitos", []) if not x.get("fuente") or (x.get("tipo") != "calculo" and "label" in x and not x.get("url")) or ("label" not in x and not x.get("url"))]
+        ok = not press and not bad_u and not no_src and len(cen.get("hitos", [])) > 0
+        out.append(("PASS", f"gasto.json: centenario solo con fuentes oficiales {sorted(hosts)}, sin prensa") if ok
+                   else ("FAIL", f"gasto.json: centenario con prensa ({bool(press)}), URL no oficial {bad_u[:2]} o elementos sin fuente {no_src[:2]}"))
     pv = privacy_violations(d)
     out.append(("FAIL", f"gasto.json: posibles datos personales {pv[:3]}") if pv else ("PASS", "gasto.json: estructura sin datos personales (códigos y cifras)"))
     return out

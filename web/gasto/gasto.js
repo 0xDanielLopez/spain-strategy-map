@@ -18,8 +18,8 @@ const pc2 = (x) => (x > 0 && x < 0.005 ? '< 0,01' : dec(x, 2));
 const dmy = (iso) => iso.split('-').reverse().join('-');
 const sentence = (s) => { const t = String(s).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-// Centenario bridge: its publication waits for the user's OK. Nothing else about it lives in this page.
-const CENTENARIO = false;
+// Centenario bridge: published with the user's OK (03-12), official facts only (BOE, Consejo de Ministros, Congreso); own calculations are labelled.
+const CENTENARIO = true;
 
 const CHN = { 1: 'Personal', 2: 'Compras y servicios', 3: 'Intereses', 4: 'Transferencias corrientes', 5: 'Fondo de contingencia', 6: 'Inversiones', 7: 'Transferencias de capital', 8: 'Activos financieros', 9: 'Devolución de préstamos' };
 const AREA_COL = { 0: '#b0457a', 1: '#0f766e', 2: '#b8620f', 3: '#6b4f93', 4: '#2f6db0', 5: '#8c5a2b', 6: '#a33a3a', 7: '#4d7a1f', 8: '#5a6470', 9: '#5f6b68' };
@@ -96,13 +96,31 @@ function cada100() {
 }
 
 function proyectos() {
-  const P = G.proyectos && G.proyectos.items;
-  if (!P || !P.length) return '';
-  const cifra = (p) => `${esc(eurx(p.importe))}<small>${esc(p.iva)} · ${esc(meur(p.importe))}</small>`;
+  const P = ((G.proyectos && G.proyectos.items) || []).concat(CENTENARIO && G.centenario ? [G.centenario.proyecto] : []);
+  if (!P.length) return '';
+  const cifra = (p) => `${esc(eurx(p.importe))}<small>${esc(p.iva)} · ${esc(meur(p.importe, p.importe === 128740000 ? 2 : 1))}</small>`;
   return `<section class="blk" id="proyectos"><div class="wrap">${bh('2 · Grandes proyectos', 'Grandes proyectos en Sevilla', 'h-p', 'BOE y PLACSP; cada fila con su fuente')}
 <p class="cap">Son importes de contratos y convenios de varios años, algunos de otras administraciones: no se suman al gasto anual de arriba.</p>
 <div class="tw"><table class="mtab ptab"><thead><tr><th>Proyecto</th><th>Administración</th><th class="num">Cifra</th><th>Qué es la cifra</th><th>Fecha</th><th>Estado</th><th>Fuente</th></tr></thead><tbody>${P.map((p) => `<tr><td class="pn" data-l="Proyecto">${esc(p.n)}</td><td data-l="Administración">${esc(p.adm)}</td><td class="num" data-l="Cifra">${cifra(p)}</td><td data-l="Qué es la cifra">${esc(p.tipo)}</td><td data-l="Fecha" style="white-space:nowrap">${esc(p.fecha)}</td><td data-l="Estado">${esc(p.estado)}</td><td class="pf" data-l="Fuente">${srcLink(p.url, p.fuente)}</td></tr>`).join('')}</tbody></table></div>
 <p class="pnota">${esc(G.proyectos.nota)}</p></div></section>`;
+}
+
+// Centenario block: the ladder of amounts (bars only for amounts with VAT), the dated milestones and what is not on record. Official sources only.
+const TAG = { oficial: 'oficial', calculo: 'cálculo propio' };
+const tag = (t) => `<span class="tag t-${esc(t)}">${esc(TAG[t] || t)}</span>`;
+function escalera(C) {
+  const con = (s) => s.iva === 'con IVA', mx = Math.max(...C.escalera.filter(con).map((s) => s.valor));
+  return `<p class="cnota">Las barras comparan solo los importes con IVA; los demás van sin barra porque la fuente no indica el IVA.</p><div class="esc">${C.escalera.map((s) => `<div class="er"><span class="el">${esc(s.label)}<small>${esc([s.fecha, s.iva].filter(Boolean).join(' · '))}</small></span>${con(s) ? `<div class="track" role="img" aria-label="${esc(eur2(s.valor))} con IVA"><i style="width:${(s.valor / mx * 100).toFixed(2)}%"></i></div>` : '<span class="nbar">sin barra</span>'}<b class="ev">${esc(eur2(s.valor))}</b><span class="et">${tag(s.tipo)} ${srcLink(s.url, s.fuente)}${s.nota ? `<small>${esc(s.nota)}</small>` : ''}</span></div>`).join('')}</div>`;
+}
+const hitos = (C) => `<ol class="hl">${C.hitos.map((h) => `<li><span class="tf">${esc(h.fecha)}</span><div><p>${esc(h.hecho)}${h.importe ? ` <span class="himp">${esc(h.importe)}</span>` : ''}</p><p class="muted">${tag('oficial')} ${srcLink(h.url, h.fuente)}</p></div></li>`).join('')}</ol>`;
+function centenario() {
+  const C = G.centenario;
+  if (!CENTENARIO || !C) return '';
+  return `<section class="blk alt cent" id="centenario"><div class="wrap">${bh('3 · Puente del Centenario', 'El puente del Centenario', 'h-c', 'BOE, Consejo de Ministros y Congreso de los Diputados')}
+<p class="cmeta">${esc(C.nombre)}. Contrato ${esc(C.contrato)}, ${esc(C.organismo)}. Adjudicado a ${esc(C.contratista)}. Plazo previsto: ${esc(C.plazo_previsto)}.</p>
+<h3>Importes</h3>${escalera(C)}
+<h3>Fechas</h3>${hitos(C)}
+<h3>Lo que no consta en fuentes oficiales</h3><ul class="omit">${C.no_consta.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></section>`;
 }
 
 function foot() {
@@ -113,7 +131,8 @@ function foot() {
 <li><b>Licencia</b>: reutilización permitida citando la fuente y la fecha de la última actualización (aviso legal del Ministerio de Hacienda). Esta página no sugiere que el Ministerio participe, patrocine o apoye su elaboración.</li>
 <li><b>Cuadre</b>: ${esc(C.fuente)}. ${srcLink(FUENTE_CUADRE, 'Liquidación del presupuesto de 2024')}</li>${avance}
 <li><b>Clasificación</b>: ${esc(M.clasificacion)}.</li>
-${P.length ? `<li><b>Grandes proyectos</b>: ${P.map((p) => esc(p.fuente)).join('; ')}.</li>` : ''}
+${P.length ? `<li><b>Grandes proyectos</b>: ${P.concat(CENTENARIO && G.centenario ? [G.centenario.proyecto] : []).map((p) => esc(p.fuente)).join('; ')}.</li>` : ''}
+${CENTENARIO && G.centenario ? `<li><b>Puente del Centenario</b>: ${esc(G.centenario.fuente)}</li>` : ''}
 <li><b>Población</b>: INE, población a 1 de enero de ${esc(y)} (Censo anual).</li></ul>
 <p>Elaboración propia a partir de datos públicos de organismos. Sin personas, solo organismos y cifras.</p>`;
   $('fuentes').hidden = false;
@@ -124,7 +143,7 @@ async function main() {
   catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se han podido cargar los datos de gasto (${esc(e.message)}). Recarga la página o vuelve a <a href="ciudad.html#c=41091">Sevilla</a>.</p>`; return; }
   try {
     prepare();
-    $('app').innerHTML = band() + bridge() + cada100() + proyectos();
+    $('app').innerHTML = band() + bridge() + cada100() + proyectos() + centenario();
     foot();
     document.querySelectorAll('button.gbar').forEach((b) => b.addEventListener('click', () => {
       const d = $(b.getAttribute('aria-controls')), o = b.getAttribute('aria-expanded') === 'true';
