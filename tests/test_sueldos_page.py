@@ -87,5 +87,13 @@ class SueldosPageTest(unittest.TestCase):
             self.assertIn(k, s)
 
 
+    def test_police_note_does_not_imply_guardia_civil_and_policia_nacional_are_shown(self):
+        # Only Mossos are listed; the other two bodies are mentioned only in the "Lo que no está" footer.
+        self.assertIn("f.cuerpo.startsWith('Mossos')", JS)
+        self.assertNotIn("Guardia Civil y Policía Nacional: ${", JS)
+        self.assertIn("split(' Guardia Civil y Policía Nacional: ')[0]", JS)
+        foot = JS.split("Lo que no está en los datos")[1]
+        self.assertIn("<b>Guardia Civil y Policía Nacional.</b>", foot)
+
 if __name__ == "__main__":
     unittest.main()

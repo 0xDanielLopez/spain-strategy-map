@@ -44,7 +44,7 @@ function footer() {
   const used = ['ispa', 'boe_sueldos', 'hacienda_sepg', 'gencat_mossos', 'ine_salarios'];
   $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul>${used.map((i) => `<li><b>${esc(SRC[i].editor)}</b>. ${esc(SRC[i].vintage)}. ${esc(credit(i))}</li>`).join('')}</ul>
 <h3>Documentos leídos</h3><ul>${S.documentos.map((d) => `<li><b>${esc(SHORT[d.fuente])}</b>: <a href="${esc(d.url)}" rel="noopener">${esc(d.url)}</a></li>`).join('')}</ul>
-<h3>Lo que no está en los datos</h3><ul class="omit">${S.omitidas.map((o) => `<li><b>${esc(o.que)}.</b> ${esc(o.motivo)}</li>`).join('')}</ul>
+<h3>Lo que no está en los datos</h3><ul class="omit">${S.omitidas.map((o) => `<li><b>${esc(o.que)}.</b> ${esc(o.motivo)}</li>`).join('')}<li><b>Guardia Civil y Policía Nacional.</b> Los datos traen un suelo calculado, pero no es el sueldo real y esta página no lo muestra.</li></ul>
 <p>Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial).</p>
 <p>${esc(S.meta.nota)} Datos actualizados el ${esc(S.meta.updated)}. Las cifras de alcaldes son el pago de una persona identificable: ISPA no publica nombres y aquí no se añaden.</p>`;
   $('fuentes').hidden = false;
@@ -90,7 +90,7 @@ ${TR.map((r) => `<div class="rk-r tr"><span class="nm">${esc(r.n)}<small>${r.nn 
 <div class="views v3">
 ${mini('Gobierno de España', kv(gov.map((f) => [f.cargo, eur(f.importe)])), srcLine(['hacienda_sepg']))}
 ${mini('Presidentes autonómicos', `<p class="big">${eur(pe.hi.importe)}<small>${esc(pe.hi.cuerpo)}</small></p><p>De ${eur(pe.lo.importe)} en ${esc(pe.lo.cuerpo)} a ${eur(pe.hi.importe)} en ${esc(pe.hi.cuerpo)}, entre ${pe.n} comunidades. Total percibido por persona, 2024. ${esc(G.cargos_autonomicos.nota.split('. ')[1] || '')}</p>`, srcLine(['ispa']))}
-${mini("Mossos d'Esquadra", kv([['Mosso/a, escalas 1 a 4', grp(Math.min(...mosMo)) + ' a ' + eur(Math.max(...mosMo))], ['Major B', eur(mos.find((f) => f.cargo.startsWith('Major B')).importe)]]) + `<p class="cap" style="margin-top:8px">Guardia Civil y Policía Nacional: ${esc(G.policia.nota.split('Guardia Civil y Policía Nacional: ')[1] || '')}</p>`, srcLine(['gencat_mossos', 'hacienda_sepg']))}
+${mini("Mossos d'Esquadra", kv([['Mosso/a, escalas 1 a 4', grp(Math.min(...mosMo)) + ' a ' + eur(Math.max(...mosMo))], ['Major B', eur(mos.find((f) => f.cargo.startsWith('Major B')).importe)]]) + `<p class="cap" style="margin-top:8px">${esc(G.policia.nota.split(' Guardia Civil y Policía Nacional: ')[0])}</p>`, srcLine(['gencat_mossos', 'hacienda_sepg']))}
 ${mini('Justicia', kv(G.justicia.filas.map((f) => [f.cargo, eur(f.importe)])) + `<p class="cap" style="margin-top:8px">${esc(G.justicia.nota)}</p>`, srcLine(['hacienda_sepg']))}
 ${mini('Funcionarios', kv(G.funcionarios.filas.filter((f) => f.cuerpo.startsWith('Sueldo base')).map((f) => ['Sueldo base, ' + f.cargo, eur(f.importe)])) + `<p class="cap" style="margin-top:8px">${esc(G.funcionarios.nota)}</p>`, srcLine(['hacienda_sepg']))}
 ${mini('Salario medio por sector', kv(SS.map((f) => [f.cargo.length > 34 ? f.cargo.split(';')[0] : f.cargo, eur(f.importe)])) + `<p class="cap" style="margin-top:8px">${esc(G.salario_sector.nota)}</p>`, srcLine(['ine_salarios']))}
