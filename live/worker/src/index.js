@@ -287,7 +287,8 @@ export function flotaFrom(responses, now = Date.now()) {
       const prev = by.get(a.hex);
       if (prev && prev.ts >= ts) continue;
       const gnd = a.alt_baro === "ground";
-      by.set(a.hex, { h: a.hex, r: typeof a.r === "string" ? a.r : null, t: a.t, la: +a.lat.toFixed(4), lo: +a.lon.toFixed(4),
+      // the registration is published only when it is a State one (T.); never a civil (private) one
+      by.set(a.hex, { h: a.hex, r: typeof a.r === "string" && /^T\.\d/.test(a.r) ? a.r : null, t: a.t, la: +a.lat.toFixed(4), lo: +a.lon.toFixed(4),
         alt: gnd ? 0 : (isFiniteNum(a.alt_baro) ? a.alt_baro : null), gnd, gs: isFiniteNum(a.gs) ? Math.round(a.gs) : null,
         tr: isFiniteNum(a.track) ? Math.round(a.track) : null, ts });
     }
