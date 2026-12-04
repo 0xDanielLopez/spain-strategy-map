@@ -39,7 +39,8 @@ const provOf = (code) => PROV[rowOf(code)[2]];
 const titBadge = (d) => `<span class="badge" style="--bc:${TIT[d].color}"><i></i>${esc(TIT[d].name)}</span>`;
 const hospCard = (h) => `<div class="hcard"><b>${esc(h.n)}</b><span class="hmeta">${esc(nameOf(h.m))} · ${grp(h.b)} camas</span><span class="hbadges">${titBadge(h.d)}<span class="badge fn"><i></i>${esc(FUN_SHORT[h.f] || h.f)}</span></span></div>`;
 const sumB = (l) => l.reduce((a, h) => a + h.b, 0);
-const used = () => HOSP.filter((h) => !ST.fun || h.f === ST.fun);
+const fits = (h) => !ST.fun || h.f === ST.fun;
+const used = () => HOSP.filter(fits);
 const hospR = (beds) => 1.6 + 5.2 * Math.sqrt(beds / 1500);
 
 // ---- Ceuta and Melilla enlarged in insets; position of a municipality in the 1000x919 box
@@ -162,12 +163,13 @@ ${stack([{ v: sumB(pu), color: TIT.pu.color, label: 'Públicos' }, { v: sumB(pr)
     return;
   }
   const c = ST.sel, r = rowOf(c), ids = HBY[c] || [], nn = HO.nearest[c], nh = nn ? { km: nn[0], h: HOSP[nn[1]] } : null, nu = NU.near[c], pop = popOf(c);
-  const hs = ids.map((i) => HOSP[i]).sort((x, y) => y.b - x.b), b = sumB(hs);
+  const hs = ids.map((i) => HOSP[i]).filter(fits).sort((x, y) => y.b - x.b), b = sumB(hs);
   el.innerHTML = `<div class="name">${esc(r[1])}</div><div class="meta">${esc(provOf(c).name)} · ${esc(CCAA[r[3]] || '')} · ${pop ? grp(pop) + ' habitantes' : 'población sin dato'}</div>
+${ST.fun ? `<p class="m-sent">Con la función: ${esc(FUN_SHORT[ST.fun] || ST.fun)}</p>` : ''}
 <div class="stat2"><div><span>Hospitales</span><b>${grp(hs.length)}</b></div><div><span>Camas</span><b>${grp(b)}</b>${pop && b ? `<span>${dec(b / pop * 1000, 2)} por 1.000 hab.</span>` : ''}</div></div>
 ${nh ? `<div class="near">${nh.km === 0 ? '<b>Tiene hospital general.</b>' : `Hospital general más cercano: <b>${esc(nh.h.n)}</b> en ${esc(nameOf(nh.h.m))}, a <b>${km(nh.km)}</b> en línea recta.`}</div>` : ''}
 ${nu ? `<div class="near">A <b>${km(nu[0])}</b> de ${esc(NUC[nu[1]].name)}: ${nu[0] <= NU.meta.rings.ring1_km ? 'zona de 10 km' : 'zona de 10 a 30 km'}.</div>` : ''}
-${hs.length ? hs.map(hospCard).join('') : '<p class="m-sent">Este municipio no tiene ningún hospital en el catálogo.</p>'}
+${hs.length ? hs.map(hospCard).join('') : `<p class="m-sent">${ST.fun ? 'Este municipio no tiene ningún hospital con esa función.' : 'Este municipio no tiene ningún hospital en el catálogo.'}</p>`}
 <p class="ciu-note">${esc(NOTAS.distancia)}</p><button class="xbtn" id="clr">Volver a España</button>`;
 }
 function legend() {

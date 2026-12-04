@@ -36,6 +36,12 @@ class ServiciosPageTest(unittest.TestCase):
             anchor = a.split('"')[0]
             self.assertIn(f'id="{anchor}"', JS + HTML, f"nav anchor #{anchor} has no target")
 
+    def test_card_respects_function_filter(self):
+        self.assertIn("const fits = (h) => !ST.fun || h.f === ST.fun;", JS)
+        self.assertIn("HOSP.filter(fits)", JS)
+        self.assertIn("ids.map((i) => HOSP[i]).filter(fits)", JS)
+        self.assertIn("Con la función:", JS)
+
     def test_js_links_resolve(self):
         links = set(re.findall(r"""['"`]((?:\.\./)?data/[A-Za-z0-9_/.-]+\.json)""", JS))
         self.assertEqual(len(links), 3)
