@@ -11,7 +11,7 @@ CONSOLIDATED accounts (the Ayuntamiento plus its organismos autónomos; the full
   {year: {total, nofin, cap8, cap9, cap {1..9}, pol {código: nofin}, pop, pc}}, `arbol` (2024: area -> política -> grupo -> programa, nofin and, per política, the split by chapter).
 * `proyectos`: the big projects shown under the spending page (official rows only, each with its source; amounts of other administrations and other years, never added to the Ayuntamiento's spending).
 * `centenario`: the Centenario bridge block (official facts only, each with its BOE / La Moncloa / Congreso URL; own calculations labelled).
-* `municipios`: {INE: {nofin, pol {código de política (2 dígitos): nofin}, pop, pc}} for 2024, every town hall with data; the rest are absent (counted in meta).
+* `gasto_municipios.json` (own file, so gasto.html never downloads it): {meta, nombres (area and política names), municipios {INE: {nofin, pol {código de política (2 dígitos): nofin}, pop, pc}}} for 2024, every town hall with data; the rest are absent (counted in meta).
 
 A level of the classification is never added to another one: a política is the rows with a 2-digit code. Only public bodies and numbers: no persons.
 """
@@ -28,7 +28,7 @@ from ..sources import BY_ID
 from ..sources.hacienda_conprel import date_dmy
 
 REQUIRES = ["hacienda_conprel_programas", "gisco_lau", "ine_series"]
-PRODUCES = ["gasto.json"]
+PRODUCES = ["gasto.json", "gasto_municipios.json"]
 
 MUNI_YEAR = 2024
 SEVILLA = "41091"
@@ -212,6 +212,7 @@ def tree(block: dict) -> tuple[list, list[str]]:
 
 
 def build_doc(p: dict) -> dict:
+    """The whole thing, municipios included; `split` cuts it in the two files."""
     info = BY_ID["hacienda_conprel_programas"].info
     years = p["years"]
     ine = load_interim("ine_series")["municipalities"]
@@ -275,22 +276,65 @@ def build_doc(p: dict) -> dict:
         "proyectos": {"nota": PROYECTOS_NOTA, "items": PROYECTOS},
         "centenario": CENTENARIO,
         "municipios": municipios,
+        "_nombres_municipios": {k: v for k, v in sorted(p["nombres"].items(), key=lambda kv: (len(kv[0]), kv[0])) if len(k) <= 2},
     }
 
 
+def split(doc: dict) -> tuple[dict, dict]:
+    """(gasto.json, gasto_municipios.json): the per-town spending lives in its own file."""
+    doc = dict(doc)
+    municipios, nombres = doc.pop("municipios"), doc.pop("_nombres_municipios")
+    m, files = doc["meta"], doc["meta"]["files"]
+    att24 = f"Origen de los datos: Ministerio de Hacienda (liquidación de {MUNI_YEAR}; fichero actualizado el {date_dmy(files[str(MUNI_YEAR)])})"
+    meta = {"source": m["source"], "attribution": att24, "license": m["license"], "url": m["url"], "file_date": files[str(MUNI_YEAR)],
+            "perimetro": m["perimetro"], "magnitud": m["magnitud"], "base": m["base"], "poblacion": m["poblacion"],
+            "year": MUNI_YEAR, "counts": {"municipios": m["counts"]["municipios"], "sin_dato": m["counts"]["sin_dato"]}}
+    return doc, {"meta": meta, "nombres": nombres, "municipios": municipios}
+
+
 def build() -> None:
-    doc = build_doc(load_interim("hacienda_conprel_programas"))
-    bad = privacy_violations(doc)
+    doc, muni = split(build_doc(load_interim("hacienda_conprel_programas")))
+    bad = privacy_violations(doc) + privacy_violations(muni)
     if bad:
-        raise AssertionError(f"gasto.json: possible personal data, not written: {bad[:5]}")
+        raise AssertionError(f"gasto: possible personal data, not written: {bad[:5]}")
     write_web("gasto.json", doc)
+    write_web("gasto_municipios.json", muni)
     s = doc["sevilla"]["por_ano"].get(str(MUNI_YEAR), {})
-    print(f"    gasto: {len(doc['municipios'])} town halls for {MUNI_YEAR}; Sevilla {MUNI_YEAR}: total {s.get('total')}, nofin {s.get('nofin')}, "
+    print(f"    gasto: {len(muni['municipios'])} town halls for {MUNI_YEAR}; Sevilla {MUNI_YEAR}: total {s.get('total')}, nofin {s.get('nofin')}, "
           f"cuadre {doc['sevilla']['cuadre']['total']}")
 
 
 def _close(a, b, tol=0.015) -> bool:
     return isinstance(a, (int, float)) and abs(a - b) <= tol
+
+
+def _check_municipios(web_dir) -> list[tuple[str, str]]:
+    path = Path(web_dir) / "gasto_municipios.json"
+    if not path.exists():
+        return [("FAIL", "gasto_municipios.json no construido (gasto.json ya no lleva los municipios: vuelve a construir)")]
+    raw = path.read_bytes()
+    d = json.loads(raw)
+    out: list[tuple[str, str]] = []
+    out.append(("PASS" if len(raw) < MAX_BYTES else "FAIL", f"gasto_municipios.json: {len(raw) / 1e6:.2f} MB (limit {MAX_BYTES / 1e6:.0f} MB)"))
+    m, mun, nm = d.get("meta") or {}, d.get("municipios") or {}, d.get("nombres") or {}
+    bad = [c for c, a in mun.items() if not _close(sum(a["pol"].values()), a["nofin"], 0.05)
+           or (a.get("pc") is not None and not a.get("pop"))]
+    out.append(("FAIL", f"gasto_municipios.json: municipios con políticas que no suman o per cápita sin población: {bad[:3]}") if bad
+               else ("PASS", f"gasto_municipios.json: {len(mun)} municipios, políticas suman el no financiero, sin población el per cápita es null"))
+    badc = [c for c in mun if not (len(c) == 5 and c.isdigit())]
+    out.append(("FAIL", f"gasto_municipios.json: códigos que no son INE: {badc[:3]}") if badc else ("PASS", "gasto_municipios.json: códigos INE de 5 dígitos"))
+    cnt = m.get("counts") or {}
+    out.append(("FAIL", f"gasto_municipios.json: meta.counts.municipios {cnt.get('municipios')} != {len(mun)}") if cnt.get("municipios") != len(mun)
+               else ("PASS", "gasto_municipios.json: meta.counts cuadra con los municipios"))
+    if "Origen de los datos: Ministerio de Hacienda" not in (m.get("attribution") or "") or not m.get("license") or not m.get("file_date") or m.get("year") != MUNI_YEAR:
+        out.append(("FAIL", "gasto_municipios.json: meta necesita atribución (Origen de los datos: Ministerio de Hacienda), fecha del fichero, licencia y año"))
+    miss = sorted({k for a in mun.values() for k in a["pol"]} - set(nm))
+    out.append(("WARN", f"gasto_municipios.json: políticas sin nombre: {miss[:5]}") if miss else ("PASS", "gasto_municipios.json: políticas con nombre"))
+    if any(len(k) > 2 for k in nm):
+        out.append(("FAIL", "gasto_municipios.json: nombres solo de áreas y políticas (1-2 dígitos)"))
+    pv = privacy_violations(d)
+    out.append(("FAIL", f"gasto_municipios.json: posibles datos personales {pv[:3]}") if pv else ("PASS", "gasto_municipios.json: estructura sin datos personales (códigos y cifras)"))
+    return out
 
 
 def check(web_dir, today=None) -> list[tuple[str, str]]:
@@ -340,13 +384,7 @@ def check(web_dir, today=None) -> list[tuple[str, str]]:
                     bad.append(g["c"] + "/programas")
     out.append(("FAIL", f"gasto.json: el árbol de Sevilla no cuadra entre niveles: {bad[:5]}") if bad
                else ("PASS", "gasto.json: árbol de Sevilla: cada nivel suma el del nivel superior y el total"))
-    mun = d.get("municipios") or {}
-    bad = [c for c, a in mun.items() if not _close(sum(a["pol"].values()), a["nofin"], 0.05)
-           or (a.get("pc") is not None and not a.get("pop"))]
-    out.append(("FAIL", f"gasto.json: municipios con políticas que no suman o per cápita sin población: {bad[:3]}") if bad
-               else ("PASS", f"gasto.json: {len(mun)} municipios, políticas suman el no financiero, sin población el per cápita es null"))
-    badc = [c for c in mun if not (len(c) == 5 and c.isdigit())]
-    out.append(("FAIL", f"gasto.json: códigos que no son INE: {badc[:3]}") if badc else ("PASS", "gasto.json: códigos INE de 5 dígitos"))
+    out += _check_municipios(web_dir)
     est = m.get("estado") or {}
     if "2025" in est:
         out.append(("PASS" if est["2025"] == "avance" and "2025" in (m.get("avance") or []) else "FAIL", "gasto.json: 2025 marcado como avance"))

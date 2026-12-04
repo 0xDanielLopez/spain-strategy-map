@@ -47,13 +47,25 @@ class Build(unittest.TestCase):
         self.assertEqual(s["pc"], 2.0)
 
     def test_municipios_use_politicas_only_and_null_without_population(self):
-        m = self.doc()["municipios"]
+        m = gasto.split(self.doc())[1]["municipios"]
         self.assertEqual(m["42001"], {"nofin": 10.0, "pol": {"33": 10.0}, "pop": 10, "pc": 1.0})
         self.assertEqual(m["42002"]["pc"], None)  # no population for 2024
         self.assertEqual(m["42002"]["pop"], None)
         self.assertEqual(m["42003"]["nofin"], 0.0)  # only chapter 8: 0 nofin, but it is a town hall with data
         self.assertNotIn("42004", m)
         self.assertEqual(self.doc()["meta"]["counts"]["sin_dato"], 0)  # the 4 towns of the map all have data
+
+    def test_split_moves_municipios_to_their_own_file(self):
+        g, mu = gasto.split(self.doc())
+        self.assertNotIn("municipios", g)
+        self.assertEqual(sorted(g), ["centenario", "meta", "nombres", "proyectos", "sevilla"])
+        self.assertEqual(sorted(mu), ["meta", "municipios", "nombres"])
+        self.assertEqual(sorted(mu["meta"]), sorted(["source", "attribution", "license", "url", "file_date", "perimetro", "magnitud", "base", "poblacion", "year", "counts"]))
+        self.assertEqual((mu["meta"]["year"], mu["meta"]["file_date"]), (2024, "2025-12-16"))
+        self.assertEqual(mu["meta"]["attribution"], "Origen de los datos: Ministerio de Hacienda (liquidación de 2024; fichero actualizado el 16-12-2025)")
+        self.assertEqual(mu["meta"]["counts"], {"municipios": len(mu["municipios"]), "sin_dato": 0})
+        self.assertTrue(all(len(k) <= 2 for k in mu["nombres"]))
+        self.assertEqual(check.privacy_violations(mu), [])
 
     def test_sevilla_tree(self):
         areas = self.doc()["sevilla"]["arbol"]["areas"]
@@ -88,12 +100,17 @@ class Check(unittest.TestCase):
     def test_check_catches_a_bad_sevilla(self):
         doc = Build().doc()
         with tempfile.TemporaryDirectory() as tmp:
+            doc, muni = gasto.split(doc)
+            (Path(tmp) / "gasto_municipios.json").write_text(json.dumps(muni), encoding="utf-8")
             f = Path(tmp) / "gasto.json"
             f.write_text(json.dumps(doc), encoding="utf-8")
             res = gasto.check(tmp)
             fails = [m for lvl, m in res if lvl == "FAIL"]
             self.assertTrue([m for m in fails if "Intervención General" in m])  # synthetic numbers are not the real ones
             self.assertFalse([m for m in fails if "avance" in m or "árbol" in m or "por_ano" in m or "municipios" in m], fails)
+            (Path(tmp) / "gasto_municipios.json").unlink()
+            self.assertTrue([1 for lvl, m in gasto.check(tmp) if lvl == "FAIL" and "gasto_municipios.json" in m])
+            (Path(tmp) / "gasto_municipios.json").write_text(json.dumps(muni), encoding="utf-8")
             doc["meta"]["estado"]["2025"] = "definitiva"
             f.write_text(json.dumps(doc), encoding="utf-8")
             self.assertTrue([1 for lvl, m in gasto.check(tmp) if lvl == "FAIL" and "avance" in m])

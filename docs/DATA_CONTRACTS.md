@@ -1573,6 +1573,19 @@ What the town halls spend on, by programme (política de gasto) and economic cha
     "arbol": {"year": 2024, "areas": [{"c": "1", "nofin": 0.0, "pol": [{"c": "13", "nofin": 0.0, "cap": {"1": 0.0},
               "grupos": [{"c": "132", "nofin": 0.0, "programas": [{"c": "1320", "nofin": 0.0}]}]}]}]}
   },
+  "proyectos": {...}, "centenario": {...}
+}
+```
+
+### gasto_municipios.json
+
+The per-town part of the same build (`build gasto` writes both files): gasto.html reads only `gasto.json`, so it never downloads this one. Check limit 2 MB.
+
+```jsonc
+{
+  "meta": {"source", "attribution": "Origen de los datos: Ministerio de Hacienda (liquidación de 2024; fichero actualizado el 16-12-2025)", "license", "url",
+           "file_date": "2025-12-16", "perimetro", "magnitud", "base", "poblacion", "year": 2024, "counts": {"municipios": 6855, "sin_dato": 1277}},
+  "nombres": {"1": "...", "92": "Administración general"},
   "municipios": {"41091": {"nofin": 935586190.21, "pol": {"92": 1234.56}, "pop": 686741, "pc": 1362.36}}
 }
 ```
@@ -1588,9 +1601,9 @@ What the town halls spend on, by programme (política de gasto) and economic cha
   (`tb_funcional` with `idente == id`, level 1), 959,132,941.53 in 2024, the figure of the Intervención General del Ayuntamiento de Sevilla (expediente 9/2025),
   by chapter: 1 297,996,198.24; 2 154,650,434.50; 3 11,632,864.66; 4 370,105,668.35; 6 28,698,559.17; 7 50,751,011.56; 8 6,168,300.00; 9 39,129,905.05.
   `pc` = `nofin` per inhabitant (INE population of that year, `ine_series`); no population means `pop` and `pc` null.
-- `municipios`: 2024, every town hall with programme data (6,855 of 8,132; the rest are absent, counted in `meta.counts.sin_dato`, never 0).
+- `municipios` (in `gasto_municipios.json`, no longer in `gasto.json`): 2024, every town hall with programme data (6,855 of 8,132; the rest are absent, counted in `meta.counts.sin_dato`, never 0).
 - 2025 is an AVANCE of the liquidación (CONPREL: "datos avance de la liquidación del ejercicio 2025 (30/11/2026)"): `meta.estado["2025"] == "avance"`. 2015-2024 are definitive.
-- `nombres` come from `tb_cuentasProgramas` of the latest processed year. `meta.attribution` and `meta.files` carry the date of each Access file (the licence asks for it).
+- `nombres` (both files; `gasto_municipios.json` only area and política names, keys of 1-2 digits) come from `tb_cuentasProgramas` of the latest processed year. `meta.attribution` and `meta.files` carry the date of each Access file (the licence asks for it).
 - Licence: same as `conprel.json` (Hacienda's aviso legal). Only public bodies and amounts, no persons. `pipeline check` ties Sevilla 2024 to the figures above to the cent.
 - `meta.duplicados`: {year: ["INE code chapter", ...]} rows that came twice in the source; they are added up, never drop the year. `meta.no_cuadran`: town halls whose levels 1-3 differ.
 - `proyectos`: {nota, items [{n, adm, importe, tipo, iva, fecha, estado, fuente, url}]}: big projects in Sevilla with an official source; multi-year amounts, never added to the annual spending.
