@@ -56,6 +56,18 @@ class PersonajesPageTest(unittest.TestCase):
         self.assertIn("popstate", JS)
         self.assertIn("hashchange", JS)
 
+    def test_ccaa_bar_is_share_of_municipios_and_sortable(self):
+        self.assertIn("% de municipios con personajes", JS)
+        self.assertNotIn("maxP", JS)  # the bar no longer scales the per-municipality cap of 10
+        self.assertIn("tot[k]", JS)
+        self.assertIn('data-k="pct"', JS)
+        self.assertIn("ccaaRows('name')", JS)  # alphabetical stays the default
+        self.assertIn("b.pct - a.pct", JS)
+        m = re.search(r"const ccaaRows = .*", JS)
+        self.assertIsNotNone(m)
+        self.assertNotIn("name:", m.group(0))
+        self.assertNotRegex(m.group(0), r"P\.(munis|ccaa|national)")  # no person names in that table
+
     def test_accessibility(self):
         self.assertIn('<canvas id="cv" role="img" aria-label=', JS)
         self.assertIn("focus-visible", (WEB / "ciudad" / "ciudad.css").read_text(encoding="utf-8"))

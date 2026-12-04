@@ -48,17 +48,22 @@ const inScope = (c) => ST.scope === 'es' || ccaaOf(c) === ST.cc;
 const fillOf = (i) => { const c = ROWS[i][0]; return inScope(c) ? CNT_PAL[cntClass(countOf(c))] : OUT; };
 const scopeName = () => (ST.scope === 'es' ? 'España' : CCN[ST.cc]);
 
+// Rows of the comunidad table: bar = % of the comunidad's municipios with at least one person listed (no names here). key 'name' = A-Z, 'pct' = highest first.
+const ccaaSorted = (k) => CCA.slice().sort(k === 'pct' ? (a, b) => b.pct - a.pct || a.name.localeCompare(b.name, 'es') : (a, b) => a.name.localeCompare(b.name, 'es'));
+const ccaaRows = (k) => ccaaSorted(k).map((r) => `<tr class="clk" data-cc="${r.code}" tabindex="0"><td>${esc(r.name)}</td><td class="num">${grp(r.munis)}</td><td class="num">${grp(r.personas)}</td><td class="bar"><div class="track" title="${grp(r.munis)} de ${grp(r.total)} municipios"><i style="width:${r.pct ? Math.max(1, r.pct) : 0}%"></i></div><span class="pct">${r.pct.toLocaleString('es-ES', { maximumFractionDigits: 0 })} %</span></td></tr>`).join('');
+
 function prepare() {
   const c = SI.munis.cols, iPop = c.indexOf('population');
   ROWS = SI.munis.rows.map((r) => [r[0], r[1], r[c.indexOf('province')], r[c.indexOf('ccaa')], r[iPop]]);
   IDX = {}; ROWS.forEach((r, i) => (IDX[r[0]] = i));
   PROV = Object.fromEntries(SI.provinces.map((p) => [p.code, { name: p.name, ccaa: p.ccaa, ccaa_name: p.ccaa_name }]));
   CCN = {}; SI.provinces.forEach((p) => (CCN[p.ccaa] = p.ccaa_name));
-  const byC = {}, mc = Object.keys(P.munis);
+  const byC = {}, tot = {}, mc = Object.keys(P.munis);
+  ROWS.forEach((r) => (tot[r[3]] = (tot[r[3]] || 0) + 1));
   let entradas = 0;
   mc.forEach((code) => { if (IDX[code] == null) return; const l = P.munis[code], a = byC[ccaaOf(code)] || (byC[ccaaOf(code)] = { munis: 0, personas: 0 }); a.munis++; a.personas += l.length; entradas += l.length; });
   AGG = { entradas, full: mc.filter((code) => P.munis[code].length === 10).length };
-  CCA = Object.entries(CCN).map(([k, n]) => ({ code: k, name: n, munis: (byC[k] || {}).munis || 0, personas: (byC[k] || {}).personas || 0 })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  CCA = Object.entries(CCN).map(([k, n]) => ({ code: k, name: n, munis: (byC[k] || {}).munis || 0, total: tot[k] || 0, pct: tot[k] ? ((byC[k] || {}).munis || 0) / tot[k] * 100 : 0, personas: (byC[k] || {}).personas || 0 })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
 function footer() {
@@ -77,7 +82,7 @@ function footer() {
 }
 
 function page() {
-  const C = P.meta.counts, T = P.meta.thresholds, sumM = CCA.reduce((a, r) => a + r.munis, 0), sumP = CCA.reduce((a, r) => a + r.personas, 0), maxP = Math.max(...CCA.map((r) => r.personas));
+  const C = P.meta.counts, T = P.meta.thresholds, sumM = CCA.reduce((a, r) => a + r.munis, 0), sumP = CCA.reduce((a, r) => a + r.personas, 0);
   const capNote = `Hay hasta 10 personajes por municipio en el fichero: las ${grp(C.listed_in_municipalities)} entradas listadas no son el total de personas (${grp(C.people)}).`;
   $('app').innerHTML = `<section class="band" aria-labelledby="h-personajes"><div class="wrap"><a class="back" href="./">Volver a España</a><p class="eyebrow">Informe de España</p><h1 id="h-personajes">Personajes</h1>
 <p class="lede">Personas con artículo en Wikipedia nacidas en cada municipio. Elige un municipio en el mapa y verás quiénes son, con sus años y su oficio. Solo se cuentan y se nombran, sin valoración.</p>
@@ -91,9 +96,9 @@ function page() {
 <div class="mapgrid"><div class="mapbox" id="mapbox"><div class="legend" id="legend1"></div><div class="svgwrap" id="map1"><canvas id="cv" role="img" aria-label="Mapa de los municipios de España coloreado por personajes en el fichero"></canvas></div><div class="tip" id="tip" hidden></div></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
 <p class="note">${esc(capNote)} Los municipios en gris claro quedan fuera del alcance elegido.</p></div></section>
-<section class="blk alt" id="comunidad" aria-labelledby="h-c"><div class="wrap">${bh('2 · Por comunidad', 'Municipios con personajes y personas listadas', 'h-c', srcLine('wd'))}
-<p class="cap">Cuenta sobre las ${grp(AGG.entradas)} entradas listadas (hasta 10 por municipio), no sobre las ${grp(C.people)} personas. Pulsa una fila para verla en el mapa.</p>
-<div class="tw"><table class="mtab" id="ctab"><thead><tr><th>Comunidad</th><th class="num">Municipios con personajes</th><th class="num">Personas listadas</th><th class="bar">Reparto</th></tr></thead><tbody>${CCA.map((r) => `<tr class="clk" data-cc="${r.code}" tabindex="0"><td>${esc(r.name)}</td><td class="num">${grp(r.munis)}</td><td class="num">${grp(r.personas)}</td><td class="bar"><div class="track"><i style="width:${Math.max(1, r.personas / maxP * 100)}%"></i></div></td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="num">${grp(sumM)}</td><td class="num">${grp(sumP)}</td><td class="bar"></td></tr></tfoot></table></div></div></section>
+<section class="blk alt" id="comunidad" aria-labelledby="h-c"><div class="wrap">${bh('2 · Por comunidad', 'Qué parte de los municipios de cada comunidad tiene personajes', 'h-c', srcLine('wd'))}
+<p class="cap">La barra es el porcentaje de municipios de la comunidad con al menos un personaje listado; las personas listadas son entradas (hasta 10 por municipio), no las ${grp(C.people)} personas. Pulsa una fila para verla en el mapa o el título de una columna para ordenar.</p>
+<div class="tw"><table class="mtab" id="ctab"><thead><tr><th aria-sort="ascending"><button type="button" class="srt" data-k="name">Comunidad</button></th><th class="num">Municipios con personajes</th><th class="num">Personas listadas</th><th class="bar" aria-sort="none"><button type="button" class="srt" data-k="pct">% de municipios con personajes</button></th></tr></thead><tbody id="ctb">${ccaaRows('name')}</tbody><tfoot><tr><td>Total</td><td class="num">${grp(sumM)}</td><td class="num">${grp(sumP)}</td><td class="bar"></td></tr></tfoot></table></div></div></section>
 <section class="blk" id="como" aria-labelledby="h-k"><div class="wrap">${bh('3 · Cómo se cuenta', 'Umbrales y límites del fichero', 'h-k', srcLine('wd'))}
 <div class="twocol"><div class="fcard"><h3>Quién entra</h3>${kv([['Personas en total', grp(C.people)], ['Municipios con alguna', grp(C.municipalities) + ' de ' + grp(ROWS.length)], ['Fallecidas: al menos', T.deceased_min_wikipedias + ' Wikipedias'], ['Vivas: al menos', T.living_min_wikipedias + ' Wikipedias y ' + T.living_min_age + ' años'], ['Vivas en el fichero', grp(C.living)]])}</div>
 <div class="fcard"><h3>Qué muestra cada lista</h3>${kv([['Municipio', 'hasta 10 personajes'], ['Provincia y comunidad', (listFor('ccaa', ST.cc).length || 15) + ' personajes'], ['España', P.national.length + ' (aquí, los 20 primeros)'], ['Orden', 'por fama']])}<p class="cap" style="margin-top:8px"><b>Fama.</b> ${esc(P.meta.fame)}</p></div></div></div></section>`;
@@ -173,6 +178,12 @@ function wire() {
   const row = (r) => { setScope('ccaa', r.dataset.cc); $('mapa').scrollIntoView({ behavior: 'smooth' }); };
   $('ctab').addEventListener('click', (e) => { const r = e.target.closest('tr.clk'); if (r) row(r); });
   $('ctab').addEventListener('keydown', (e) => { const r = e.target.closest('tr.clk'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row(r); } });
+  $('ctab').addEventListener('click', (e) => {
+    const b = e.target.closest('button.srt'); if (!b) return;
+    $('ctb').innerHTML = ccaaRows(b.dataset.k);
+    document.querySelectorAll('#ctab thead th').forEach((th) => { const o = th.querySelector('button.srt'); if (o) th.setAttribute('aria-sort', o === b ? (b.dataset.k === 'pct' ? 'descending' : 'ascending') : 'none'); });
+    document.querySelectorAll('#ctab tr.clk').forEach((r) => r.classList.toggle('sel', ST.scope === 'ccaa' && r.dataset.cc === ST.cc));
+  });
   addEventListener('popstate', onNav);
   addEventListener('hashchange', onNav);
 }

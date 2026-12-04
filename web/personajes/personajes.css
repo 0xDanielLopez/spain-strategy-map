@@ -31,6 +31,9 @@ ul.pers{list-style:none;padding:0;margin:0}
 .mtab td:first-child{font-weight:600}
 .mtab .track{min-width:90px}
 .mtab td.bar{width:34%;min-width:110px}
+.mtab .srt{font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}.mtab .srt:hover{text-decoration:none}
+.mtab th[aria-sort=descending] .srt::after{content:' \2193'}.mtab th[aria-sort=ascending] .srt::after{content:' \2191'}
+.mtab td.bar{white-space:nowrap}.mtab td.bar .track{display:inline-block;width:calc(100% - 52px);vertical-align:middle}.mtab .pct{display:inline-block;width:48px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
 .mtab tr.clk{cursor:pointer}.mtab tr.clk:hover td{background:var(--accent-soft)}
 .mtab tr.sel td{background:var(--accent-soft)}
 .mtab tfoot td{font-weight:700;background:var(--bg)}
