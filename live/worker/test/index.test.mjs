@@ -113,7 +113,7 @@ test("flights with the key: the cron writes a KV snapshot every 6 min and /fligh
     await worker.scheduled({ scheduledTime: 6 * 60000 * 1000 }, { ...env, LIVE_KV: KV }, ctxW); // no key: nothing
     await Promise.all(waits);
     assert.equal(kvs.size, 0);
-    await worker.scheduled({ scheduledTime: 6 * 60000 * 1000 }, envK, ctxW);
+    await worker.scheduled({ scheduledTime: 6006 * 60000 }, envK, ctxW); // minute % 6 == 0, not a /v2/mil minute
     await Promise.all(waits);
     assert.equal(calls.filter((c) => c.url.includes("api.adsb.lol")).length, 4);
     const snap = JSON.parse(kvs.get("flights"));
@@ -131,4 +131,37 @@ test("flights with the key: the cron writes a KV snapshot every 6 min and /fligh
     assert.notEqual(g.updated, "from-kv");
     assert.equal(calls.filter((c) => c.url.includes("api.adsb.lol")).length, 4);
   } finally { Date.now = real; }
+});
+
+test("State fleet: Grupo 45 aircraft from the circles and /v2/mil every 2 h, logged per day, served on /flota", async () => {
+  const { flotaFrom } = await import("../src/index.js");
+  const now = 1_800_000_000_000;
+  const got = flotaFrom([{ ac: [
+    { hex: "341391", r: "T.18-2", t: "F900", lat: 40.55, lon: -3.37, alt_baro: 12000, gs: 300, track: 90, seen_pos: 2 },
+    { hex: "3532cc", r: "T.23-12", t: "A400", lat: 38.5, lon: -5.6, alt_baro: 9000 },      // not Grupo 45 type
+    { hex: "4ca123", r: "EI-ABC", t: "A332", lat: 40, lon: -3, alt_baro: 30000 },          // not a Spanish address
+    { hex: "34521c", r: "T.22-1", t: "A310", lat: 40.49, lon: -3.45, alt_baro: "ground" },
+  ] }, { ac: [{ hex: "341391", r: "T.18-2", t: "F900", lat: 40.6, lon: -3.3, alt_baro: 12500, seen_pos: 10 }] }], now);
+  assert.equal(got.length, 2);
+  const f = got.find((x) => x.h === "341391");
+  assert.equal(f.ts, now - 2000); // the freshest of the two reports
+  assert.equal(got.find((x) => x.h === "34521c").gnd, true);
+  assert.ok(got.every((x) => !("flight" in x) && !("ownOp" in x)));
+
+  const kvs = new Map();
+  const KV = { async get(k, t) { const v = kvs.get(k); return v == null ? null : t === "json" ? JSON.parse(v) : v; }, async put(k, v) { kvs.set(k, v); } };
+  const envK = { ...env, ADSB_LOL_KEY: "test-key", LIVE_KV: KV };
+  const waits = [];
+  const ctxW = { waitUntil(p) { waits.push(p); } };
+  calls.length = 0;
+  await worker.scheduled({ scheduledTime: 6000 * 60000 }, envK, ctxW); // minute % 120 == 0: circles + /v2/mil
+  await Promise.all(waits);
+  const adsb = calls.filter((c) => c.url.includes("api.adsb.lol"));
+  assert.equal(adsb.length, 5);
+  assert.ok(adsb.some((c) => c.url.endsWith("/v2/mil")));
+  const res = await worker.fetch(req("/flota", "https://ok.example"), envK, ctx);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(typeof body.days, "object");
+  assert.match(body.note, /sin pasajeros ni nombres/);
 });

@@ -27,7 +27,12 @@ const FLIGHTS_KV_MAX_S = 15 * 60;
 // most every 10 s, so a new snapshot reaches the page soon after the cron writes it (04-12: with a flat 60 s memo the
 // page saw snapshots up to 417 s old, at the edge of the 420 s dead reckoning cap of directo.js).
 const KV_RECHECK_MS = 10_000;
-const FLIGHTS_FRESH_S = 360; // adsb.lol without a key cuts Workers at 1 min (probe 28-11: 175 -> 74 aircraft, stale); the map moves planes by dead reckoning between refreshes
+const FLIGHTS_FRESH_S = 360;
+const ADSB_MIL = "https://api.adsb.lol/v2/mil";
+// 4 circles every 6 min (960) + /v2/mil every 2 h (12) = 972 requests a day, under the adhoc key's 1.000.
+const FLOTA_MIL_EVERY_MIN = 120;
+const FLOTA_DAYS = 7;
+const FLOTA_KEEP_DAYS = 400; // adsb.lol without a key cuts Workers at 1 min (probe 28-11: 175 -> 74 aircraft, stale); the map moves planes by dead reckoning between refreshes
 
 async function getJson(url, extra = {}) {
   const ctl = new AbortController();
@@ -147,13 +152,7 @@ const ROUTES = {
       // The key is a Worker secret (wrangler secret put ADSB_LOL_KEY), never in the repo. Without it adsb.lol counts
       // requests per IP, and Workers share theirs.
       const key = env && env.ADSB_LOL_KEY ? { "x-api-key": env.ADSB_LOL_KEY } : {};
-      // One circle at a time: adsb.lol rate-limits bursts.
-      const ok = [], errs = [];
-      for (const url of ADSB) {
-        try { ok.push(await getJson(url, key)); } catch (e) { errs.push(String(e && e.message || e)); }
-      }
-      if (!ok.length) throw new Error("all adsb circles failed: " + errs.join("; "));
-      return flightsFrom(ok);
+      return flightsFrom(await adsbCircles(key));
     },
   },
 };
@@ -247,11 +246,80 @@ async function readKv(env, key, maxS) {
   return v && Number.isFinite(v.at) && now - v.at < maxS * 1000 && v.body ? v.body : null;
 }
 
-// Cron side: rebuild the flights snapshot and store it; a failed refresh keeps the previous snapshot.
-export async function refreshFlights(env) {
-  const body = await ROUTES["/flights"].build(env);
+// One circle at a time: adsb.lol rate-limits bursts.
+async function adsbCircles(key) {
+  const ok = [], errs = [];
+  for (const url of ADSB) {
+    try { ok.push(await getJson(url, key)); } catch (e) { errs.push(String(e && e.message || e)); }
+  }
+  if (!ok.length) throw new Error("all adsb circles failed: " + errs.join("; "));
+  return ok;
+}
+
+// Cron side: rebuild the flights snapshot and store it; a failed refresh keeps the previous snapshot. The same circles
+// feed the State fleet log (Grupo 45), and every FLOTA_MIL_EVERY_MIN one /v2/mil call finds those aircraft abroad.
+export async function refreshFlights(env, minute = Math.floor(Date.now() / 60000)) {
+  const key = { "x-api-key": env.ADSB_LOL_KEY };
+  const raw = await adsbCircles(key);
+  const body = flightsFrom(raw);
   await env.LIVE_KV.put(FLIGHTS_KV_KEY, JSON.stringify({ at: Date.now(), body }));
   memory.delete("kv:" + FLIGHTS_KV_KEY);
+  let mil = null;
+  if (minute % FLOTA_MIL_EVERY_MIN === 0) {
+    try { mil = await getJson(ADSB_MIL, key); } catch (_) { /* next time */ }
+  }
+  try { await logFlota(env, flotaFrom(mil ? [...raw, mil] : raw), Date.now(), !!mil); } catch (_) { /* the map payload is already stored */ }
+  return body;
+}
+
+// State fleet (decided 27-11): the Grupo 45 aircraft (Falcon 900, A310 and A330 with a Spanish military address,
+// 0x340000-0x37FFFF). Only aircraft data (hex, registration, type, position, altitude, speed): never passengers or names.
+const FLOTA_TYPES = new Set(["F900", "A310", "A332", "A333"]);
+export function flotaFrom(responses, now = Date.now()) {
+  const by = new Map();
+  for (const r of responses) {
+    for (const a of (r && Array.isArray(r.ac) ? r.ac : [])) {
+      const h = parseInt(a && a.hex, 16);
+      if (!(h >= 0x340000 && h <= 0x37ffff) || !FLOTA_TYPES.has(a.t) || !isFiniteNum(a.lat) || !isFiniteNum(a.lon)) continue;
+      const ts = Math.round(now - (isFiniteNum(a.seen_pos) ? a.seen_pos : 0) * 1000);
+      const prev = by.get(a.hex);
+      if (prev && prev.ts >= ts) continue;
+      const gnd = a.alt_baro === "ground";
+      by.set(a.hex, { h: a.hex, r: typeof a.r === "string" ? a.r : null, t: a.t, la: +a.lat.toFixed(4), lo: +a.lon.toFixed(4),
+        alt: gnd ? 0 : (isFiniteNum(a.alt_baro) ? a.alt_baro : null), gnd, gs: isFiniteNum(a.gs) ? Math.round(a.gs) : null,
+        tr: isFiniteNum(a.track) ? Math.round(a.track) : null, ts });
+    }
+  }
+  return [...by.values()];
+}
+const isFiniteNum = (v) => typeof v === "number" && Number.isFinite(v);
+const dayKey = (ms) => "flota:" + new Date(ms).toISOString().slice(0, 10);
+
+// One KV value per UTC day: { polls, mil, samples: [...] }. Written only when a poll saw one of the aircraft, plus the
+// poll counters every hour, to keep KV writes low.
+async function logFlota(env, samples, now, milPolled) {
+  const k = dayKey(now);
+  const minute = Math.floor(now / 60000);
+  if (!samples.length && minute % 60 >= FLIGHTS_KV_EVERY_MIN) return;
+  const cur = (await env.LIVE_KV.get(k, "json")) || { polls: 0, mil: 0, samples: [] };
+  cur.polls += 1; if (milPolled) cur.mil += 1;
+  const seen = new Set(cur.samples.map((x) => x.h + "@" + x.ts));
+  for (const x of samples) if (!seen.has(x.h + "@" + x.ts)) cur.samples.push(x);
+  await env.LIVE_KV.put(k, JSON.stringify(cur), { expirationTtl: FLOTA_KEEP_DAYS * 86400 });
+}
+
+// GET /flota: the last FLOTA_DAYS days of the log (public ADS-B data of State aircraft), cached per isolate for 5 min.
+async function readFlota(env) {
+  const mem = memory.get("flota");
+  if (mem && Date.now() - mem.at < 300_000) return mem.body;
+  const days = {};
+  for (let i = 0; i < FLOTA_DAYS; i++) {
+    const k = dayKey(Date.now() - i * 86400_000);
+    const v = await env.LIVE_KV.get(k, "json");
+    if (v) days[k.slice(6)] = v;
+  }
+  const body = { updated: new Date().toISOString(), source: "adsb.lol (ODbL 1.0)", note: "Aeronaves del Grupo 45 (Falcon 900, A310, A330); sin pasajeros ni nombres", days };
+  memory.set("flota", { at: Date.now(), body });
   return body;
 }
 
@@ -288,6 +356,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const route = url.pathname.replace(/\/+$/, "") || "/";
+    if (route === "/flota" && env.LIVE_KV && (request.method === "GET" || request.method === "HEAD")) {
+      try { return json(await readFlota(env), 200, request, env); } catch (e) { return json({ error: "flota unavailable" }, 502, request, env); }
+    }
+    if (route === "/flota" && request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     if (!ROUTES[route]) return json({ error: "not found" }, 404, request, env);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });
@@ -300,7 +372,7 @@ export default {
   async scheduled(event, env, ctx) {
     const minute = Math.floor(Number(event.scheduledTime) / 60000);
     if (env.LIVE_KV && env.ADSB_LOL_KEY && minute % FLIGHTS_KV_EVERY_MIN === 0) {
-      ctx.waitUntil(refreshFlights(env).catch((e) => console.log("flights refresh failed: " + String(e && e.message || e).slice(0, 200))));
+      ctx.waitUntil(refreshFlights(env, minute).catch((e) => console.log("flights refresh failed: " + String(e && e.message || e).slice(0, 200))));
     }
     if (!env.WATCH || !env.WATCH_DOMAINS) return;
     const stub = env.WATCH.get(env.WATCH.idFromName("watch"));
