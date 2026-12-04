@@ -104,7 +104,7 @@ function page() {
 <li><b>Gasto</b>: ${esc(M.attribution)}. <a href="${esc(M.url)}" target="_blank" rel="noopener">CONPREL, Ministerio de Hacienda</a></li>
 <li><b>Qué se cuenta</b>: ${esc(M.magnitud)}. ${esc(M.base)}. ${esc(M.perimetro)}.</li>
 <li><b>Licencia</b>: ${esc(lic)} <a href="https://www.hacienda.gob.es/es-ES/Paginas/Avisolegal.aspx" target="_blank" rel="noopener">Aviso legal</a></li>
-<li><b>Cobertura</b>: ${grp(M.counts.municipios)} de ${grp(ALL.length)} municipios con dato; ${grp(M.counts.sin_dato)} sin dato en esta descarga (los ayuntamientos que no rindieron cuentas no cuentan como gasto cero).</li>
+<li><b>Cobertura</b>: ${grp(M.counts.municipios)} de ${grp(ALL.length)} municipios con dato; ${grp(M.counts.sin_dato)} sin dato en esta descarga (sin dato no significa gasto cero).</li>
 <li><b>Mapa y población</b>: límites municipales de Eurostat GISCO, © EuroGeographics (uso no comercial); nombres y provincias del INE, población a 1 de enero de ${esc(M.year)} en la ficha y de 2026 en el buscador.</li></ul><p>Elaboración propia a partir de datos oficiales; el Ministerio no respalda esta página.</p>`;
   $('fuentes').hidden = false;
 }
@@ -124,7 +124,7 @@ function legend() {
   for (let k = 0; k < nb; k++) {
     const lo = k === 0 ? null : breaks[k - 1], hi = k < breaks.length ? breaks[k] : null;
     let t;
-    if (lo === null) t = hi === 0 ? '0' : 'De 0 a ' + dec(hi, 1);
+    if (lo === null) t = hi === 0 ? '0 o menos de 0,05' : 'De 0 a ' + dec(hi, 1);
     else if (hi === null) t = dec(lo + 0.1, 1) + ' o más';
     else t = 'De ' + dec(lo + 0.1, 1) + ' a ' + dec(hi, 1);
     rows.push(`<li><i style="background:${PAL[Math.round(k * 4 / Math.max(nb - 1, 1))]}"></i><span>${t}</span><b>${grp(binCount[k])} mun.</b></li>`);
