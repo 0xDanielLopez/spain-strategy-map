@@ -211,7 +211,7 @@ console.log(JSON.stringify(out));
         self.assertTrue(o2["ld:n"] <= 20 or o2["ld:n"] >= 340, o2["ld:n"])  # moved north ~1.1 km: arrow points up
         self.assertIsNone(o2["c:still"])  # did not move
         self.assertIsNone(o2["c:jit"])  # 33 m: GPS jitter, below 60 m
-        self.assertIsNone(o2["c:jump"])  # 22 km in 30 s: a bad fix
+        self.assertIsNone(o2["c:jump"])  # 22 km between two snapshots: a bad fix (over 20 km)
         self.assertIsNone(o2["c:trip"])  # new trip = new train
         self.assertIsNone(o2["c:slow"])  # 44 m so far
         self.assertEqual(o3["ld:n"], o2["ld:n"])  # stopped: keeps its last heading

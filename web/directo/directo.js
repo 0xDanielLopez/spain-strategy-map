@@ -21,12 +21,13 @@ const DATA_V = SELF.searchParams.get('d') || SELF.searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, SELF); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 
 const TRAIN_EVERY = 30000;
-const PLANE_EVERY = 60000, /* the relay refreshes every 6 min: polling faster only spends Worker requests */ PL_MAX_EXTRAP = 420, /* spec said 3 min, raised to 7 min on purpose: the relay refreshes adsb.lol every 6 min (FLIGHTS_FRESH_S 360), so a 3 min cap would freeze planes for half of every cycle */ KT = 0.514444, RADAR_MS = 45;
+const PLANE_EVERY = 60000, /* the relay refreshes every 6 min: polling faster only spends Worker requests */ PL_MAX_EXTRAP = 480, /* spec said 3 min, raised on purpose: the relay refreshes adsb.lol every 6 min (cron + KV, 04-12) and a snapshot reaches the page up to ~7 min old, plus one 60 s poll: below 8 min planes would freeze at the end of every cycle */ KT = 0.514444, RADAR_MS = 45;
 const RAD = Math.PI / 180;
 // Renfe sends no heading, so a train's arrow points from where it was to where it is now. Measured 04-12 on two relay
-// snapshots: Cercanias report 0 m or 50 m and more, Larga distancia jitters up to about 50 m, hence 60 m. A step faster
-// than 400 km/h is a bad fix, and after 3 min without a snapshot (hidden tab) the old point is dropped.
-const TR_MOVE_M = 60, TR_MAX_MS = 400 / 3.6, TR_GAP_MS = 180000;
+// snapshots: Cercanias report 0 m or 50 m and more, Larga distancia jitters up to about 50 m, hence 60 m. Renfe refreshes
+// positions in bursts (12 snapshots 04-12: steps of 3-8 km between snapshots 21 s apart are real), so only a step over
+// 20 km is a bad fix; after 3 min without a snapshot (hidden tab) the old point is dropped.
+const TR_MOVE_M = 60, TR_JUMP_M = 20000, TR_GAP_MS = 180000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -74,7 +75,7 @@ export function trainHeading(it, prev, t, x, y, up) {
   const m = Math.hypot((t.lon - an.lon) * 111320 * Math.cos(t.lat * RAD), (t.lat - an.lat) * 111320);
   if (m < TR_MOVE_M) return it;
   const dx = x - an.x, dy = y - an.y;
-  if (m / ((up - an.at) / 1000) > TR_MAX_MS || !(Math.hypot(dx, dy) > 0)) { it.hasB = false; it.an = fresh(up); return it; } // a jump: start again
+  if (m > TR_JUMP_M || !(Math.hypot(dx, dy) > 0)) { it.hasB = false; it.an = fresh(up); return it; } // a jump: start again
   it.rot = Math.atan2(dx, -dy); it.hasB = true; it.an = fresh(up);
   return it;
 }
