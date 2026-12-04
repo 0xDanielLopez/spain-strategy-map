@@ -179,6 +179,7 @@ let CUR = null;
 function buildRelieve(E, host) {
   const G = makeGrid(E.grid), N = G.n, ST = { exa: 40, color: 'alt', sel: null };
   const COVER = {}; E.tables.cover.forEach((c) => (COVER[c.id] = c));
+  const MUNI = (i) => { const k = (E.county || [])[i]; return k >= 0 && E.counties[k] ? E.counties[k].name : 'zona sin municipio'; };
   const STATE = (o) => (o >= 0 && E.states[o] ? E.states[o].name : o === -2 ? 'Fuera de España (tierra vecina)' : 'Mar');
   const isLand = (i) => E.water[i] === 0, mine = (i) => isLand(i) && E.owner[i] >= 0;
   const ALT = ramp([[0, '#8fb069'], [300, '#c3cf83'], [700, '#dcc77c'], [1200, '#bf9460'], [2000, '#8e6b52'], [2700, '#f3f1ec']]);
@@ -194,9 +195,8 @@ function buildRelieve(E, host) {
   host.innerHTML = `<section class="band"><div class="wrap"><a class="back" href="./">Volver a España</a><p class="eyebrow">Informe de España</p><h1>Relieve de España en 3D</h1>
 <p class="lede">España como una maqueta de hexágonos: cada uno sube según su altitud media. Gira la vista con el ratón, acércate con la rueda y cambia la exageración. Es la altitud de una malla de 10 km, no un modelo del terreno.</p>
 <ul class="kpis">${kpi('Hexágonos de España', grp(nMine), 'de ' + dec(AREA, 0) + ' km² cada uno')
- + kpi('Hexágono más alto', grp(maxE) + ' m', 'altitud media de la celda')
- + kpi('Altitud máxima dentro de una celda', grp(maxEmax) + ' m', 'el punto más alto de esa celda')
- + kpi('Malla', E.grid.cols + ' × ' + E.grid.rows, 'hexágonos de ' + E.grid.radius + ' km de radio')}</ul></div></section>
+ + kpi('Altitud media de la celda más alta', grp(maxE) + ' m', 'la media más alta entre todas las celdas')
+ + kpi('Punto más alto', grp(maxEmax) + ' m', 'el punto más alto dentro de una celda')}</ul></div></section>
 <section class="blk" id="vista-r"><div class="wrap">${bh('1 · Vista 3D', 'Cada hexágono es la altitud media de su celda', 'h-v-r', SRC)}
 <p class="honest">Malla de 10 km: cada hexágono es la altitud media de su celda, no un monte concreto. La altura está exagerada (se indica en la leyenda de la vista) y Canarias va en su recuadro.</p>
 ${camBar('bar-r', `<label>Exageración <select id="exa" aria-label="Exageración vertical"><option value="20">× 20</option><option value="40" selected>× 40</option><option value="80">× 80</option></select></label><label>Color <select id="col-r" aria-label="Color"><option value="alt">Por altitud</option><option value="cov">Por cobertura del suelo</option></select></label>`)}
@@ -206,7 +206,7 @@ ${camBar('bar-r', `<label>Exageración <select id="exa" aria-label="Exageración
 <p class="cap">Media de la altitud de los hexágonos de cada comunidad (el mar y las alturas negativas cuentan como 0).</p>
 <div class="tw"><table class="dtab"><thead><tr><th>Comunidad</th><th class="num">Hexágonos</th><th class="num">Altitud media</th><th class="num">Máxima de una celda</th><th class="bar">Altitud media</th></tr></thead><tbody>${BYC.map((b) => `<tr><td>${esc(b.name)}</td><td class="num">${grp(b.n)}</td><td class="num">${grp(b.sum / b.n)} m</td><td class="num">${grp(b.max)} m</td><td class="bar"><div class="track"><i style="width:${Math.max(1, (b.sum / b.n) / maxMean * 100)}%"></i></div></td></tr>`).join('')}</tbody></table></div></div></section>
 <section class="blk" id="como-r"><div class="wrap">${bh('3 · Cómo se lee', 'Lo que es y lo que no es', 'h-k-r', SRC)}
-<div class="twocol"><div class="fcard"><h3>Qué se dibuja</h3>${kv([['Malla', E.grid.cols + ' × ' + E.grid.rows + ' = ' + grp(N) + ' celdas'], ['Celdas de tierra', grp(nLand) + ' (' + grp(nMine) + ' de España)'], ['Radio del hexágono', E.grid.radius + ' km'], ['Superficie del hexágono', dec(AREA, 0) + ' km²'], ['Altura', 'altitud media de la celda × exageración']])}</div>
+<div class="twocol"><div class="fcard"><h3>Qué se dibuja</h3>${kv([['Celdas en total', grp(N)], ['Celdas de tierra', grp(nLand) + ' (' + grp(nMine) + ' de España)'], ['Radio del hexágono', E.grid.radius + ' km'], ['Superficie del hexágono', dec(AREA, 0) + ' km²'], ['Altura', 'altitud media de la celda × exageración']])}</div>
 <div class="fcard"><h3>Lo que no hay</h3><p class="cap">Nada de valles, ríos ni pueblos: a 10 km un valle estrecho desaparece dentro de la media. La altura de la maqueta se compara con la de otros hexágonos, no con el terreno real. Fuente de altitud: NOAA ETOPO1 (resolución de 1 minuto de arco, unos 1,8 km).</p></div></div></div></section>`;
   const col = (i) => {
     const w = E.water[i]; if (w === 1) return null; if (w === 2) return COAST; if (w === 3) return LAKE;
@@ -237,9 +237,9 @@ ${camBar('bar-r', `<label>Exageración <select id="exa" aria-label="Exageración
   const cardEl = host.querySelector('#card-r');
   function card() {
     const i = ST.sel;
-    if (i == null || E.water[i] !== 0) { cardEl.innerHTML = `<div class="name">España en 3D</div><div class="meta">Toca un hexágono para ver sus datos</div><p class="m-sent">Cada prisma es una celda de 10 km. Su altura es la altitud media de la celda por la exageración que elijas. Abajo, los cinco hexágonos más altos de España.</p><h3>Hexágonos más altos de España</h3>${kv(TOP.map((t) => [STATE(E.owner[t]) + ' (celda ' + t + ')', grp(E.elev[t]) + ' m']))}<p class="ciu-note">${esc(SRC)}</p>`; return; }
+    if (i == null || E.water[i] !== 0) { cardEl.innerHTML = `<div class="name">España en 3D</div><div class="meta">Toca un hexágono para ver sus datos</div><p class="m-sent">Cada prisma es una celda de 10 km. Su altura es la altitud media de la celda por la exageración que elijas. Abajo, los cinco hexágonos más altos de España.</p><h3>Hexágonos más altos de España</h3>${kv(TOP.map((t) => [STATE(E.owner[t]) + ' (' + MUNI(t) + ')', grp(E.elev[t]) + ' m']))}<p class="ciu-note">${esc(SRC)}</p>`; return; }
     const cv = COVER[E.cover[i]];
-    cardEl.innerHTML = `<div class="name">${esc(STATE(E.owner[i]))}</div><div class="meta">Hexágono de ${E.grid.radius} km de radio, celda ${i}</div><div class="m-lab">Altitud media de la celda</div><div class="m-val">${grp(E.elev[i])} m</div><p class="m-sent">Dentro de esta celda hay alturas de hasta ${grp(E.elev_max[i])} m.</p>${kv([['Altitud máxima interna', grp(E.elev_max[i]) + ' m'], ['Relieve', ((E.tables.relief || []).find((r) => r.id === (E.relief || [])[i]) || { name: '-' }).name], ['Cobertura', cv ? '<span class="swatch" style="background:' + (cv.color || '#ccc') + '"></span>' + esc(cv.name) : '-']])}<button class="xbtn" id="clr-r">Quitar selección</button><p class="ciu-note">${esc(SRC)}</p>`;
+    cardEl.innerHTML = `<div class="name">${esc(STATE(E.owner[i]))}</div><div class="meta">Hexágono de ${E.grid.radius} km de radio, en ${esc(MUNI(i))}</div><div class="m-lab">Altitud media de la celda</div><div class="m-val">${grp(E.elev[i])} m</div><p class="m-sent">Dentro de esta celda hay alturas de hasta ${grp(E.elev_max[i])} m.</p>${kv([['Altitud máxima interna', grp(E.elev_max[i]) + ' m'], ['Relieve', ((E.tables.relief || []).find((r) => r.id === (E.relief || [])[i]) || { name: '-' }).name], ['Cobertura', cv ? '<span class="swatch" style="background:' + (cv.color || '#ccc') + '"></span>' + esc(cv.name) : '-']])}<button class="xbtn" id="clr-r">Quitar selección</button><p class="ciu-note">${esc(SRC)}</p>`;
   }
   cardEl.addEventListener('click', (e) => { if (e.target.id === 'clr-r') { ST.sel = null; card(); view.redraw(); } });
   card();

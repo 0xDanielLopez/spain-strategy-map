@@ -91,6 +91,17 @@ class Vista3dPageTest(unittest.TestCase):
         for k in ("hex_population", "sections", "census_year", "note"):
             self.assertIn(k, c["scope"])
 
+    def test_no_raw_cell_numbers_or_grid_size(self):
+        self.assertIsNone(re.search(r"celda (?:'\s*\+|\$\{)", JS), "a cell is named by its raw number")
+        self.assertNotIn("kpi('Malla'", JS)
+        self.assertNotIn("['Malla', E.grid.cols + ' × ' + E.grid.rows + ' = '", JS)
+        self.assertIn("zona sin municipio", JS)
+        self.assertIn("kpi('Altitud media de la celda más alta'", JS)
+        self.assertIn("kpi('Punto más alto'", JS)
+        w = json.loads((WEB / "data" / "world.json").read_text(encoding="utf-8"))
+        for k in ("county", "counties"):
+            self.assertIn(k, w)
+
 
 if __name__ == "__main__":
     unittest.main()
