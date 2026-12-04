@@ -411,6 +411,7 @@ function setupSearch() {
 
 /* ---------- routing ---------- */
 const state = { key: 'income', yi: 0, evo: false };
+let leadKey = null; // indicator asked by #i=, shown first in the municipality card
 let current = null; // { destroy() }
 
 function parseHash() {
@@ -436,6 +437,7 @@ function route() {
   const h = parseHash();
   if (current) { current.destroy(); current = null; }
   if (h.i && IND_BY[h.i]) state.key = h.i;
+  leadKey = h.i && IND_BY[h.i] ? h.i : null; // an explicit valid i opens the card on that indicator
   const wl = document.getElementById('wordlink');
   if (wl) wl.setAttribute('href', 'mapa.html' + homeHash(h.m && IDX[h.m] != null ? h.m : null));
   const root = document.getElementById('app');
@@ -554,11 +556,11 @@ function companiesMore(row) {
     <p class="m-yr">Empresas activas a 1 de enero de ${m.year}. Cada empresa cuenta en el municipio de su sede, no donde tiene sus locales. No incluye agricultura ni pesca, administración pública, comunidades de propietarios ni servicio doméstico. Los grupos solo se publican en municipios de unos 1.000 habitantes o más: en los demás, o si el INE oculta la cifra, sale sin dato. Por 1.000 habitantes: empresas entre habitantes de 2025. España: ${(NF1.format(m.nation.commerce))} % comercio, transporte y hostelería, ${(NF1.format(m.nation.industry))} % industria, ${(NF1.format(m.nation.construction))} % construcción. INE, tabla 4721.</p>`;
 }
 
-function measureHTML(ind, row) {
+function measureHTML(ind, row, lead) {
   const key = ind.key, v = row[COL[key]], p = PROV[row[2]], nat = D.nation[key];
   const pv = p ? p.values[key] : null;
   const yr = key === 'growth' ? '2021 a 2026' : String(ind.year);
-  return `<article class="measure">
+  return `<article class="measure"${lead ? ' id="lead-measure" tabindex="-1"' : ''}>
     <h3 class="m-lab"><span aria-hidden="true">${ind.icon}</span> ${esc(ind.label)}</h3>
     <div class="m-val${isNum(v) ? '' : ' miss'}">${fmt(v, key)}${isNum(v) && unitTail(key) ? `<span class="m-unit">${unitTail(key)}</span>` : ''}</div>
     <div class="m-yr">${yr}</div>
@@ -633,7 +635,8 @@ function changeHTML(row) {
 function showCard(root, code) {
   const i0 = IDX[code], row = ROWS[i0], p = PROV[row[2]], name = row[1];
   const sameProv = []; for (let i = 0; i < N; i++) if (ROWS[i][2] === row[2]) sameProv.push(i);
-  const sim = similarTo(code), EXTRA = IND.filter((i) => !MEASURES.includes(i.key)).length;
+  const sim = similarTo(code), SHOWN = leadKey ? [leadKey, ...MEASURES.filter((k) => k !== leadKey)] : MEASURES,
+    EXTRA = IND.filter((i) => !SHOWN.includes(i.key)).length;
   root.innerHTML = `
     <p class="back-wrap"><a class="back" href="mapa.html${homeHash(code)}">← Ver el mapa de España</a></p>
     <header class="card-head">
@@ -647,9 +650,9 @@ function showCard(root, code) {
         <span><i class="lg lg-wide"></i>9 de cada 10 municipios</span><span><i class="lg lg-mid"></i>la mitad central</span>
         <span><i class="lg lg-med"></i>municipio mediano</span><span><i class="lg lg-dot"></i><b>${esc(name)}</b></span>
       </div>
-      <div class="measures">${MEASURES.map((k) => measureHTML(IND_BY[k], row)).join('')}</div>
+      <div class="measures">${SHOWN.map((k) => measureHTML(IND_BY[k], row, k === leadKey)).join('')}</div>
       <button type="button" class="more" id="more" aria-expanded="false" aria-controls="extra"><span id="more-l">Ver ${EXTRA} indicadores más</span> <span id="more-a" aria-hidden="true">▾</span></button>
-      <div class="measures extra" id="extra" hidden>${IND.filter((i) => !MEASURES.includes(i.key)).map((i) => measureHTML(i, row)).join('')}</div>
+      <div class="measures extra" id="extra" hidden>${IND.filter((i) => !SHOWN.includes(i.key)).map((i) => measureHTML(i, row)).join('')}</div>
     </section>
     <section id="pers" aria-labelledby="ph" hidden></section>
     <section class="panel facts" id="facts" aria-labelledby="fh" hidden></section>
@@ -679,6 +682,7 @@ function showCard(root, code) {
     const open = $('extra').hidden; $('extra').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open)); $('more-l').textContent = open ? `Ocultar los ${EXTRA} indicadores` : `Ver ${EXTRA} indicadores más`; $('more-a').textContent = open ? '▴' : '▾';
   });
+  if (leadKey) { const el = $('lead-measure'); if (el) el.focus(); } // keyboard users land on the asked indicator
   let dead = false;
   // Servicios y cuentas: the same blocks as the front-page panel (built by home/facts.js); each file loads from the shared cache, a missing one just leaves its block out
   let elYear = '2023';
