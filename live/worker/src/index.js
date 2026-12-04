@@ -23,7 +23,10 @@ const ADSB = [
 const FLIGHTS_KV_KEY = "flights";
 const FLIGHTS_KV_EVERY_MIN = 6;
 const FLIGHTS_KV_MAX_S = 15 * 60;
-const KV_MEMO_MS = 60_000; // one KV read per isolate and minute at most
+// A held snapshot younger than the cron interval is served without reading KV; once it is older, KV is read again at
+// most every 10 s, so a new snapshot reaches the page soon after the cron writes it (04-12: with a flat 60 s memo the
+// page saw snapshots up to 417 s old, at the edge of the 420 s dead reckoning cap of directo.js).
+const KV_RECHECK_MS = 10_000;
 const FLIGHTS_FRESH_S = 360; // adsb.lol without a key cuts Workers at 1 min (probe 28-11: 175 -> 74 aircraft, stale); the map moves planes by dead reckoning between refreshes
 
 async function getJson(url, extra = {}) {
@@ -233,7 +236,8 @@ function json(body, status, request, env, extra = {}) {
 async function readKv(env, key, maxS) {
   const now = Date.now();
   let mem = memory.get("kv:" + key);
-  if (!mem || now - mem.read >= KV_MEMO_MS) {
+  const young = mem && mem.v && Number.isFinite(mem.v.at) && now - mem.v.at < FLIGHTS_KV_EVERY_MIN * 60_000;
+  if (!mem || (!young && now - mem.read >= KV_RECHECK_MS)) {
     let v = null;
     try { v = await env.LIVE_KV.get(key, "json"); } catch (_) { /* KV unavailable: build on demand */ }
     mem = { read: now, v };
