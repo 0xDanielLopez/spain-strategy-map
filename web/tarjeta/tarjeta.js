@@ -1,6 +1,7 @@
 // Tarjeta de municipio (web/tarjeta.html#m=<código INE>): a 1080 x 1350 image with the silhouette, a position map and six figures, each with its percentile bar.
 // Data: data/simple.json (shapes, municipalities, indicators, nation, provinces). Version of the data = the page's own d= (tarjeta.js?v=N&d=D -> data/simple.json?v=D),
 // the same D the map page uses, so the browser cache is shared. Only aggregates per municipality; no data about people.
+import { buildSearchIndex, bestMatch } from '../simple/search.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -15,7 +16,7 @@ const KEYS = ['income', 'unemployment', 'age_mean', 'density', 'elderly', 'forei
 const PREF = ['population', 'income', 'age_mean', 'unemployment', 'density', 'elderly'];
 const KPI_KEYS = ['population', 'income', 'unemployment', 'age_mean'];
 
-let SI, M, ROWS, IDX, IND, NAT, POP_TOTAL, code = DEFAULT, ctx, cv, msg, q, byOpt;
+let SIDX, SI, M, ROWS, IDX, IND, NAT, POP_TOTAL, code = DEFAULT, ctx, cv, msg, q, byOpt;
 const SORTED = {};
 
 // ---- data: the same shape the design mock-up read (rows: code, name, province, ccaa, population, then KEYS)
@@ -29,7 +30,7 @@ function prepare() {
   SI.indicators.forEach((i) => { if (KEYS.includes(i.key)) IND[i.key] = i; });
   NAT = {}; KEYS.forEach((k) => (NAT[k] = SI.nation[k] ? SI.nation[k].value : null));
   POP_TOTAL = ROWS.reduce((a, r) => a + r[4], 0);
-  byOpt = {}; ROWS.forEach((r) => (byOpt[optName(r).toLowerCase()] = r[0]));
+  SIDX = buildSearchIndex(ROWS); byOpt = {}; ROWS.forEach((r) => (byOpt[optName(r).toLowerCase()] = r[0]));
 }
 const optName = (r) => `${r[1]} (${M.prov[r[2]].name})`;
 const colOf = (k) => (k === 'population' ? 4 : 5 + KEYS.indexOf(k));
@@ -144,7 +145,7 @@ function codeFromHash() { const c = new URLSearchParams(location.hash.slice(1)).
 function onNav() { const h = location.hash.slice(1); if (h && !new URLSearchParams(h).has('m')) return; const c = codeFromHash(); if (c !== code) { code = c; msg.textContent = ''; render(); } }
 function onSearch() {
   const v = q.value.trim().toLowerCase(); let c = byOpt[v];
-  if (!c) { const f = ROWS.filter((r) => r[1].toLowerCase() === v).sort((a, b) => b[4] - a[4])[0] || ROWS.filter((r) => v && r[1].toLowerCase().startsWith(v)).sort((a, b) => b[4] - a[4])[0]; c = f && f[0]; }
+  if (!c && v) c = bestMatch(ROWS, SIDX, v);
   if (!c) { msg.textContent = 'No encuentro ese municipio. Elige uno de la lista.'; return; }
   msg.textContent = ''; if (c === code) { render(); return; }
   code = c; render(); try { history.pushState(null, '', '#m=' + c); } catch (_) { /* file:// or blocked */ }

@@ -1,6 +1,7 @@
 // Comparar dos municipios (web/comparar.html#m=<INE A>&c=<INE B>): the figures of two municipalities side by side, one bar per indicator, and which one has the higher value.
 // Data: data/simple.json (shapes, centroids, municipalities, indicators), loaded with the data version of the page (comparar.js?v=N&d=D -> data/simple.json?v=D), the same D the map page uses.
 // Guard: only municipal aggregates, no persons. No similarity score and no ranking of the two: it is a comparison of figures.
+import { buildSearchIndex, bestMatch } from '../simple/search.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -37,11 +38,11 @@ function prepare() {
 
 // ---- search box: a name (with or without the province) from the list
 function searchBox(inp, get, set, msg) {
-  const byOpt = {}; ROWS.forEach((r) => (byOpt[optName(r).toLowerCase()] = r[0]));
+  const SIDX = buildSearchIndex(ROWS), byOpt = {}; ROWS.forEach((r) => (byOpt[optName(r).toLowerCase()] = r[0]));
   inp.addEventListener('change', () => {
     const v = inp.value.trim().toLowerCase(); let c = byOpt[v];
     if (!v) { msg.textContent = ''; inp.value = optName(ROWS[IDX[get()]]); return; }
-    if (!c) { const f = ROWS.filter((r) => r[1].toLowerCase() === v).sort((a, b) => b[4] - a[4])[0] || ROWS.filter((r) => r[1].toLowerCase().startsWith(v)).sort((a, b) => b[4] - a[4])[0]; c = f && f[0]; }
+    if (!c) c = bestMatch(ROWS, SIDX, v);
     if (c) { msg.textContent = ''; set(c); } else { msg.textContent = 'No encuentro ese municipio. Elige uno de la lista.'; inp.value = optName(ROWS[IDX[get()]]); }
   });
   inp.addEventListener('focus', () => inp.select());
