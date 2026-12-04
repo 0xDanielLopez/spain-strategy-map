@@ -49,11 +49,11 @@ ul.pers{list-style:none;padding:0;margin:0}
 @media (max-width:760px){
 .scopebar .sel{flex:1 1 100%;width:100%}
 .mtab{font-size:13px}.mtab th,.mtab td{padding:7px 6px}
-.mtab td.bar,.mtab thead th.bar{display:none}
+.mtab td.bar{width:auto;min-width:0}.mtab td.bar .track{display:none}.mtab td.bar .pct{width:auto}
 .tw .mtab{min-width:0;width:100%;table-layout:fixed}
-.mtab thead th{font-size:11px;letter-spacing:.02em;overflow-wrap:anywhere}
+.mtab thead th{font-size:10.5px;letter-spacing:0;overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto}
 .mtab th.num{white-space:normal}
-.mtab th:first-child,.mtab td:first-child{width:36%;overflow-wrap:anywhere}
+.mtab th:first-child,.mtab td:first-child{width:31%;overflow-wrap:anywhere}
 .legend{font-size:11px}
 html,body{overflow-x:hidden}
 }

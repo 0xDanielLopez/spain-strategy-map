@@ -125,3 +125,12 @@ class PersonajesPageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NarrowPercentColumnTest(unittest.TestCase):
+    def test_percent_column_stays_visible_on_narrow_screens(self):
+        css = (Path(__file__).resolve().parent.parent / "web" / "personajes" / "personajes.css").read_text(encoding="utf-8")
+        narrow = css[css.index("@media (max-width:760px){"):]
+        self.assertNotIn("th.bar{display:none}", narrow)  # the % of municipios is the comunidad metric: shown as a number
+        self.assertIn(".mtab td.bar .track{display:none}", narrow)
+
