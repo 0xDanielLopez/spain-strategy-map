@@ -10,6 +10,11 @@ ALLOWED_ORIGINS = "https://0xdaniellopez.github.io,http://127.0.0.1:8799,http://
 [triggers]
 crons = ["* * * * *"]
 
+# Flights snapshot written by the cron every 6 min (src/index.js, FLIGHTS_KV_*): one refresher spends the adsb.lol key.
+[[kv_namespaces]]
+binding = "LIVE_KV"
+id = "ce5c424ed5794986b5effa92094661cd"
+
 [[durable_objects.bindings]]
 name = "WATCH"
 class_name = "Watch"

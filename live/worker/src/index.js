@@ -17,6 +17,13 @@ const ADSB = [
   "https://api.adsb.lol/v2/lat/37.9/lon/-3.6/dist/250",
   "https://api.adsb.lol/v2/lat/28.4/lon/-15.6/dist/250",
 ];
+// With the key (04-12) one refresher spends it: the cron writes a snapshot to KV every 6 min (4 circles x 240 = 960
+// requests a day, the adhoc key allows 1.000), however many isolates serve the page. /flights reads that snapshot and only
+// builds on demand, as before, when there is no KV binding or the snapshot is older than FLIGHTS_KV_MAX_S (cron stopped).
+const FLIGHTS_KV_KEY = "flights";
+const FLIGHTS_KV_EVERY_MIN = 6;
+const FLIGHTS_KV_MAX_S = 15 * 60;
+const KV_MEMO_MS = 60_000; // one KV read per isolate and minute at most
 const FLIGHTS_FRESH_S = 360; // adsb.lol without a key cuts Workers at 1 min (probe 28-11: 175 -> 74 aircraft, stale); the map moves planes by dead reckoning between refreshes
 
 async function getJson(url, extra = {}) {
@@ -132,6 +139,7 @@ const ROUTES = {
   },
   "/flights": {
     fresh: FLIGHTS_FRESH_S,
+    kv: FLIGHTS_KV_KEY,
     async build(env) {
       // The key is a Worker secret (wrangler secret put ADSB_LOL_KEY), never in the repo. Without it adsb.lol counts
       // requests per IP, and Workers share theirs.
@@ -222,8 +230,33 @@ function json(body, status, request, env, extra = {}) {
   });
 }
 
+async function readKv(env, key, maxS) {
+  const now = Date.now();
+  let mem = memory.get("kv:" + key);
+  if (!mem || now - mem.read >= KV_MEMO_MS) {
+    let v = null;
+    try { v = await env.LIVE_KV.get(key, "json"); } catch (_) { /* KV unavailable: build on demand */ }
+    mem = { read: now, v };
+    memory.set("kv:" + key, mem);
+  }
+  const v = mem.v;
+  return v && Number.isFinite(v.at) && now - v.at < maxS * 1000 && v.body ? v.body : null;
+}
+
+// Cron side: rebuild the flights snapshot and store it; a failed refresh keeps the previous snapshot.
+export async function refreshFlights(env) {
+  const body = await ROUTES["/flights"].build(env);
+  await env.LIVE_KV.put(FLIGHTS_KV_KEY, JSON.stringify({ at: Date.now(), body }));
+  memory.delete("kv:" + FLIGHTS_KV_KEY);
+  return body;
+}
+
 async function serve(route, request, env, ctx) {
   const cfg = ROUTES[route];
+  if (cfg.kv && env.LIVE_KV && env.ADSB_LOL_KEY) {
+    const snap = await readKv(env, cfg.kv, FLIGHTS_KV_MAX_S);
+    if (snap) return json(snap, 200, request, env);
+  }
   const fresh = await readCache("fresh", route, cfg.fresh);
   if (fresh) return json(fresh, 200, request, env);
 
@@ -261,6 +294,10 @@ export default {
     return serve(route, request, env, ctx);
   },
   async scheduled(event, env, ctx) {
+    const minute = Math.floor(Number(event.scheduledTime) / 60000);
+    if (env.LIVE_KV && env.ADSB_LOL_KEY && minute % FLIGHTS_KV_EVERY_MIN === 0) {
+      ctx.waitUntil(refreshFlights(env).catch((e) => console.log("flights refresh failed: " + String(e && e.message || e).slice(0, 200))));
+    }
     if (!env.WATCH || !env.WATCH_DOMAINS) return;
     const stub = env.WATCH.get(env.WATCH.idFromName("watch"));
     ctx.waitUntil(stub.fetch("https://watch.internal/run", { method: "POST", body: new Date(event.scheduledTime).toISOString() }));
