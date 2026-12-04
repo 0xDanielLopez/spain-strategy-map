@@ -1,6 +1,7 @@
 """ciudad builder: the pure functions (tourist share, district lookup, lane and stand totals) and the document checks."""
 
 import unittest
+from pathlib import Path
 
 from pipeline.build import ciudad
 
@@ -79,3 +80,13 @@ class BuildCityTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TouristTopLabelSourceTest(unittest.TestCase):
+    JS = (Path(__file__).resolve().parent.parent / "web" / "ciudad" / "ciudad.js").read_text(encoding="utf-8")
+
+    def test_top10_uses_section_and_barrio_label_with_raw_code_second(self):
+        self.assertIn("const secLabel = (s) => 'Sección ' + s.c.slice(-3)", self.JS)
+        self.assertIn("barrioOf(s) ? ' · ' + barrioOf(s)", self.JS)
+        self.assertIn("${esc(secLabel(r.s))}<small>${esc(r.s.c)}</small>", self.JS)
+        self.assertNotIn("<span>${esc(r.s.c)}<small>", self.JS)

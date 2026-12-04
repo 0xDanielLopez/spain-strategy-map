@@ -25,6 +25,7 @@ const dOf = (s) => s.d.slice(-2);
 const SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e']);
 const nice = (n) => (n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s(\-\/.])(\S)/g, (m, a, c, o) => { const w = n.toLowerCase().slice(o + a.length).split(/[\s)\-\/.]/)[0]; const seg = /^[\s(]?$/.test(a) || a === '' ? false : a === '-'; return a + (o && SMALL.has(w) && !seg ? c : c.toUpperCase()); }).replace(/\b([A-Z]) y e\b/g, '$1 y E').replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii|Xiii|Xiv|Xv|Xxi|Xxiii)\b/g, (r) => r.toUpperCase()) : n);
 const barrioOf = (s) => { const b = CI.sections[s.i] && CI.sections[s.i].b; return isNum(b) && BAR[b] ? nice(BAR[b].name) : null; };
+const secLabel = (s) => 'Sección ' + s.c.slice(-3) + (barrioOf(s) ? ' · ' + barrioOf(s) : '');
 const SGN = (v) => (v > 0 ? '+' : '') + N1.format(v) + ' %';
 const dsel = () => (st.sel ? (st.sel.t === 'd' ? st.sel.id : dOf(SEC.find((s) => s.c === st.sel.id))) : null);
 
@@ -319,7 +320,7 @@ function renderMobility() {
 function renderTourism() {
   const b = paint('m3', 'tourist', AMB); $('legend3').innerHTML = legendHTML(b, 'tourist', AMB);
   const rows = SEC.map((s) => ({ s, t: TUR[s.i] })).filter((r) => r.t && isNum(r.t[2])).sort((x, y) => y.t[2] - x.t[2]).slice(0, 10);
-  $('card-tur').innerHTML = `<p class="eyebrow">Las 10 secciones con más peso</p><ul class="toplist">${rows.map((r, i) => `<li><button class="tb" type="button" data-c="${r.s.c}"><span class="rk">${i + 1}</span><span>${esc(r.s.c)}<small>${esc(DIST[dOf(r.s)].name)} · ${N0.format(r.t[0])} viviendas · ${N0.format(r.t[1])} plazas</small></span><b>${N1.format(r.t[2])} %</b></button></li>`).join('')}</ul>`;
+  $('card-tur').innerHTML = `<p class="eyebrow">Las 10 secciones con más peso</p><ul class="toplist">${rows.map((r, i) => `<li><button class="tb" type="button" data-c="${r.s.c}"><span class="rk">${i + 1}</span><span>${esc(secLabel(r.s))}<small>${esc(r.s.c)}</small><small>${esc(DIST[dOf(r.s)].name)} · ${N0.format(r.t[0])} viviendas · ${N0.format(r.t[1])} plazas</small></span><b>${N1.format(r.t[2])} %</b></button></li>`).join('')}</ul>`;
   $('card-tur').onclick = (e) => { const x = e.target.closest('.tb'); if (x) select({ t: 's', id: x.dataset.c }); };
   const c = CI.city;
   $('note-tur').textContent = `El INE da, por sección, las viviendas turísticas y el porcentaje que suponen sobre todas las viviendas de la sección. El total de viviendas se deduce de ese porcentaje, así que solo se conoce en las ${N0.format(c.tourist.sections_used)} secciones con viviendas turísticas: el peso de la ciudad y de cada distrito es viviendas turísticas entre viviendas totales de esas secciones, no una media de porcentajes, y es un máximo respecto a todo el municipio. Las secciones con menos de 40 viviendas turísticas se ven más claras, porque un porcentaje alto sobre pocas viviendas pesa poco. Las secciones sin viviendas turísticas valen 0; las protegidas por secreto estadístico o ausentes de la tabla quedan en gris. El INE usa las secciones del censo de 2021 y aquí se cruzan por código con las de 2026: ${N0.format(c.tourist_sections_with_row)} de ${N0.format(SEC.length)} secciones cruzan, ${N0.format(c.tourist_sections_with_pct)} con porcentaje.`;
