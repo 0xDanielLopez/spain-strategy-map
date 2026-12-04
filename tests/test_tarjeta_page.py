@@ -104,6 +104,26 @@ class TarjetaPageTest(unittest.TestCase):
         for k in ("sources", "shapes_note"):
             self.assertIn(k, simple["meta"])
 
+    def test_density_shows_its_unit_without_doubling_other_units(self):
+        simple = json.loads((WEB / "data" / "simple.json").read_text(encoding="utf-8"))
+        keys = {i["key"]: i for i in simple["indicators"]}
+        self.assertEqual(keys["density"]["unit"], "hab./km\u00b2")
+        self.assertEqual(keys["density"]["format"], "int")
+        # only the plain-number format takes the unit from simple.json; eur, pct and years already print theirs
+        self.assertIn("grp(v) + (f === 'int' && IND[k].unit ? ' ' + IND[k].unit : '')", JS)
+        for f in ("eur", "pct", "years"):
+            self.assertIn("f === '%s'" % f, JS)
+        self.assertNotIn("unit: 'habitantes'", JS)
+
+    def test_mapa_has_a_skip_link_to_the_map(self):
+        body = MAPA.split("<body>", 1)[1].lstrip()
+        self.assertTrue(body.startswith('<a class="skip" href="#map">Saltar al mapa</a>'))
+        self.assertRegex(MAPA, r'<main class="map" id="map" tabindex="-1">')
+        css = (WEB / "home" / "home.css").read_text(encoding="utf-8")
+        self.assertIn(".skip{position:absolute;left:-999px", css)
+        self.assertIn(".skip:focus{left:0}", css)
+        self.assertNotRegex(css, r"\.skip[^{}]*:hover\{[^}]*underline")
+
 
 if __name__ == "__main__":
     unittest.main()

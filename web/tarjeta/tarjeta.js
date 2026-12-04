@@ -25,7 +25,7 @@ function prepare() {
   ROWS = SI.munis.rows.map((r) => [r[ix.code], r[ix.name], r[ix.province], r[ix.ccaa], r[ix.population]].concat(KEYS.map((k) => r[ix[k]])));
   M = { w: SI.shapes.w, h: SI.shapes.h, shapes: SI.shapes.munis, cent: SI.munis_centroid, prov };
   IDX = {}; ROWS.forEach((r, i) => (IDX[r[0]] = i));
-  IND = { population: { label: 'Población (2026)', unit: 'habitantes', format: 'int', higher_is: 'neutral' } };
+  IND = { population: { label: 'Población (2026)', format: 'int', higher_is: 'neutral' } };
   SI.indicators.forEach((i) => { if (KEYS.includes(i.key)) IND[i.key] = i; });
   NAT = {}; KEYS.forEach((k) => (NAT[k] = SI.nation[k] ? SI.nation[k].value : null));
   POP_TOTAL = ROWS.reduce((a, r) => a + r[4], 0);
@@ -34,7 +34,7 @@ function prepare() {
 const optName = (r) => `${r[1]} (${M.prov[r[2]].name})`;
 const colOf = (k) => (k === 'population' ? 4 : 5 + KEYS.indexOf(k));
 const valOf = (c, k) => (IDX[c] == null ? null : ROWS[IDX[c]][colOf(k)]);
-const fmtV = (k, v) => { if (v == null) return 'sin dato'; const f = IND[k].format; return f === 'eur' ? grp(v) + ' €' : f === 'pct' ? dec(v, 1) + ' %' : f === 'years' ? dec(v, 1) + ' años' : f === 'dec1' ? dec(v, 1) : grp(v); };
+const fmtV = (k, v) => { if (v == null) return 'sin dato'; const f = IND[k].format; return f === 'eur' ? grp(v) + ' €' : f === 'pct' ? dec(v, 1) + ' %' : f === 'years' ? dec(v, 1) + ' años' : f === 'dec1' ? dec(v, 1) : grp(v) + (f === 'int' && IND[k].unit ? ' ' + IND[k].unit : ''); };
 // ranks: descending order of the values with data; rank 1 = the highest value
 const sortedOf = (k) => SORTED[k] || (SORTED[k] = ROWS.map((r) => r[colOf(k)]).filter((v) => v != null).sort((a, b) => a - b));
 function upper(a, v) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m; } return lo; }

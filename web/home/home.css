@@ -485,3 +485,4 @@ body.el-on.sheet-peek .dock{bottom:calc(68px + 128px)}
 .dock>.bar{max-width:100%;overflow-x:auto;scrollbar-width:none}
 }
 @media (prefers-reduced-motion:reduce){.dock,.panel,.hbar{transition:none}}
+.skip{position:absolute;left:-999px;top:0;background:var(--surface);padding:8px 14px;z-index:100;border-radius:0 0 8px 0;text-decoration:none}.skip:focus{left:0}.skip:hover{text-decoration:none}
