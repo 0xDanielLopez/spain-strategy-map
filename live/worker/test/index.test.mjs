@@ -140,6 +140,7 @@ test("State fleet: Grupo 45 aircraft from the circles and /v2/mil every 2 h, log
     { hex: "341391", r: "T.18-2", t: "F900", lat: 40.55, lon: -3.37, alt_baro: 12000, gs: 300, track: 90, seen_pos: 2 },
     { hex: "3532cc", r: "T.23-12", t: "A400", lat: 38.5, lon: -5.6, alt_baro: 9000 },      // not Grupo 45 type
     { hex: "4ca123", r: "EI-ABC", t: "A332", lat: 40, lon: -3, alt_baro: 30000 },          // not a Spanish address
+    { hex: "3451cd", r: "EC-MNK", t: "A332", lat: 40.5, lon: -8, alt_baro: 36900 },        // Spanish airliner, not military
     { hex: "34521c", r: "T.22-1", t: "A310", lat: 40.49, lon: -3.45, alt_baro: "ground" },
   ] }, { ac: [{ hex: "341391", r: "T.18-2", t: "F900", lat: 40.6, lon: -3.3, alt_baro: 12500, seen_pos: 10 }] }], now);
   assert.equal(got.length, 2);

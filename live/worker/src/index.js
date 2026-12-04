@@ -272,8 +272,8 @@ export async function refreshFlights(env, minute = Math.floor(Date.now() / 60000
   return body;
 }
 
-// State fleet (decided 27-11): the Grupo 45 aircraft (Falcon 900, A310 and A330 with a Spanish military address,
-// 0x340000-0x37FFFF). Only aircraft data (hex, registration, type, position, altitude, speed): never passengers or names.
+// State fleet (decided 27-11): the Grupo 45 aircraft (Falcon 900, A310 and A330 with a Spanish address, 0x340000-0x37FFFF,
+// and a military flag or a T. registration). Only aircraft data (hex, registration, type, position, altitude, speed): never passengers or names.
 const FLOTA_TYPES = new Set(["F900", "A310", "A332", "A333"]);
 export function flotaFrom(responses, now = Date.now()) {
   const by = new Map();
@@ -281,6 +281,8 @@ export function flotaFrom(responses, now = Date.now()) {
     for (const a of (r && Array.isArray(r.ac) ? r.ac : [])) {
       const h = parseInt(a && a.hex, 16);
       if (!(h >= 0x340000 && h <= 0x37ffff) || !FLOTA_TYPES.has(a.t) || !isFiniteNum(a.lat) || !isFiniteNum(a.lon)) continue;
+      // the Spanish address block also holds airliners (EC-...): only military-flagged or T.-registered aircraft
+      if (!((Number(a.dbFlags) || 0) & 1) && !/^T\.\d/.test(typeof a.r === "string" ? a.r : "")) continue;
       const ts = Math.round(now - (isFiniteNum(a.seen_pos) ? a.seen_pos : 0) * 1000);
       const prev = by.get(a.hex);
       if (prev && prev.ts >= ts) continue;
