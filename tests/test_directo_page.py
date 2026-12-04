@@ -180,6 +180,44 @@ console.log(threw);
         self.assertEqual(out["top"], 1)
         self.assertEqual(r.stdout.splitlines()[1], "3")
 
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_node_train_heading(self):
+        # Renfe sends no heading: the arrow comes from two snapshots of the relay (variant C, chosen 03-12)
+        def snap(t, pos):
+            return {"updated": t, "trains": [
+                {"id": k, "net": "ld" if k.startswith("ld") else "cercanias", "lat": la, "lon": lo, "trip": tr, "label": "x", "delay": 0, "status": "IN_TRANSIT_TO"}
+                for k, (la, lo, tr) in pos.items()]}
+        s1 = snap("2026-12-04T10:00:00Z", {"ld:n": (40.40, -3.70, "A"), "c:still": (40.40, -3.60, "B"), "c:jit": (40.40, -3.50, "C"),
+                                           "c:jump": (40.40, -3.40, "D"), "c:trip": (40.40, -3.30, "E"), "c:slow": (40.40, -3.20, "F")})
+        s2 = snap("2026-12-04T10:00:30Z", {"ld:n": (40.41, -3.70, "A"), "c:still": (40.40, -3.60, "B"), "c:jit": (40.4003, -3.50, "C"),
+                                           "c:jump": (40.60, -3.40, "D"), "c:trip": (40.41, -3.30, "E2"), "c:slow": (40.4004, -3.20, "F")})
+        s3 = snap("2026-12-04T10:01:00Z", {"ld:n": (40.41, -3.70, "A"), "c:slow": (40.4008, -3.20, "F")})  # ld:n stops; c:slow has moved ~90 m since s1
+        s4 = snap("2026-12-04T10:05:00Z", {"ld:n": (40.40, -3.70, "A")})  # 4 min later (hidden tab): no heading from that gap
+        script = """
+import fs from 'node:fs';
+const m = await import(process.argv[1]);
+const simple = JSON.parse(fs.readFileSync(process.argv[2])), pd = JSON.parse(fs.readFileSync(process.argv[3]));
+const geo = m.makeGeo(simple, pd), S = process.argv.slice(4).map((x) => JSON.parse(x));
+let map = new Map(); const out = [];
+for (const s of S) { const r = m.parseTrains(s, geo, map, 0); map = r.map;
+  out.push(Object.fromEntries(r.items.map((it) => [it.key.split('|')[0], it.hasB ? Math.round(((it.rot * 180 / Math.PI) + 360) % 360) : null]))); }
+console.log(JSON.stringify(out));
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", script, str(JS_PATH), str(WEB / "data" / "simple.json"), str(WEB / "data" / "projection.json")]
+                           + [json.dumps(s) for s in (s1, s2, s3, s4)], capture_output=True, text=True, check=True)
+        o1, o2, o3, o4 = json.loads(r.stdout)
+        self.assertTrue(all(v is None for v in o1.values()))  # first snapshot: dots only
+        self.assertIsNotNone(o2["ld:n"])
+        self.assertTrue(o2["ld:n"] <= 20 or o2["ld:n"] >= 340, o2["ld:n"])  # moved north ~1.1 km: arrow points up
+        self.assertIsNone(o2["c:still"])  # did not move
+        self.assertIsNone(o2["c:jit"])  # 33 m: GPS jitter, below 60 m
+        self.assertIsNone(o2["c:jump"])  # 22 km in 30 s: a bad fix
+        self.assertIsNone(o2["c:trip"])  # new trip = new train
+        self.assertIsNone(o2["c:slow"])  # 44 m so far
+        self.assertEqual(o3["ld:n"], o2["ld:n"])  # stopped: keeps its last heading
+        self.assertIsNotNone(o3["c:slow"])  # 89 m from where it was first seen
+        self.assertEqual(o4["ld:n"], o3["ld:n"])  # after the gap the old point is dropped, the last heading stays
+
 
 if __name__ == "__main__":
     unittest.main()

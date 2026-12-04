@@ -10,7 +10,7 @@
 .rleg em{font-style:normal;font-weight:700;color:var(--ink)}
 .rleg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rleg i{display:inline-block;width:11px;height:11px;flex:none}
-.rleg i.c{border-radius:50%}.rleg i.sq{border-radius:2px;transform:rotate(45deg) scale(.85)}
+.rleg i.c{border-radius:50%}
 .rleg svg{width:13px;height:13px;flex:none}
 .mapcap{font-size:12px;color:var(--muted);margin-top:8px}
 .card .kv{margin-top:10px}

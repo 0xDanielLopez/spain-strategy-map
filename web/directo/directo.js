@@ -23,6 +23,10 @@ const dataURL = (p) => { const u = new URL(p, SELF); if (DATA_V) u.searchParams.
 const TRAIN_EVERY = 30000;
 const PLANE_EVERY = 60000, /* the relay refreshes every 6 min: polling faster only spends Worker requests */ PL_MAX_EXTRAP = 420, /* spec said 3 min, raised to 7 min on purpose: the relay refreshes adsb.lol every 6 min (FLIGHTS_FRESH_S 360), so a 3 min cap would freeze planes for half of every cycle */ KT = 0.514444, RADAR_MS = 45;
 const RAD = Math.PI / 180;
+// Renfe sends no heading, so a train's arrow points from where it was to where it is now. Measured 04-12 on two relay
+// snapshots: Cercanias report 0 m or 50 m and more, Larga distancia jitters up to about 50 m, hence 60 m. A step faster
+// than 400 km/h is a bad fix, and after 3 min without a snapshot (hidden tab) the old point is dropped.
+const TR_MOVE_M = 60, TR_MAX_MS = 400 / 3.6, TR_GAP_MS = 180000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -57,9 +61,26 @@ export function makeGeo(simple, projDoc) {
 }
 
 // ---- parsing (pure)
+// Heading of a train, Flightradar style: from the point it last moved from (anchor) to the new report. A train that has not
+// moved 60 m yet keeps its last heading (a stopped train still shows where it was going); no heading yet = a dot.
+// The angle is taken in map box units, so it follows the projection.
+export function trainHeading(it, prev, t, x, y, up) {
+  const fresh = (a) => ({ lat: t.lat, lon: t.lon, x, y, at: a });
+  it.rot = prev ? prev.rot : 0; it.hasB = prev ? prev.hasB : false;
+  const an = prev && prev.an;
+  if (!an || !isNum(up) || !isNum(prev.at) || up - prev.at > TR_GAP_MS) { it.an = fresh(up); it.at = up; return it; }
+  it.at = up; it.an = an;
+  if (up <= an.at) return it; // same snapshot again
+  const m = Math.hypot((t.lon - an.lon) * 111320 * Math.cos(t.lat * RAD), (t.lat - an.lat) * 111320);
+  if (m < TR_MOVE_M) return it;
+  const dx = x - an.x, dy = y - an.y;
+  if (m / ((up - an.at) / 1000) > TR_MAX_MS || !(Math.hypot(dx, dy) > 0)) { it.hasB = false; it.an = fresh(up); return it; } // a jump: start again
+  it.rot = Math.atan2(dx, -dy); it.hasB = true; it.an = fresh(up);
+  return it;
+}
 export function parseTrains(d, geo, prevMap, tp) {
   if (!d || !Array.isArray(d.trains)) throw new Error('bad payload');
-  const out = [], map = new Map();
+  const out = [], map = new Map(), up = Date.parse(d.updated);
   for (const t of d.trains) {
     if (!t || !isNum(t.lat) || !isNum(t.lon) || typeof t.id !== 'string' || geo.hidden(t.lon, t.lat) || map.has(trainKey(t))) continue;
     const [x, y] = geo.toBox(t.lon, t.lat); if (!isNum(x) || !isNum(y)) continue;
@@ -67,6 +88,7 @@ export function parseTrains(d, geo, prevMap, tp) {
     // glide from where the dot is now
     const it = { k: 't', id: 't:' + key, key, net: t.net, label: t.label, trip: t.trip, delay: t.delay, status: t.status, tx: x, ty: y, tp, x: prev ? prev.x : x, y: prev ? prev.y : y, dc: dcls(t.delay), line: m ? m[1] : null, num: m ? m[2] : (t.label || '').replace(/-PLATF.*$/, '') || t.trip || null, muni: undefined };
     it.x0 = it.x; it.y0 = it.y;
+    trainHeading(it, prev, t, x, y, up);
     out.push(it); map.set(key, it);
   }
   const c = d.cancelled;
@@ -132,7 +154,9 @@ const kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
 const row = (name, val, max, color) => `<div class="brow"><span>${name}</span><b>${grp(val)}</b><div class="track"><i style="width:${val ? Math.max(1, (val / max) * 100) : 0}%;background:${color}"></i></div></div>`;
 const NODATA = 'sin datos ahora';
 const planeSvg = (c) => `<svg viewBox="-.55 -.55 1.1 1.1" aria-hidden="true"><path d="${PLANE_D}" fill="${c}" stroke="#fff" stroke-width=".06"/></svg>`;
-const legendTrains = () => `<div class="g"><em>Tren: retraso</em>${DCL.map((n, i) => `<span><i class="c" style="background:${DC[i]}"></i>${esc(n)}</span>`).join('')}</div><div class="g"><em>Red</em><span><i class="c" style="background:#16211f"></i>Cercanías</span><span><i class="sq" style="background:#16211f"></i>Larga distancia</span></div>`;
+const CHEV = (oy) => `M0 ${oy - 1.2}L.9 ${oy + .8}L0 ${oy + .3}L-.9 ${oy + .8}Z`;
+const trainSvg = (n) => `<svg viewBox="-1.1 -2.05 2.2 3.55" aria-hidden="true"><path d="${n === 2 ? CHEV(.55) + CHEV(-.65) : CHEV(0)}" fill="#16211f" stroke="#fff" stroke-width=".18" stroke-linejoin="round"/></svg>`;
+const legendTrains = () => `<div class="g"><em>Tren: retraso</em>${DCL.map((n, i) => `<span><i class="c" style="background:${DC[i]}"></i>${esc(n)}</span>`).join('')}</div><div class="g"><em>Red y sentido</em><span>${trainSvg(1)}Cercanías</span><span>${trainSvg(2)}Larga distancia</span><span><i class="c" style="background:#16211f"></i>aún sin sentido</span></div>`;
 const legendPlanes = () => `<div class="g"><em>Avión: altitud</em>${PL_LEG.map(([c, n]) => `<span>${planeSvg(c)}${esc(n)}</span>`).join('')}</div>`;
 
 function init() {
@@ -164,11 +188,17 @@ function init() {
     g.setTransform(S.dpr, 0, 0, S.dpr, S.dpr * size / 2, S.dpr * size / 2); g.lineJoin = 'round'; paint(g); SPR.m.set(key, c); return c;
   }
   const ANG = 36, angIdx = (rot) => Math.round((((rot % 6.2832) + 6.2832) % 6.2832) / 6.2832 * ANG) % ANG;
-  const trainSprite = (it, ph) => sprite('t' + it.net + it.dc + ph, 16, (g) => {
-    const r = ph ? 3 : 3.6; g.fillStyle = DC[it.dc]; g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath();
-    if (it.net === 'ld') { g.moveTo(0, -r * 1.35); g.lineTo(r * 1.35, 0); g.lineTo(0, r * 1.35); g.lineTo(-r * 1.35, 0); g.closePath(); } else g.arc(0, 0, r, 0, 7);
-    g.fill(); g.stroke();
-  });
+  // variant C (chosen 03-12): an arrow along the heading, two for Larga distancia, a dot while the heading is unknown
+  const trainSprite = (it, ph) => {
+    const hb = !!it.hasB, ai = hb ? angIdx(it.rot) : 0;
+    return sprite('t' + it.net + it.dc + ph + (hb ? '_' + ai : '_n'), ph ? 20 : 24, (g) => {
+      g.fillStyle = DC[it.dc]; g.strokeStyle = '#fff'; g.lineWidth = 1.1;
+      if (!hb) { g.beginPath(); g.arc(0, 0, ph ? 3.6 : 4.4, 0, 7); g.fill(); g.stroke(); return; }
+      g.rotate(ai / ANG * 6.2832); const s = ph ? 4.8 : 6;
+      const chev = (oy) => { g.beginPath(); g.moveTo(0, oy - s * 1.2); g.lineTo(s * .9, oy + s * .8); g.lineTo(0, oy + s * .3); g.lineTo(-s * .9, oy + s * .8); g.closePath(); g.fill(); g.stroke(); };
+      if (it.net === 'ld') { chev(s * .55); chev(-s * .65); } else chev(0);
+    });
+  };
   const planeSprite = (it, ph) => sprite('p' + it.b + '_' + angIdx(it.rot) + ph, 26, (g) => { const sz = ph ? 11 : 14; g.rotate(angIdx(it.rot) / ANG * 6.2832); g.scale(sz, sz); g.fillStyle = PL_LEG[it.b][0]; g.lineWidth = 0.09; g.strokeStyle = '#fff'; g.fill(PLANE); g.stroke(PLANE); });
 
   function layout() {
@@ -195,7 +225,7 @@ function init() {
     if (S.t) for (const it of trains()) { stepTrain(it, now, still); const sp = trainSprite(it, ph); for (const [x, y] of posOf(it)) blit(sp, x, y); }
     if (S.p) for (const it of planes()) { stepPlane(it, now, still); const sp = planeSprite(it, ph); for (const [x, y] of posOf(it)) blit(sp, x, y); }
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    if (S.sel && vis(S.sel)) { const [x, y] = posOf(S.sel)[0]; c.strokeStyle = '#16211f'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, S.sel.k === 'p' ? 13 : 9, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, S.sel.k === 'p' ? 15 : 11, 0, 7); c.stroke(); }
+    if (S.sel && vis(S.sel)) { const [x, y] = posOf(S.sel)[0]; c.strokeStyle = '#16211f'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 13 : 9, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 15 : 11, 0, 7); c.stroke(); }
   }
   // one animation loop (about 20 fps), stopped while the tab is hidden
   function loop(ts) {
