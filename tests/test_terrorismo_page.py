@@ -55,6 +55,18 @@ class TerrorismoPageTest(unittest.TestCase):
         self.assertIn("'#m=' + c", JS)
         self.assertIn("popstate", JS)
 
+    def test_community_table_becomes_cards_on_narrow(self):
+        t = JS[JS.index("function tablaCcaa"):]
+        t = t[:t.index("\n}")]
+        for lab in ("Comunidad", "Municipios con víctimas", "Personas fallecidas"):
+            self.assertIn('data-l="%s"' % lab, t)
+        self.assertIn('<th class="rep">Reparto</th>', t)
+        self.assertIn("1-4", t)
+        narrow = CSS[CSS.index("@media (max-width:760px){\n.rk-h{display:none}"):]
+        narrow = narrow[:narrow.index("\n}")]
+        self.assertIn(".mtab thead,.mtab .rep{display:none}", narrow)
+        self.assertIn("content:attr(data-l)", narrow)
+
     def test_accessibility(self):
         self.assertIn('<canvas role="img" aria-label=', JS)
         self.assertIn("focus-visible", (WEB / "ciudad" / "ciudad.css").read_text(encoding="utf-8"))
