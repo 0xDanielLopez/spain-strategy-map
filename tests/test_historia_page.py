@@ -108,6 +108,18 @@ class HistoriaPageTest(unittest.TestCase):
             self.assertNotIn(w, text)
 
 
+class HistoriaLineageTapTargetTest(unittest.TestCase):
+    def test_cells_min_14px_and_scroll_inside_box_on_narrow_screens(self):
+        m = re.search(r"@media \(max-width:760px\)\{\.scrub\{flex-wrap:wrap\}(.*?)\n\.hit\{", CSS, re.S)
+        self.assertIsNotNone(m)
+        rule = re.search(r"\.lin \.cells\{([^}]*)\}", m.group(1))
+        self.assertIsNotNone(rule)
+        self.assertIn("repeat(35,minmax(14px,1fr))", rule.group(1))
+        self.assertIn("overflow-x:auto", rule.group(1))
+        self.assertIn("min-width:0", rule.group(1))
+        self.assertIn("historia/historia.css?v=2", HTML)
+
+
 class HistoriaDataTest(unittest.TestCase):
     """What the script assumes about the data it reads."""
 

@@ -62,5 +62,5 @@ html,body{overflow-x:hidden}
 .lin .lr{grid-template-columns:1fr 50px;grid-template-areas:"n c" "s s"}
 .lin .lr .nm{grid-area:n}
 .lin .lr .num{grid-area:c}
-.lin .cells{grid-area:s}
+.lin .cells{grid-area:s;grid-template-columns:repeat(35,minmax(14px,1fr));min-width:0;overflow-x:auto;padding:3px 2px;-webkit-overflow-scrolling:touch}
 .hit{grid-template-columns:64px minmax(0,1fr);padding:10px 12px}}
