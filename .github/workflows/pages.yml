@@ -24,6 +24,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Minify the page scripts and styles (web/<page>/*.js|css) in the runner copy only: the repo keeps the readable
+      # source and the tests read it. The game (web/js, web/css) and the data (web/data) are never touched. Each file is
+      # replaced only when its minified copy passes node --check; if the step fails, the readable files ship as before.
+      - name: Minify page assets
+        continue-on-error: true
+        run: |
+          npm i --prefix "$RUNNER_TEMP/min" --ignore-scripts --no-audit --no-fund terser@5.37.0 clean-css-cli@5.6.3
+          B="$RUNNER_TEMP/min/node_modules/.bin"
+          for f in web/*/*.js web/*/*.css; do
+            case "$f" in web/js/*|web/css/*|web/data/*) continue ;; esac
+            case "$f" in
+              *.js) "$B/terser" "$f" --module -c -m -o "$f.min.js" && node --check "$f.min.js" && mv "$f.min.js" "$f" || { echo "kept $f"; rm -f "$f.min.js"; } ;;
+              *.css) "$B/cleancss" -O1 -o "$f.min.css" "$f" && test -s "$f.min.css" && mv "$f.min.css" "$f" || { echo "kept $f"; rm -f "$f.min.css"; } ;;
+            esac
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
