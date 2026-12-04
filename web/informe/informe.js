@@ -223,8 +223,11 @@ function card() {
   const big = ROWS.filter((r) => val(r, 'population') >= 20000 && isNum(val(r, k))).sort((x, y) => val(y, k) - val(x, k));
   const list = (rs, lab) => `<h3>${lab}</h3><ul class="toplist">${rs.map((r, i) => `<li data-m="${r[0]}"><span class="rk">${i + 1}</span><span>${esc(r[1])}<small>${esc((S.provinces.find((p) => p.code === val(r, 'province')) || {}).ccaa_name || '')}</small></span><b>${esc(fmt(k, val(r, k)))}</b></li>`).join('')}</ul>`;
   const q = BRK[k];
+  // real shares, counted: with ties (2.291 municipios at 0 EUR of mayor pay) "the lowest 20 %" is not 20 %
+  const vals = ROWS.map((r) => val(r, k)).filter(isNum);
+  const shareOf = (f) => N0.format(Math.round(100 * vals.filter(f).length / vals.length));
   el.innerHTML = `<p class="tag">España</p><p class="m-lab">${esc(ind.label)}${/\d{4}/.test(ind.label) ? '' : ', ' + ind.year}</p><p class="m-val">${esc(fmt(k, NAT[k]))}</p>
-    <p class="m-sent">El 20 % de los municipios está por debajo de ${esc(fmt(k, q[0]))} y el 20 % más alto empieza en ${esc(fmt(k, q[3]))}. Pulsa un municipio del mapa para ver sus datos.</p>
+    <p class="m-sent">El ${shareOf((v) => v <= q[0])} % de los municipios tiene ${esc(fmt(k, q[0]))} o menos y el ${shareOf((v) => v >= q[3])} % tiene ${esc(fmt(k, q[3]))} o más. Pulsa un municipio del mapa para ver sus datos.</p>
     ${list(big.slice(0, 5), 'Más alto (más de 20.000 hab.)')}${list(big.slice(-5).reverse(), 'Más bajo (más de 20.000 hab.)')}
     <p class="note" style="margin-top:12px">${esc(ind.source)}</p>`;
   el.querySelectorAll('li[data-m]').forEach((li) => (li.onclick = () => select(li.dataset.m)));
