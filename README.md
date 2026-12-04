@@ -6,7 +6,7 @@ todo a partir de datos públicos, la mayoría del INE (Instituto Nacional de Est
 
 **En vivo: https://0xdaniellopez.github.io/spain-strategy-map/**
 
-El sitio tiene trece páginas sobre los mismos datos (más la de la ciudad y el directo):
+El sitio tiene catorce páginas sobre los mismos datos (más la de la ciudad y el directo):
 
 - **Portada** (`web/index.html`, `web/informe/` y `web/data/informe.json`): el informe de España. Cifras clave, un
   mapa de los 8.132 municipios dibujado en canvas con 25 indicadores, la tabla de las comunidades autónomas y fichas de
@@ -27,6 +27,7 @@ El sitio tiene trece páginas sobre los mismos datos (más la de la ciudad y el 
   comunidad; toda cifra menor de 5 se muestra como 1-4, sin nombres ni detalle por atentado (`#m=<ine>`). `mapa.html#v=terrorismo` redirige aquí.
 - **Servicios** (`web/servicios.html`, `web/servicios/`): los 848 hospitales y las centrales nucleares con sus zonas de 10 y 30 km, ficha del
   municipio o de la central (`#m=<ine>`, `#n=<id>`) y tabla por comunidad. Las capas `#ly=hospitals,nuclear` siguen en el mapa.
+- **Gasto de los ayuntamientos** (`web/gasto-espana.html`, `web/gasto-espana/`): mapa de los municipios coloreado por el peso de una política de gasto (Hacienda, CONPREL, 2024; `data/gasto_municipios.json`), con el reparto de cada 100 euros del municipio elegido (`#m=<ine>&p=<política>`).
 - **Gasto del Ayuntamiento de Sevilla** (`web/gasto.html`, `web/gasto/`): en qué gasta el Ayuntamiento y sus organismos (Hacienda, CONPREL), cada 100 euros por política de gasto con sus
   grupos y capítulos, el cuadre con la liquidación oficial y dos grandes proyectos con su fuente. Solo `data/gasto.json`. Enlazada desde `ciudad.html`.
 - **Comparar** (`web/comparar.html`, `web/comparar/`): dos municipios lado a lado, indicador a indicador, con barras y

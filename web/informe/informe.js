@@ -297,6 +297,10 @@ function views() {
     <p class="nuc">${esc(NU.note)}.</p>
     <a class="go" href="servicios.html">Abrir la vista Servicios</a>
     ${src(esc(H.source) + '; ' + esc(NU.source), esc(H.licence) + ' ' + esc(M.licences.nucleares) + '.')}</article>
+  <article class="vc"><h3>Gasto de los ayuntamientos</h3>
+    <p>En qué gasta cada ayuntamiento: un mapa de los municipios coloreado por el peso de una política de gasto, con el reparto de cada 100 euros de cada municipio con datos.</p>
+    <a class="go" href="gasto-espana.html">Abrir la vista Gasto</a>
+    <p class="vsrc">Fuente: Ministerio de Hacienda, liquidación de 2024 (CONPREL).</p></article>
   <article class="vc"><h3>En directo</h3>
     <p>Los trenes de Renfe y los aviones sobre España ahora mismo, en un solo mapa, con la ficha del que elijas y cómo van los retrasos.</p>
     <a class="go" href="directo.html">Abrir la vista En directo</a>

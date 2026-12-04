@@ -75,7 +75,7 @@ const legendAreas = () => '<div class="legline">' + AREAS.map((a) => `<span><i c
 function band() {
   const y = String(G.sevilla.arbol.year), Y = G.sevilla.por_ano[y];
   const kpis = `<ul class="kpis">${kpi('Gasto no financiero ' + y, meur(NOF), 'Ayuntamiento y sus organismos; obligaciones reconocidas')}${kpi('Por habitante', eur(NOF / POP), grp(POP) + ' hab., INE ' + y)}${kpi('Devolución de préstamos', meur(Y.cap9), 'aparte del reparto')}${kpi('Gasto total ' + y, meur(Y.total), 'con la devolución de préstamos y los activos financieros')}</ul>`;
-  return `<section class="band" aria-labelledby="h-gasto"><div class="wrap"><a class="back" href="ciudad.html#c=41091">Volver a Sevilla</a><p class="eyebrow">Informe de Sevilla</p><h1 id="h-gasto">En qué gasta el Ayuntamiento de Sevilla</h1><p class="lede">Reparto del gasto no financiero de ${y} del Ayuntamiento y sus organismos por política de gasto. Son obligaciones reconocidas: el gasto que el Ayuntamiento reconoce deber en el año, no lo pagado ni lo presupuestado.</p>${kpis}</div></section>`;
+  return `<section class="band" aria-labelledby="h-gasto"><div class="wrap"><a class="back" href="ciudad.html#c=41091">Volver a Sevilla</a> <a class="back" href="gasto-espana.html">El gasto de todos los ayuntamientos</a><p class="eyebrow">Informe de Sevilla</p><h1 id="h-gasto">En qué gasta el Ayuntamiento de Sevilla</h1><p class="lede">Reparto del gasto no financiero de ${y} del Ayuntamiento y sus organismos por política de gasto. Son obligaciones reconocidas: el gasto que el Ayuntamiento reconoce deber en el año, no lo pagado ni lo presupuestado.</p>${kpis}</div></section>`;
 }
 
 function bridge() {
