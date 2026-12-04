@@ -1,0 +1,9 @@
+{
+  "name": "spain-strategy-map-minify",
+  "private": true,
+  "description": "Pinned minifiers for the Pages deploy (installed with npm ci --ignore-scripts).",
+  "devDependencies": {
+    "clean-css-cli": "5.6.3",
+    "terser": "5.37.0"
+  }
+}

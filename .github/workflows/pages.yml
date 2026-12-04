@@ -8,30 +8,28 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Build: no Pages or OIDC permissions here, so the minifiers (locked in tools/minify/package-lock.json, installed
+  # without install scripts) never run next to the deploy token. It uploads the Pages artifact; deploy only publishes it.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url || steps.deployment3.outputs.page_url }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       # Minify the page scripts and styles (web/<page>/*.js|css) in the runner copy only: the repo keeps the readable
       # source and the tests read it. The game (web/js, web/css) and the data (web/data) are never touched. Each file is
       # replaced only when its minified copy passes node --check; if the step fails, the readable files ship as before.
       - name: Minify page assets
         continue-on-error: true
         run: |
-          npm i --prefix "$RUNNER_TEMP/min" --ignore-scripts --no-audit --no-fund terser@5.37.0 clean-css-cli@5.6.3
-          B="$RUNNER_TEMP/min/node_modules/.bin"
+          npm ci --prefix tools/minify --ignore-scripts --no-audit --no-fund
+          B="tools/minify/node_modules/.bin"
           for f in web/*/*.js web/*/*.css; do
             case "$f" in web/js/*|web/css/*|web/data/*) continue ;; esac
             case "$f" in
@@ -42,6 +40,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url || steps.deployment3.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       # deploy-pages sometimes fails right after the upload ("Fetching artifact metadata failed", "Deployment failed,
       # try again later") and passes on a later try. Re-running the whole run uploads a second artifact and then fails
       # on "Multiple artifacts", so the retries live here, in the same run.
