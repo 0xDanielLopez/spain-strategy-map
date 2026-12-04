@@ -308,13 +308,14 @@ def income_findings(provinces: list[dict], nation_income: float, munis: list[tup
     `madrid_lat` (the latitude of Madrid city) splits north from south; the islands and the African cities are south."""
     north = [v > nation_income for p, lat, v in munis if lat > madrid_lat and p not in SOUTH_PROVINCES]
     south = [v > nation_income for p, lat, v in munis if lat <= madrid_lat or p in SOUTH_PROVINCES]
-    n = round(10 * sum(north) / len(north))
-    m = round(10 * sum(south) / len(south))
+    n = spanish_dec1(100 * sum(north) / len(north))
+    m = spanish_dec1(100 * sum(south) / len(south))
     ranked = sorted((p for p in provinces if p["values"]["income"] is not None), key=lambda p: -p["values"]["income"])
     hi, lo = ranked[0], ranked[-1]
     ratio = spanish_dec1(hi["values"]["income"] / lo["values"]["income"])
     return [
-        f"Al norte de Madrid, {n} de cada 10 municipios superan la renta media de España. Al sur, {m} de cada 10.",
+        f"Al norte de la latitud de Madrid, el {n} % de los municipios tiene una renta por persona mayor que la media "
+        f"de España ({spanish_int(nation_income)} €). Al sur, el {m} %.",
         f"{hi['name']} tiene la renta más alta: {spanish_int(hi['values']['income'])} €.",
         f"{lo['name']}, la más baja: {spanish_int(lo['values']['income'])} €. {hi['name']} la multiplica por {ratio}.",
     ]

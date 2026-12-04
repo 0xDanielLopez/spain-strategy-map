@@ -115,8 +115,8 @@ class Findings(unittest.TestCase):
         munis = [("20", 43.0, 18000)] * 3 + [("20", 43.2, 9000)] * 2 + [("41", 37.0, 9000)] * 3 + [("41", 37.1, 16000)] \
             + [("35", 28.0, 20000)]
         out = simple.income_findings(provs, 15000, munis, 40.4)
-        self.assertEqual(out[0], "Al norte de Madrid, 6 de cada 10 municipios superan la renta media de España. "
-                                 "Al sur, 4 de cada 10.")  # north 3/5; south 2/5 (Canarias count as south)
+        self.assertEqual(out[0], "Al norte de la latitud de Madrid, el 60,0 % de los municipios tiene una renta por persona "
+                                 "mayor que la media de España (15.000 €). Al sur, el 40,0 %.")  # north 3/5; south 2/5 (Canarias count as south)
         self.assertEqual(out[1], "Norte tiene la renta más alta: 20.000 €.")
         self.assertEqual(out[2], "Sur, la más baja: 10.000 €. Norte la multiplica por 2,0.")
 

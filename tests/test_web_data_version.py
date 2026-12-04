@@ -53,3 +53,13 @@ class DataVersionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EveryPreloadTest(unittest.TestCase):
+    def test_every_data_preload_uses_the_page_data_version(self):
+        # a preload with another version than the script's d= downloads the JSON twice
+        for page in sorted(WEB.glob("*.html")):
+            html = page.read_text(encoding="utf-8")
+            ds = set(re.findall(r'src="[^"]+\.js\?[^"]*?\bd=(\d+)', html))
+            for v in re.findall(r'<link rel="preload" href="data/[^"?]+\?v=(\d+)"', html):
+                self.assertEqual({v}, ds, page.name)
