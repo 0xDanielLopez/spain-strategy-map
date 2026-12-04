@@ -33,6 +33,13 @@ class PersonajesPageTest(unittest.TestCase):
         self.assertIn('<a class="back"', JS)
         self.assertIn('href="./"', HTML)
 
+    def test_narrow_comunidad_table_fits(self):
+        m = re.search(r"@media \(max-width:760px\)\{(.*?)\n\}", CSS, re.S)
+        self.assertTrue(m)
+        narrow = m.group(1)
+        self.assertIn("table-layout:fixed", narrow)
+        self.assertIn(".mtab th.num{white-space:normal}", narrow)
+
     def test_js_links_resolve(self):
         links = set(re.findall(r"""['"`]((?:\.\./)?data/[A-Za-z0-9_/.-]+\.json)""", JS))
         self.assertEqual({"../data/simple.json", "../data/personajes.json"}, links)
