@@ -139,6 +139,15 @@ function onNav() {
   if (new URLSearchParams(h).has('m')) apply(hashCode());
   else if (!h) apply(null);
 }
+// .tnav anchors: scroll + focus WITHOUT touching location.hash (it holds #m=<code>); hrefs stay for no-JS.
+document.querySelector('.tnav')?.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]'), t = a && document.getElementById(a.getAttribute('href').slice(1));
+  if (!t || t.hidden) return;
+  e.preventDefault();
+  t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+  t.focus({ preventScroll: true });
+});
 
 function wire() {
   const tip = $('tip'), box = $('mapbox'), loc = (e) => { const r = cv().getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
