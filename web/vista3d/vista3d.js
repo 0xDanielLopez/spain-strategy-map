@@ -214,7 +214,9 @@ ${camBar('bar-r', `<label>Exageración <select id="exa" aria-label="Exageración
     const c = ST.color === 'alt' ? ALT(Math.max(0, E.elev[i])) : (COVER[E.cover[i]] && COVER[E.cover[i]].color ? hex2(COVER[E.cover[i]].color) : [200, 200, 195]);
     return foreign ? mix(c, MUTED, 0.6) : c;
   };
-  const hgt = (i) => (E.water[i] === 0 ? (Math.max(0, E.elev[i]) / 1000) * ST.exa : 0);
+  // Morocco hexagons (owner -2) under the Canarias inset stay at ground level (0 m): the inset sits on that strip.
+  const insB = E.insets[0], underInset = (i) => E.owner[i] === -2 && G.X[i] >= insB.x0 && G.X[i] <= insB.x1 && G.Y[i] >= insB.y0 && G.Y[i] <= insB.y1;
+  const hgt = (i) => (E.water[i] === 0 && !underInset(i) ? (Math.max(0, E.elev[i]) / 1000) * ST.exa : 0);
   const layer = hexLayer(G, { h: hgt, col, sel: () => ST.sel });
   const legendRamp = [0, 500, 1000, 1500, 2000, 2500].map((v) => ({ c: rgbs(ALT(v)), l: v === 0 ? '0 m' : v === 2500 ? '2.500 m' : '' }));
   let sync;

@@ -102,6 +102,11 @@ class Vista3dPageTest(unittest.TestCase):
         for k in ("county", "counties"):
             self.assertIn(k, w)
 
+    def test_morocco_under_canarias_inset_is_flat(self):
+        self.assertIn("underInset", JS)
+        self.assertRegex(JS, r"E\.owner\[i\] === -2 && G\.X\[i\] >= insB\.x0")
+        self.assertRegex(JS, r"const hgt = \(i\) => \(E\.water\[i\] === 0 && !underInset\(i\)")
+
 
 if __name__ == "__main__":
     unittest.main()
