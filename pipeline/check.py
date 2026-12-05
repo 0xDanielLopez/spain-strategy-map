@@ -1251,9 +1251,9 @@ def check_simple(r: Report, web_dir: Path) -> None:
             r.fail(f"simple_more.json: invalid JSON ({exc})")
         msize = mpath.stat().st_size
         (r.ok if msize < 1_000_000 else r.fail)(f"simple_more.json: {msize / 1e6:.2f} MB (limit 1.0 MB)")
-        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more", "broadband_more", "affiliates_more"]
+        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more", "broadband_more", "affiliates_more", "irpf_more"]
         miss = [k for k in want if not more.get(k)]
-        (r.ok if not miss else r.fail)("simple_more.json: has the eight panel blocks" + (f" (missing: {miss})" if miss else ""))
+        (r.ok if not miss else r.fail)("simple_more.json: has the nine panel blocks" + (f" (missing: {miss})" if miss else ""))
         stray = [k for k in want if k in doc]
         (r.ok if not stray else r.fail)("simple.json: none of the panel-only *_more blocks" + (f" (still there: {stray})" if stray else ""))
     cols = (doc.get("munis") or {}).get("cols") or []
@@ -1398,6 +1398,23 @@ def check_simple(r: Report, web_dir: Path) -> None:
         s_all = sum(v for v in ak["total"] if v is not None)
         (r.ok if s_all <= nat.get("total", 0) and 21_000_000 <= nat.get("total", 0) <= 25_000_000 and isinstance(am.get("undistributed"), int)
          else r.fail)(f"simple.json: affiliates_more: the municipalities add up to {s_all} and the national total is {nat.get('total')} (between 21 and 25 million, never below the municipalities)")
+    im = more.get("irpf_more") or {}
+    bc = im.get("by_code") or {}
+    by_row = {r_[0]: r_ for r_ in rows}
+    ok = (im.get("keys") == ["declarations", "gross", "net"] and isinstance(bc, dict) and isinstance(im.get("year"), int)
+          and all(isinstance(v, list) and len(v) == 3 and all(isinstance(x, int) and x > 0 for x in v) for v in bc.values())
+          and isinstance(im.get("nation"), dict))
+    (r.ok if ok else r.fail)("simple.json: irpf_more has, per municipality, the declarations and the mean gross and disposable income per declaration (whole euros, above 0) and a national value")
+    if ok:
+        (r.ok if 2800 <= len(bc) <= 3100 else r.fail)(f"simple.json: irpf_more has {len(bc)} municipalities (between 2,800 and 3,100: the ones of more than 1,000 inhabitants of the AEAT list)")
+        stray = [c for c in bc if c not in by_row or by_row[c][3] in ("15", "16")]
+        (r.ok if not stray else r.fail)(f"simple.json: irpf_more only has municipalities of the map outside País Vasco and Navarra ({len(stray)} wrong, e.g. {stray[:3]})")
+        odd = [c for c, v in bc.items() if not (5_000 <= v[1] <= 200_000 and 0.5 * v[1] <= v[2] < v[1])]
+        (r.ok if not odd else r.fail)(f"simple.json: irpf_more: gross income between 5,000 and 200,000 euros and the disposable one below it ({len(odd)} wrong, e.g. {odd[:3]})")
+        nat = im["nation"]
+        s_decl = sum(v[0] for v in bc.values())
+        (r.ok if 25_000 <= nat.get("gross", 0) <= 40_000 and 0.5 * nat.get("gross", 0) <= nat.get("net", 0) < nat.get("gross", 0) and 0 < s_decl <= nat.get("declarations", 0)
+         else r.fail)(f"simple.json: irpf_more: national mean {nat.get('gross')} / {nat.get('net')} euros and {nat.get('declarations')} declarations, the municipalities add up to {s_decl} (never above the national total)")
     j = cols.index("companies") if "companies" in cols else None
     cm = more.get("companies_more") or {}
     if j is None:

@@ -204,13 +204,19 @@ def _xlsx_rows(path, sheet: str):
         if rid is None:
             raise ValueError(f"{Path(path).name}: sheet {sheet!r} not found")
         target = "xl/" + rels[rid].lstrip("/").removeprefix("xl/")
-        strings = [("".join(t.text or "" for t in si.iter(XLSX_NS + "t"))) for si in ET.fromstring(zf.read("xl/sharedStrings.xml"))]
+        strings = ([("".join(t.text or "" for t in si.iter(XLSX_NS + "t"))) for si in ET.fromstring(zf.read("xl/sharedStrings.xml"))]
+                   if "xl/sharedStrings.xml" in zf.namelist() else [])  # absent when every text is inline (Apache POI files)
         with zf.open(target) as f:
             for _, el in ET.iterparse(f):
                 if el.tag != XLSX_NS + "row":
                     continue
                 row = {}
                 for c in el:
+                    if c.get("t") == "inlineStr":
+                        text = "".join(t.text or "" for t in c.iter(XLSX_NS + "t"))
+                        if text:
+                            row[re.match(r"[A-Z]+", c.get("r")).group()] = text
+                        continue
                     v = c.find(XLSX_NS + "v")
                     if v is None or v.text is None:
                         continue

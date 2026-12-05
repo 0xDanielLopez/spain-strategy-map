@@ -89,12 +89,12 @@ class MunicipioChangesTest(unittest.TestCase):
 
     def test_no_em_dash_and_wiring(self):
         self.assertNotIn("—", MOD.read_text(encoding="utf-8"))
-        self.assertIn("import { changesHTML, changesInner } from './cambios.js?v=2'", JS)
+        self.assertIn("import { changesHTML, changesInner } from './cambios.js?v=3'", JS)
         # series start after simple.json is parsed (never compete with it) and fill the strip in place
         self.assertLess(JS.index("prepare(await res.json());"), JS.index("fetch(dataURL('../data/simple_series.json'))"))
         self.assertIn("current.fillSeries()", JS)
         self.assertIn("const fillSeries", JS)
-        self.assertIn("simple/simple.js?v=34&", HTML)
+        self.assertIn("simple/simple.js?v=35&", HTML)
         self.assertIn("simple/simple.css?v=9", HTML)
 
 

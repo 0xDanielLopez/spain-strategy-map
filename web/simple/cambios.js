@@ -21,6 +21,7 @@ const SOURCES = [
   { short: 'Interior, municipales', keys: ['turnout_2023'] },
   { short: 'Transformación Digital, SETELECO (banda ancha)', keys: ['density'], more: 'broadband_more' },
   { short: 'Seguridad Social, afiliados', keys: ['unemployment'], more: 'affiliates_more' },
+  { short: 'AEAT, IRPF por municipios', keys: ['income'], more: 'irpf_more', hasRow: (m, row) => !!m.by_code[row[0]] },
   { short: 'ISPA, retribuciones', keys: ['mayor_pay'] },
 ];
 const CHANGE_ORDER = ['income', 'age_mean', 'elderly', 'household', 'density'];
@@ -29,7 +30,7 @@ const DEC = { income: 0, density: 0, age_mean: 1, elderly: 1, household: 1 };
 const NOTE = { income: 'En euros de cada año, sin quitar la inflación.', density: 'La serie es del Atlas del INE (superficie de Eurostat GISCO). La cifra grande de la ficha es del Censo de 2026.' };
 
 export function sourceDate(src, ctx) {
-  if (src.more) { const m = ctx.MORE && ctx.MORE[src.more]; return m ? m.month + ' de ' + m.year : ''; }
+  if (src.more) { const m = ctx.MORE && ctx.MORE[src.more]; return m ? (m.month ? m.month + ' de ' + m.year : 'ejercicio ' + m.year) : ''; }
   const k = src.keys.find((x) => ctx.IND_BY[x]);
   if (!k) return '';
   const ind = ctx.IND_BY[k];
@@ -88,7 +89,7 @@ function body(ctx, code, name) {
 
 function datesHTML(ctx, row) {
   const { esc, COL, IND_BY } = ctx;
-  const have = SOURCES.filter((s) => (!s.more || sourceDate(s, ctx)) && s.keys.some((k) => IND_BY[k] && isNum(row[COL[k]])));
+  const have = SOURCES.filter((s) => (!s.more || (sourceDate(s, ctx) && (!s.hasRow || s.hasRow(ctx.MORE[s.more], row)))) && s.keys.some((k) => IND_BY[k] && isNum(row[COL[k]])));
   return have.map((s) => `<li><span>${esc(s.short)}</span><b>${esc(sourceDate(s, ctx))}</b></li>`).join('');
 }
 

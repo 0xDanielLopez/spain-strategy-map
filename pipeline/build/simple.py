@@ -32,7 +32,7 @@ from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
 from ..sources.ine_ipva import change_since_base
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "setelec_cobertura", "ss_afiliados", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "setelec_cobertura", "ss_afiliados", "aeat_irpf", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json", "simple_more.json"]
 
@@ -544,6 +544,24 @@ def affiliates_more(rows: list[list], aff: dict) -> dict:
             "outside_map": sum(1 for c in ms if c not in codes)}
 
 
+IRPF_KEYS = ("declarations", "gross", "net")  # panel lines under `income`: returns, gross income and disposable income per return
+
+
+def irpf_more(rows: list[list], irpf: dict) -> dict:
+    """Panel lines under `income`, not an indicator: the AEAT's IRPF statistics by municipality (fiscal year 2024), only for the
+    municipalities of more than 1,000 inhabitants of the common tax territory (no País Vasco, no Navarra): the others have no entry
+    and say "sin dato en esta estadística". `by_code[code]` = [declarations, gross, net]: the number of returns and the mean gross
+    and disposable income PER RETURN in euros (a joint return counts once and covers two taxpayers: not per person, not per household).
+    Keyed by INE code and not one value per row: only 2,900 municipalities have it and `simple_more.json` is capped at 1 MB.
+    `nation` = the AEAT's own total. `outside_map` = codes of the AEAT list the map does not have."""
+    ms = irpf["municipalities"]
+    codes = {r[0] for r in rows}
+    by_code = {c: [m[k] for k in IRPF_KEYS] for c, m in sorted(ms.items()) if c in codes}
+    nat = irpf["nation"]
+    return {"year": int(irpf["year"]), "keys": list(IRPF_KEYS), "by_code": by_code,
+            "nation": {k: nat[k] for k in IRPF_KEYS}, "outside_map": sum(1 for c in ms if c not in codes)}
+
+
 MIX_KEYS = ("salary", "pensions", "unemployment", "benefits", "other")  # the five sources of income, ine_income_sources
 
 
@@ -681,9 +699,18 @@ def affiliates_credit(aff: dict) -> str:
     return (f"Afiliados a la Seguridad Social: último día de {aff['month']} de {aff['year']}. Origen de los datos: Seguridad Social.{tail}")
 
 
+def irpf_credit(irpf: dict) -> str:
+    """Origin of the IRPF files (the AEAT asks to cite the source and the date of the last update, and not to distort the content)."""
+    def dmy(d):
+        return f"{d[8:10]}-{d[5:7]}-{d[:4]}"
+    dates = " y ".join(f"{what} del {dmy(d)}" for what, d in (("ficheros", irpf.get("file_date")), ("páginas", irpf.get("page_date"))) if d)
+    return f"Estadística de los declarantes del IRPF por municipios, ejercicio {irpf['year']}. Origen de los datos: Agencia Tributaria (AEAT)." + (f" Última actualización: {dates}." if dates else "")
+
+
 def build() -> None:
     ispa = load_interim("ispa")
     aff = load_interim("ss_afiliados")
+    irpf = load_interim("aeat_irpf")
     cov = load_interim("setelec_cobertura")
     paro = load_interim("sepe_paro")
     interior = load_interim("interior_municipales")
@@ -840,7 +867,7 @@ def build() -> None:
 
     vintage = load_interim_payload("ine_series")["vintage"]
     doc = {
-        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + broadband_credit(cov) + " " + affiliates_credit(aff) + " " + LIMITS_CREDIT,
+        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + broadband_credit(cov) + " " + affiliates_credit(aff) + " " + irpf_credit(irpf) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
                  "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023, "rent_change": int(ipva["latest"]), "interior_balance": 2024, "census_unemployment": int(emp["year"]), "companies": int(dirce["year"]), "gini": int(gini_doc["year"]), "pensions_income": int(mix_doc["year"]),
@@ -864,6 +891,7 @@ def build() -> None:
         "income_mix_more": income_mix_more(rows, mix_doc, int(mix_doc["year"])),
         "broadband_more": broadband_more(rows, cov),
         "affiliates_more": affiliates_more(rows, aff),
+        "irpf_more": irpf_more(rows, irpf),
     }
     for name, d, limit in (("simple.json", doc, MAX_BYTES), ("simple_more.json", more, MORE_MAX_BYTES)):
         size = len(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode())

@@ -5,7 +5,7 @@
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 import { FACT_FILES, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from '../home/facts.js?v=2'; // the same builders as the front-page panel
-import { changesHTML, changesInner } from './cambios.js?v=2'; // the strip "Lo que ha cambiado" at the top of the card
+import { changesHTML, changesInner } from './cambios.js?v=3'; // the strip "Lo que ha cambiado" at the top of the card
 
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
@@ -586,8 +586,25 @@ function affiliatesMore(row) {
     <p class="m-yr">Trabajadores afiliados en alta el último día de ${m.month} de ${m.year}. Es un recuento de afiliaciones: la fuente no dice si el municipio es el del centro de trabajo o el de residencia, así que no se divide entre los habitantes. Si la fuente oculta una cifra de 1 a 4 personas, el total sale como «al menos» y esa cifra, sin dato. El Régimen General no incluye los sistemas especiales Agrario y del Hogar. España: ${NF0.format(m.nation.total)} afiliados, ${NF0.format(m.nation.self)} autónomos (${NF1.format(m.nation.self_share)} %), con al menos ${NF0.format(m.undistributed)} que no están en ningún municipio. Seguridad Social.</p>`;
 }
 
+// IRPF declarations under the income card (AEAT, fiscal year 2024). Figures PER RETURN (a joint return counts once and covers two taxpayers), only for municipalities of more than 1,000 inhabitants of the common tax territory: the rest say "sin dato en esta estadística", never 0. Aggregates of a municipality, nothing about people.
+const IRPF_LABELS = { declarations: 'Declaraciones del IRPF', gross: 'Renta bruta media por declaración', net: 'Renta disponible media por declaración' };
+const NA_IRPF = 'sin dato en esta estadística';
+const FORAL_CCAA = ['15', '16']; // Navarra, País Vasco: they have their own tax authority and the AEAT does not publish them
+function irpfMore(row) {
+  const m = MORE.irpf_more;
+  if (!m) return '';
+  const v = m.by_code[row[0]], foral = FORAL_CCAA.includes(row[3]);
+  const li = (k, i) => `<li><span>${IRPF_LABELS[k]}</span><b>${v ? NF0.format(v[i]) + (k === 'declarations' ? '' : ' €') : NA_IRPF}</b></li>`;
+  const why = v ? '' : foral
+    ? 'La Agencia Tributaria no publica esta estadística de Navarra ni del País Vasco: tienen su propia hacienda. '
+    : 'La Agencia Tributaria solo la publica para municipios de más de 1.000 habitantes. ';
+  const n = m.nation;
+  return `<ul class="m-bench">${m.keys.map((k, i) => li(k, i)).join('')}</ul>
+    <p class="m-yr">Declaraciones del IRPF del ejercicio ${m.year}. Son cifras por declaración, no por persona ni por hogar: una declaración conjunta cuenta una vez y cubre hasta dos titulares. La renta bruta suma todas las rentas, también las exentas. La renta disponible es la bruta menos el impuesto y las cotizaciones sociales. ${why}España, sin País Vasco ni Navarra: ${NF0.format(n.declarations)} declaraciones, ${NF0.format(n.gross)} € de renta bruta media y ${NF0.format(n.net)} € de renta disponible media. Agencia Tributaria.</p>`;
+}
+
 // the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
-const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore, density: broadbandMore, unemployment: affiliatesMore };
+const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore, density: broadbandMore, unemployment: affiliatesMore, income: irpfMore };
 let moreLoaded = false; // true once simple_more.json answered (or failed): the lines are then final
 
 function measureHTML(ind, row, lead) {
