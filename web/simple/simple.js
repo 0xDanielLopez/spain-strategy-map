@@ -559,8 +559,18 @@ function companiesMore(row) {
     <p class="m-yr">Empresas activas a 1 de enero de ${m.year}. Cada empresa cuenta en el municipio de su sede, no donde tiene sus locales. No incluye agricultura ni pesca, administración pública, comunidades de propietarios ni servicio doméstico. Los grupos solo se publican en municipios de unos 1.000 habitantes o más: en los demás, o si el INE oculta la cifra, sale sin dato. Por 1.000 habitantes: empresas entre habitantes de 2025. España: ${(NF1.format(m.nation.commerce))} % comercio, transporte y hostelería, ${(NF1.format(m.nation.industry))} % industria, ${(NF1.format(m.nation.construction))} % construcción. INE, tabla 4721.</p>`;
 }
 
+// Broadband and 5G coverage under the density (SETELECO: share that CAN get the service, not those that have it; fibre and 100 Mbps count households, 5G counts people; sin dato = "sin dato", never 0).
+const BB_LABELS = { fiber: 'Fibra hasta el hogar (% de los hogares)', mbps100: 'Red fija de 100 Mbps o más (% de los hogares)', g5: 'Red móvil 5G (% de la población)' };
+function broadbandMore(row) {
+  const m = MORE.broadband_more, i = IDX[row[0]];
+  if (!m) return '';
+  const li = (k) => `<li><span>${BB_LABELS[k]}</span><b>${isNum(m.rate[k][i]) ? NF1.format(m.rate[k][i]) + ' %' : NA}</b></li>`;
+  return `<ul class="m-bench">${m.keys.map(li).join('')}</ul>
+    <p class="m-yr">Cobertura a ${m.month} de ${m.year}: lo que se puede contratar, no lo que se tiene contratado. La fibra y los 100 Mbps cuentan hogares (Censo de 2021) y se miden en hora punta. El 5G cuenta personas. España: ${NF1.format(m.nation.fiber)} % con fibra, ${NF1.format(m.nation.mbps100)} % con 100 Mbps o más y ${NF1.format(m.nation.g5)} % con 5G. Ministerio para la Transformación Digital y de la Función Pública.</p>`;
+}
+
 // the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
-const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore };
+const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore, density: broadbandMore };
 let moreLoaded = false; // true once simple_more.json answered (or failed): the lines are then final
 
 function measureHTML(ind, row, lead) {

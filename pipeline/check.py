@@ -1201,9 +1201,9 @@ def check_simple(r: Report, web_dir: Path) -> None:
             r.fail(f"simple_more.json: invalid JSON ({exc})")
         msize = mpath.stat().st_size
         (r.ok if msize < 1_000_000 else r.fail)(f"simple_more.json: {msize / 1e6:.2f} MB (limit 1.0 MB)")
-        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more"]
+        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more", "broadband_more"]
         miss = [k for k in want if not more.get(k)]
-        (r.ok if not miss else r.fail)("simple_more.json: has the six panel blocks" + (f" (missing: {miss})" if miss else ""))
+        (r.ok if not miss else r.fail)("simple_more.json: has the seven panel blocks" + (f" (missing: {miss})" if miss else ""))
         stray = [k for k in want if k in doc]
         (r.ok if not stray else r.fail)("simple.json: none of the panel-only *_more blocks" + (f" (still there: {stray})" if stray else ""))
     cols = (doc.get("munis") or {}).get("cols") or []
@@ -1311,6 +1311,21 @@ def check_simple(r: Report, web_dir: Path) -> None:
                 if None not in xs and not 98 <= sum(xs) <= 102:
                     bad += 1
             (r.ok if bad == 0 else r.fail)(f"simple.json: the five sources of income add up to 100 % where all are present ({bad} do not)")
+    bm = more.get("broadband_more") or {}
+    keys3 = bm.get("keys") or []
+    rate = bm.get("rate") or {}
+    ok = (keys3 == ["fiber", "mbps100", "g5"] and all(len(rate.get(k) or []) == len(rows) for k in keys3)
+          and isinstance(bm.get("nation"), dict) and bm.get("year") == 2025
+          and bm.get("denominator") == {"fiber": "households", "mbps100": "households", "g5": "population"})
+    (r.ok if ok else r.fail)("simple.json: broadband_more has fibre and 100 Mbps (households) and 5G (population) per municipal row (June 2025) and a national value for each")
+    if ok:
+        for k in keys3:
+            have = sum(v is not None for v in rate[k])
+            (r.ok if have >= 8000 else r.fail)(f"simple.json: broadband_more {k} has a value for {have} municipalities (at least 8,000: SETELECO)")
+        out = [v for k in keys3 for v in rate[k] if v is not None and not 0 <= v <= 100]
+        (r.ok if not out else r.fail)("simple.json: broadband_more values are between 0 and 100 %")
+        nat = bm["nation"]
+        (r.ok if all(isinstance(nat.get(k), (int, float)) and 80 <= nat[k] <= 100 for k in keys3) else r.fail)(f"simple.json: national broadband_more is {nat} (between 80 and 100 %)")
     j = cols.index("companies") if "companies" in cols else None
     cm = more.get("companies_more") or {}
     if j is None:

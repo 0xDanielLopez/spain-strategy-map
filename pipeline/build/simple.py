@@ -32,7 +32,7 @@ from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
 from ..sources.ine_ipva import change_since_base
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "setelec_cobertura", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json", "simple_more.json"]
 
@@ -502,6 +502,21 @@ def companies_more(rows: list[list], dirce: dict, terms: dict, outside: list[str
             "outside_map": len(outside)}
 
 
+BROADBAND_KEYS = ("fiber", "mbps100", "g5")  # panel lines: fibre to the home, 100 Mbps or more, 5G (% of households with coverage)
+
+
+def broadband_more(rows: list[list], cov: dict) -> dict:
+    """Panel lines under `density`, not an indicator: the share of the households of each municipality that have coverage of
+    fibre to the home and of a fixed network of 100 Mbps or more, and the share of the population that has 5G coverage
+    (SETELECO, June 2025; households of the INE 2021 census layer, population of INE 2024: the ministry measures mobile
+    coverage on people, and `denominator` says which is which). Per municipal row in row order, % with 1 decimal, null = sin dato, never 0. Spain: the ministry's
+    own national figure (household-weighted, checked against the municipalities by the source)."""
+    ms = cov["municipalities"]
+    rate = {k: [(ms.get(r[0]) or {}).get(k) for r in rows] for k in BROADBAND_KEYS}
+    return {"year": int(cov["year"]), "month": cov["month"], "keys": list(BROADBAND_KEYS), "denominator": dict(cov["denominator"]), "rate": rate,
+            "nation": {k: round(cov["nation"][k], 1) for k in BROADBAND_KEYS}}
+
+
 MIX_KEYS = ("salary", "pensions", "unemployment", "benefits", "other")  # the five sources of income, ine_income_sources
 
 
@@ -626,8 +641,15 @@ def ispa_credit(ispa: dict) -> str:
             f"Transformación Digital y de la Función Pública. Última actualización del fichero: {when}.")
 
 
+def broadband_credit(cov: dict) -> str:
+    """Origin of the coverage file (the Ministry asks for the origin); the data are those of the month named."""
+    return (f"Cobertura de banda ancha y 5G: {cov['month']} de {cov['year']}. Origen de los datos: Ministerio para la "
+            f"Transformación Digital y de la Función Pública.")
+
+
 def build() -> None:
     ispa = load_interim("ispa")
+    cov = load_interim("setelec_cobertura")
     paro = load_interim("sepe_paro")
     interior = load_interim("interior_municipales")
     turnout, electores = turnout_by_code(interior)
@@ -783,7 +805,7 @@ def build() -> None:
 
     vintage = load_interim_payload("ine_series")["vintage"]
     doc = {
-        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + LIMITS_CREDIT,
+        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + broadband_credit(cov) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
                  "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023, "rent_change": int(ipva["latest"]), "interior_balance": 2024, "census_unemployment": int(emp["year"]), "companies": int(dirce["year"]), "gini": int(gini_doc["year"]), "pensions_income": int(mix_doc["year"]),
@@ -805,6 +827,7 @@ def build() -> None:
         "companies_more": companies_more(rows, dirce, dterms, dirce_outside),
         "gini_more": gini_more(rows, p80p20, int(gini_doc["year"])),
         "income_mix_more": income_mix_more(rows, mix_doc, int(mix_doc["year"])),
+        "broadband_more": broadband_more(rows, cov),
     }
     for name, d, limit in (("simple.json", doc, MAX_BYTES), ("simple_more.json", more, MORE_MAX_BYTES)):
         size = len(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode())

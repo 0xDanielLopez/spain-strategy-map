@@ -84,7 +84,7 @@ class MunicipioChangesTest(unittest.TestCase):
         self.assertLess(JS.index("prepare(await res.json());"), JS.index("fetch(dataURL('../data/simple_series.json'))"))
         self.assertIn("current.fillSeries()", JS)
         self.assertIn("const fillSeries", JS)
-        self.assertIn("simple/simple.js?v=31&", HTML)
+        self.assertIn("simple/simple.js?v=32&", HTML)
         self.assertIn("simple/simple.css?v=9", HTML)
 
 
