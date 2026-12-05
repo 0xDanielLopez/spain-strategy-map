@@ -86,7 +86,7 @@ function prepare() {
     n.mw_live = live.reduce((a, r) => a + (r.mw || 0), 0); n.n_live = live.length;
     n.parados = (n.reactors || []).filter((r) => r.cese).map((r) => ({ n: r.n, mw: r.mw, cese: r.cese }));
   });
-  NOTAS = { distancia: HO.meta.distance, ring: NU.meta.rings.note, nearest_nuc: 'Cada municipio a 30 km o menos se asigna a la central más cercana; El Cabril, que es un almacén, no tiene zonas. Un municipio entre dos zonas solo se cuenta en la más cercana.', pop: 'Población de los municipios según el mapa base (INE, censo anual de población, 2026).' };
+  NOTAS = { distancia: HO.meta.distance, ring: NU.meta.rings.note, nearest_nuc: 'Cada municipio a 30 km o menos de una central se cuenta en una sola: en la central en funcionamiento más cercana o, si no hay ninguna en funcionamiento a esa distancia, en la parada más cercana. El Cabril, que es un almacén, no tiene zonas.', pop: 'Población de los municipios según el mapa base (INE, censo anual de población, 2026).' };
 }
 
 function footer() {
