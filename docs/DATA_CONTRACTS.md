@@ -1390,6 +1390,36 @@ There are no trains in Canarias.
   `counts` equal to the items, licence and credit in `meta`.
 
 
+### radares.json (radares de la DGT)
+
+Source `dgt_radares` (`pipeline/sources/dgt_radares.py`): the DATEX II 1.0 file `PredefinedLocationsPublication/radares` of the DGT's National
+Access Point (licence "Creative Commons Attribution" on the dataset page; terms of use at `https://www.dgt.es/contenido/aviso-legal/`), cached as
+`data/raw/dgt_radares/radares.xml` (2 MB). Builder `pipeline/build/radares.py` (needs only the interim `dgt_radares`). The file has two sets:
+`CabinasCinemometro` (690 fixed cameras, a point each) and `CinemometrosVelocidadMedia` (47 average-speed sections, a segment each). The road is
+`roadNumber`, the kilometre point is `referencePointDistance` (metres in the file, km here), the direction is `directionNamed` (named for about 4 of
+10; the rest have none and the layer says nothing about it). A section is placed at the middle of its two ends and keeps the kilometre points of
+both. The DGT does not cover Cataluña or the Basque Country (they have their own traffic services): no camera there, and `meta.note` says so. 21
+cameras share road, kilometre point and type with another (kept: the inventory has them as separate entries). The file's own `publicationTime`
+is kept as `meta.published`; it is older than the download date.
+
+```jsonc
+{ "meta": {"date": "2026-12-05", "published": "2025-12-18", "attribution": "...", "license": "CC BY", "source": "https://nap.dgt.es/en/dataset/radares-fijos-dgt",
+           "terms": "https://www.dgt.es/contenido/aviso-legal/", "note": "La DGT no cubre Cataluña ni el País Vasco (...)",
+           "counts": {"total": 737, "fixed": 690, "section": 47}},
+  "kinds": ["Radar fijo", "Radar de tramo"],
+  "items": [["A-2", -1.9449, 41.3033, 0, 202.33, null, "Zaragoza"]] }
+```
+
+- `items[]`: `[road, lon, lat, kind, km, km_end, direction]` sorted by road, then km; `lon`, `lat` 4 decimals (about 10 m); `kind` indexes `kinds` (0 fixed,
+  1 section); `km` the kilometre point (the start of a section); `km_end` the end of a section (`null` for a fixed camera); `direction` the named
+  direction of travel, title-cased, or `""`. The front page projects `lon`, `lat` with `projection.json` (as it does for the stations).
+- Front page: layer "Radares de la DGT" (`ly=radars`): loaded only when the layer is turned on; 737 points (more than 500) are drawn on the top
+  canvas, no DOM markers (a red circle for a fixed camera, a violet diamond for a section); tooltip = road, type, kilometre point and direction;
+  the credit and the coverage note (no Cataluña, no País Vasco) are in the sources line.
+- `check`: 500 cameras or more, each with a road, a position in Spain, a type and a kilometre point, the two type names, `counts` equal to the items,
+  file under 90 kB, licence, DGT credit, https source and the coverage note in `meta`.
+
+
 ### safety.json
 
 ```jsonc
