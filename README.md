@@ -77,7 +77,7 @@ Fases F0 (mapa base), F1 (lentes del INE), F2 (ciudades), F3 (capas del mapa) y 
   comunidades y municipios.
 
 - Capas del mapa: red principal esquemática de carreteras y ferrocarril, puertos y aeropuertos (con pasajeros
-  por aeropuerto, sin toneladas en los puertos), centrales nucleares, hidroeléctricas y de gas del inventario de 2021, y patrimonio mundial y parques
+  por aeropuerto, sin toneladas en los puertos), centrales nucleares, hidroeléctricas y de gas del inventario de 2021, estaciones de tren de Renfe (Cercanías y Larga y Media Distancia), y patrimonio mundial y parques
   nacionales. Tres Consejeros más: energía, infraestructuras y patrimonio y parques.
 
 - Nuevas lentes: vivienda (viviendas no principales y turísticas del Censo 2021 y de la estadística experimental del INE, plazas turísticas, viviendas por km2), población (llegadas desde el extranjero, variación de extranjeros 2021-2026, nacidos en el extranjero) y seguridad (infracciones penales y robos con fuerza en domicilios por 1.000 habitantes). La seguridad solo cubre los 427 municipios que publica Interior, así que muchos hexágonos salen sin dato, nunca con 0. Son hechos registrados por la policía, no miden la seguridad real ni cuentan a la población flotante.
@@ -173,6 +173,7 @@ Los ficheros salen en `web/data/city/<id>/` y no tocan los del mapa de España. 
 | [Eurostat avia_paoa](https://ec.europa.eu/eurostat/databrowser/view/avia_paoa/default/table) | Eurostat (datos de Aena) | Reutilización citando la fuente | Pasajeros por aeropuerto |
 | [Global Power Plant Database v1.3](https://datasets.wri.org/dataset/globalpowerplantdatabase) (2021) | World Resources Institute | CC BY 4.0 | Centrales nucleares, hidroeléctricas y de gas |
 | [Centrales nucleares de España](https://www.miteco.gob.es/es/energia/nuclear/centrales/espana.html) (fichero `data/nucleares/centrales.yaml`, revisado el 28-11-2026) | MITECO, BOE (7º Plan General de Residuos Radiactivos y Orden TED/864/2026), Enresa, World Nuclear Association; coordenadas de Wikidata | Hechos con fuente en el fichero; Wikidata CC0 | Capa de centrales nucleares: reactores, potencia neta, cierre real o previsto y zonas de emergencia del PLABEN |
+| [GTFS estático de Renfe](https://data.renfe.com/) (Cercanías y Larga y Media Distancia) | Renfe Operadora | CC BY 4.0 | Capa de estaciones de tren |
 | [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 | Patrimonio mundial y parques nacionales |
 | [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 | Personajes nacidos en cada municipio (artículos en Wikipedia) |
 | [Balance de Criminalidad](https://estadisticasdecriminalidad.ses.mir.es/) (cierres 2024 y 2025) | Ministerio del Interior, Portal Estadístico de Criminalidad | Reutilización comercial y no comercial, sin alterar el sentido de los datos. Origen de los datos: Portal Estadístico de Criminalidad. Interior no participa ni apoya este proyecto | Infracciones penales por tipo, en 427 municipios, provincias y comunidades |
