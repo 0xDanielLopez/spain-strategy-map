@@ -22,6 +22,7 @@ class CountTest(unittest.TestCase):
         c = capas.count_layers(SIMPLE, RES, NUC, HOS, EST)
         self.assertEqual(c["trains"], {"live": True})
         self.assertEqual(c["planes"], {"live": True})
+        self.assertEqual(c["quakes"], {"live": True})
         self.assertEqual(c["fuel"], {})
         self.assertEqual(c["weather"], {})
 

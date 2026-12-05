@@ -1232,7 +1232,7 @@ on and the tab is visible, one request at a time) and keeps the last data on err
 
 ### Earthquakes (IGN): `GET /quakes`
 
-Relay route for a future map layer (no page reads it yet; `web/` is untouched). Source: the "Últimos terremotos" page of the
+Relay route read by the front-page layer "Terremotos (10 días)" (`ly=quakes`, see below). Source: the "Últimos terremotos" page of the
 Instituto Geográfico Nacional (`ign.es/web/ign/portal/ultimos-terremotos`, table of the last 10 days, magnitude 1.5 or more
 or felt, UTC time and depth, no key). The GeoRSS feed `ign.es/ign/RssTools/sismologia.xml` is not used: it has no depth, no
 timezone and only the larger events. Licence: the IGN legal notice (`https://www.ign.es/ign/layoutIn/avisolegal.do`) says its
@@ -1259,6 +1259,13 @@ geographic data and derivatives are used under a licence "compatible con CC-BY 4
   live in each isolate's memory: at most 288 reads a day per isolate (24 h x 12), 0 while no page or cron calls `/quakes`
   (today none). With a custom domain on the Worker the same bound would hold per data centre.
 * The IGN revises events ("sujeta a modificaciones"): ids are not exposed; a client replaces the whole list on each read.
+* Front page: layer "Terremotos (10 días)" (`ly=quakes`, group "Riesgos" of the Capas panel, `{"live": true}` in `capas.json`): the page asks `/quakes` only
+  when the layer is turned on, and again when it is turned on after 5 min (no timer, no polling); "Mostrar todo" may turn it on (one request of about 9 kB),
+  so it is not in `LAYER_LIVE`. A failed read (network, non-200, no `quakes` array) calls `layerFailed('quakes')`. One circle per event on the top canvas, projected
+  with `projection.json` like radars and stations (the Canary Islands in their box): radius `2.4 + 2.2 * sqrt(mag - 1.5)` px, colour by age from the CSS variables
+  `--quake-1/2/3` (under 24 h strong, up to 4 days, older; each theme has its own). Tooltip = place, magnitude (1 decimal), depth in km and date and time in
+  Europe/Madrid with the words "hora peninsular"; with `stale: true` it adds "Datos de hace un rato". Sources line: "Terremotos: Instituto Geográfico Nacional (IGN),
+  licencia compatible con CC BY 4.0." (not "CC BY 4.0" alone, as above).
 * Tests: `live/worker/test/quakes.test.mjs` and `quakes_fail.test.mjs` with `live/worker/test/fixtures/quakes_ign_10dias.html`
   (the real table header and 16 rows of 05-12-2026, byte for byte).
 
@@ -1505,13 +1512,13 @@ Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; read
 ```jsonc
 { "meta": {"note": "..."},
   "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
-             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "stations": {"count": 1499}} }
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}} }
 ```
 
-- Always the 12 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
+- Always the 13 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
   nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items). `live: true` = trains and planes
-  in the air, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather): the page prints nothing. A number is never invented.
-- `check` (FAIL level): the 11 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
+  in the air and the quakes of the relay, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather): the page prints nothing. A number is never invented.
+- `check` (FAIL level): the 13 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
 - The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.
 
 
