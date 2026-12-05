@@ -5,6 +5,7 @@
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 import { FACT_FILES, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from '../home/facts.js?v=2'; // the same builders as the front-page panel
+import { changesHTML, changesInner } from './cambios.js?v=1'; // the strip "Lo que ha cambiado" at the top of the card
 
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
@@ -33,6 +34,8 @@ function fmt(v, key, f) {
 const signed = (n) => (n >= 0 ? '+' : '−') + NF0.format(Math.abs(n));
 
 /* ---------- data ---------- */
+let SER; // simple_series.json: undefined while it loads (after simple.json), null if it failed; the strip "Lo que ha cambiado" fills in when it arrives
+const changesCtx = () => ({ D, IND_BY, COL, SER, fmt, NF0, NF1, esc });
 let MORE = {}; // simple_more.json: the panel-only detail blocks (poverty_more, ...); {} if it fails to load, the lines are then left out
 let D, ROWS, N, COL = {}, IND = [], IND_BY = {}, PROV = {}, CODES = [], IDX = {}, CENT, SW, SH, YEARS, LAST;
 const cache = { vals: {}, sorted: {}, breaks: {}, z: null };
@@ -648,6 +651,7 @@ function showCard(root, code) {
       <h1 class="name">${esc(name)}</h1>
       <ul class="meta"><li>Provincia de ${esc(p ? p.name : '')}</li><li>${esc(p ? p.ccaa_name : '')}</li><li><b>${isNum(row[4]) ? NF0.format(row[4]) : NA}</b> habitantes <span class="muted">(2026)</span></li></ul>
     </header>
+    ${changesHTML(changesCtx(), code, row, name)}
     <section aria-labelledby="mh">
       <h2 class="h2" id="mh">Lo principal</h2>
       <div class="legend-strip" aria-label="Cómo leer las barras">
@@ -692,6 +696,11 @@ function showCard(root, code) {
   if (leadKey && !leadWaitsMore) focusLead();
   let touched = false; // once the reader scrolls, clicks or types, a late MORE never moves the focus
   if (leadWaitsMore) ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, () => { touched = true; }, { once: true, passive: true }));
+  // the strip draws with the income series at once; the other four series fill in when simple_series.json arrives (no focus, scroll or open state is touched)
+  const fillSeries = () => {
+    const el = $('changes-strip'); if (dead || !el) return;
+    el.innerHTML = changesInner(changesCtx(), code, row, name); el.removeAttribute('aria-busy');
+  };
   // fills the MORE lines in place (the articles, scroll, focus and open/closed state stay as they are)
   const fillMore = () => {
     if (dead) return;
@@ -746,7 +755,7 @@ function showCard(root, code) {
     };
     try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)); } catch (_) { done(false); }
   });
-  return { fillMore, destroy() { dead = true; if (io) io.disconnect(); map.destroy(); } };
+  return { fillMore, fillSeries, destroy() { dead = true; if (io) io.disconnect(); map.destroy(); } };
 }
 
 // the shared data files of the fact blocks, loaded together with the shared ?v=<d> so they come from the cache of the front page
@@ -783,6 +792,8 @@ async function boot() {
     const res = await fetch(dataURL('../data/simple.json')); // next to this script's folder, wherever the page lives
     if (!res.ok) throw new Error('http ' + res.status);
     prepare(await res.json());
+    // the series start once simple.json is in (they never compete with it); the strip fills in place when they arrive
+    fetch(dataURL('../data/simple_series.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((x) => { SER = x; if (current && current.fillSeries) current.fillSeries(); });
     moreP.then((m) => { MORE = m || {}; moreLoaded = true; if (current && current.fillMore) current.fillMore(); });
   } catch (err) {
     app.innerHTML = '<p class="loading">No se han podido cargar los datos. Recarga la página.</p>';
