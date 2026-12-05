@@ -2,6 +2,7 @@ import { trainsFrom, flightsFrom } from "./transform.js";
 import { parseForecast, parseWarnings } from "./weather.js";
 import { CITIES } from "./cities.js";
 import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
+import { parseQuakes, QUAKES_URL, QUAKES_SOURCE, QUAKES_LICENCE } from "./quakes.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
 const TIMEOUT_MS = 8000;
@@ -118,7 +119,25 @@ async function buildFuel(env) {
   }
 }
 
+// IGN page with the last 10 days of earthquakes (HTML table, no key). Cache API only, never KV.
+async function buildQuakes() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(QUAKES_URL, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const quakes = parseQuakes(await res.text());
+    return { source: QUAKES_SOURCE, licence: QUAKES_LICENCE, updated: new Date().toISOString(), stale: false, quakes };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const ROUTES = {
+  "/quakes": {
+    fresh: 300, // 5 min; the IGN edge sends s-maxage=120 but was seen serving a copy 56 min old, so "updated" is when the relay read it, not when the IGN last changed
+    build: buildQuakes,
+  },
   "/fuel": {
     fresh: 1800, // the source refreshes every 30 min
     build: buildFuel,

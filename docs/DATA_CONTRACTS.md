@@ -1223,6 +1223,38 @@ on and the tab is visible, one request at a time) and keeps the last data on err
 * Visible credit: "Tiempo: © AEMET" (links to the AEMET legal note) and "N avisos activos" (click opens the list; warning
   links open in a new tab with `rel=noopener`). The forecast text is shown as AEMET issued it.
 
+### Earthquakes (IGN): `GET /quakes`
+
+Relay route for a future map layer (no page reads it yet; `web/` is untouched). Source: the "Últimos terremotos" page of the
+Instituto Geográfico Nacional (`ign.es/web/ign/portal/ultimos-terremotos`, table of the last 10 days, magnitude 1.5 or more
+or felt, UTC time and depth, no key). The GeoRSS feed `ign.es/ign/RssTools/sismologia.xml` is not used: it has no depth, no
+timezone and only the larger events. Licence: the IGN legal notice (`https://www.ign.es/ign/layoutIn/avisolegal.do`) says its
+geographic data and derivatives are used under a licence "compatible con CC-BY 4.0" (credit the IGN as origin); the field
+`licence` carries that wording, never a plain "CC BY 4.0".
+
+* `GET /quakes` -> `{"source": string, "licence": string, "updated": ISO string (when the relay read the IGN, not when the IGN changed anything: its edge cache was seen serving a copy 56 min old), "stale": bool,
+  "quakes": [[lon, lat, mag, depth_km, time_iso, place]]}`. One tuple per event, newest first: `lon`/`lat` degrees as
+  published (4 decimals), `mag` number (IGN `Magnitud`, one decimal; the type, e.g. mbLg, is not kept), `depth_km` number
+  (0 is a value the IGN publishes for shallow or fixed-depth solutions; `null` only if the page prints none), `time_iso` UTC
+  `YYYY-MM-DDTHH:MM:SSZ` (the page's "Hora UTC" column, never the local one), `place` the IGN location string verbatim
+  (`ATLÁNTICO-CANARIAS`, `NE VILLAR DEL HUMO.CU`), `null` if empty.
+* Filter (`live/worker/src/quakes.js`): magnitude >= 1.5 and inside one of two boxes `[south, north, west, east]`:
+  peninsula, Baleares, Ceuta, Melilla and the near sea `[35.0, 44.5, -10.0, 5.0]`; Canary Islands and their sea
+  `[27.0, 29.8, -18.6, -13.0]`. Events named after a neighbour country's land (`.POR`, `.FRA`, `.MAC`, `.ARG`: the codes seen in the 10-day capture; any other country code would pass the filter) or
+  its sea region (`ATLÁNTICO-PORTUGAL`, `ATLÁNTICO-MADEIRA`) are dropped even inside a box. Madeira and the Azores fall outside.
+* Cache: the Cache API of the Worker, 5 min fresh and 6 h last good copy (the same layers as the other routes; no KV). If the
+  IGN fails, times out (8 s) or answers a page whose table does not parse (columns are found by header text; no table, missing
+  columns or no rows is an error, never an empty list), the last good copy is served with `"stale": true` and the header
+  `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`. Rows that do not parse
+  are skipped one by one.
+* Requests to the IGN with the cache (measured 05-12-2026: 170 events in the 10 days, 136 after the filter, 9 kB of JSON).
+  The relay is served from `workers.dev` (`LIVE_URL`), where the Cache API does nothing, so the 5 min cache and the stale copy
+  live in each isolate's memory: at most 288 reads a day per isolate (24 h x 12), 0 while no page or cron calls `/quakes`
+  (today none). With a custom domain on the Worker the same bound would hold per data centre.
+* The IGN revises events ("sujeta a modificaciones"): ids are not exposed; a client replaces the whole list on each read.
+* Tests: `live/worker/test/quakes.test.mjs` and `quakes_fail.test.mjs` with `live/worker/test/fixtures/quakes_ign_10dias.html`
+  (the real table header and 16 rows of 05-12-2026, byte for byte).
+
 ### projection.json
 
 Built by `pipeline/build/projection.py` (REQUIRES `_world`). Every constant `web/js/geo/projection.js` needs to
