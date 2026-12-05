@@ -44,10 +44,27 @@ const isPartial = (k) => { const c = COL[k]; let a = 0, all = 0; for (const r of
 const natWord = (k) => (IND[k] && IND[k].aggregate === 'median' ? 'mediana de los municipios con dato' : isPartial(k) ? `media de los ${N0.format(ROWS.reduce((n, r) => n + (isNum(r[COL[k]]) ? 1 : 0), 0))} municipios con dato` : 'media de España');
 const short = (k) => SHORT[k] || IND[k].label;
 
-Promise.all([getJSON('../data/simple.json'), getJSON('../data/informe.json')]).then(([s, i]) => { S = s; I = i; init(); })
-  .catch((e) => { $('loading').textContent = 'No se han podido cargar los datos (' + e.message + ').'; });
+// informe.json (6 kB) paints the KPIs, the views and the credits as soon as it arrives; simple.json (1 MB) fills in the map, chips, comunidades table and card later.
+// The two failures are separate: no informe.json = the old message; no simple.json = the report stays and the map box says so.
+const pI = getJSON('../data/informe.json'), pS = getJSON('../data/simple.json');
+pS.catch(() => {}); // handled below, once informe.json is in
+pI.then((i) => { I = i; initReport(); })
+  .then(() => pS.then((s) => { try { initMap(s); } catch (e) { mapFail(e); throw e; } }, mapFail))
+  .catch((e) => { if (!I) $('loading').textContent = 'No se han podido cargar los datos (' + e.message + ').'; else console.error(e); });
 
-function init() {
+function initReport() {
+  $('loading').hidden = true; $('report').hidden = false;
+  I.comunidades.forEach((c) => (CCN[c.code] = c.name));
+  kpis(); views(); credits();
+}
+function mapFail(e) {
+  const m = $('map-loading'); if (m) { m.textContent = 'No se ha podido cargar el mapa (' + e.message + ').'; m.hidden = false; }
+  $('map1').hidden = true; S = null;
+  $('mapa').dataset.fail = ''; // chips, legend and card stay hidden (see informe.css)
+}
+
+function initMap(s) {
+  S = s;
   S.munis.cols.forEach((c, n) => (COL[c] = n));
   S.indicators.forEach((i) => (IND[i.key] = i));
   ROWS = S.munis.rows;
@@ -57,11 +74,11 @@ function init() {
     const a = ROWS.map((r) => val(r, k)).filter(isNum).sort((x, y) => x - y);
     BRK[k] = [0.2, 0.4, 0.6, 0.8].map((q) => a[Math.floor(q * (a.length - 1))]);
   });
-  I.comunidades.forEach((c) => (CCN[c.code] = c.name));
   ROWS.forEach((r) => { const c = val(r, 'ccaa'); CC[c] = (CC[c] || 0) + 1; });
   ROWS.forEach((r) => PATHS.push(S.shapes.munis[r[0]] ? new Path2D(S.shapes.munis[r[0]]) : null));
-  $('loading').hidden = true; $('report').hidden = false;
-  kpis(); chips(); mapInit(); setKey(st.key); views(); credits();
+  delete $('mapa').dataset.wait; $('map-loading').hidden = true; $('map1').hidden = false; $('comunidades').hidden = false;
+  document.querySelectorAll('a[href="#comunidades"]').forEach((a) => (a.hidden = false));
+  chips(); mapInit(); setKey(st.key); credits();
 }
 
 const quint = (k, v) => { if (!isNum(v)) return 5; const b = BRK[k]; return v <= b[0] ? 0 : v <= b[1] ? 1 : v <= b[2] ? 2 : v <= b[3] ? 3 : 4; };
@@ -316,7 +333,7 @@ function views() {
 
 function credits() {
   const M = I.meta, li = [
-    ['Indicadores del mapa y de las comunidades', S.meta.sources + ' ' + M.licences.kpis],
+    ...(S ? [['Indicadores del mapa y de las comunidades', S.meta.sources + ' ' + M.licences.kpis]] : []),
     ['Elecciones (Congreso 2023)', M.sources.congreso2023],
     ['Terrorismo', M.sources.terrorismo + '. ' + M.licences.terrorismo + '.'],
     ['Hospitales y centrales nucleares', M.sources.servicios + ' ' + M.licences.hospitales],

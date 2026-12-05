@@ -68,6 +68,23 @@ class InformePageTest(unittest.TestCase):
         hits = [n for n in names if re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", text)]
         self.assertEqual(hits, [])
 
+    def test_report_does_not_wait_for_simple_json(self):
+        self.assertNotIn("Promise.all", JS)
+        self.assertIn("Cargando mapa", INDEX)
+        self.assertIn('id="map-loading"', INDEX)
+        self.assertIn("No se ha podido cargar el mapa", JS)
+        self.assertRegex(INDEX, r'<noscript>.*href="mapa\.html".*</noscript>')
+        self.assertIn('rel="preload" href="data/simple.json', INDEX)
+
+    def test_map_block_holds_its_room_and_reports_failures(self):
+        css = (WEB / "informe" / "informe.css").read_text(encoding="utf-8")
+        self.assertRegex(INDEX, r'id="mapa" data-wait')
+        for sel in ("#mapa[data-wait] #chips", "#mapa[data-wait] #card:empty", "#mapa[data-fail] #card"):
+            self.assertIn(sel, css)
+        self.assertRegex(css, r"#map-loading\{position:absolute")
+        self.assertIn("delete $('mapa').dataset.wait", JS)
+        self.assertIn("try { initMap(s); } catch (e) { mapFail(e); throw e; }", JS)
+
     def test_canonical_and_og_url(self):
         self.assertIn(f'<link rel="canonical" href="{SITE}">', INDEX)
         self.assertIn(f'<meta property="og:url" content="{SITE}">', INDEX)

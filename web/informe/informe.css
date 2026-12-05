@@ -93,3 +93,15 @@
 @media (max-width:760px){#mapbox{min-height:0}html,body{overflow-x:visible}}
 
 @media (max-width:760px){.kpis:not(.small) li:last-child{grid-column:auto}}
+
+/* Portada: while simple.json loads, keep the room the map block will take (no jumps) and hide the empty shells. */
+#map-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:56px 24px 0;text-align:center}
+#map-loading[hidden]{display:none}
+#mapa[data-wait] #chips{visibility:hidden;min-height:52px}
+#mapa[data-wait] #legend1,#mapa[data-wait] #card{visibility:hidden}
+#mapa[data-wait] #card:empty{min-height:840px}
+#mapa[data-fail] #chips,#mapa[data-fail] #legend1,#mapa[data-fail] #card{display:none}
+@media (max-width:1100px){#mapa[data-wait] #card:empty{min-height:0}}
+#mapa[data-wait] #src-mapa{width:520px;min-height:35px} /* the same box the source line takes once filled, so the header does not grow */
+@media (max-width:960px){#mapa[data-wait] #chips{min-height:98px}}
+@media (max-width:760px){#mapa[data-wait] #chips{min-height:138px}}
