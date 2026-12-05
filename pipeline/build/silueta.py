@@ -4,7 +4,7 @@ Source: GISCO LAU 2024 1:1 million (interim gisco_lau, rings in lon/lat), projec
 simple.json (MapProjection: main Albers 36/44, Canarias in its own Albers inset). Both are equal-area, so lengths are exact
 to about 1 % and areas are right. The card reads only the file of its own province.
 Coordinates are integers in units of 0,01 km. Each path is `M x y l dx dy ... z` (first point absolute, the rest relative),
-rings drawn with the even-odd rule (holes are rings too). The area in km2 is NOT computed here: it is the official figure the
+rings drawn with the even-odd rule (holes are rings too). The area in km2 is NOT computed here: it is the GISCO figure the
 project already has (counties.json land_km2, the same one the density uses; GISCO AREA_KM2 where that is missing).
 Format: see docs/DATA_CONTRACTS.md "silueta/".
 """

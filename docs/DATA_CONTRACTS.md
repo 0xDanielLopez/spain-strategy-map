@@ -491,7 +491,7 @@ fetches the file of its own province the first time (`data/silueta/<pp>.json?v=1
 until it arrives, or if it fails, the card draws the coarse shape of `simple.json` without scale bar or area.
 
 - File: `{"notice": "<GISCO credit>", "unit_km": 0.01, "m": {ine: [km2, path]}}`. `m` has every municipality of the province (8,132 in all, the same
-  as `counties.json`). Biggest file (Burgos) about 78 kB, 30 kB gzip; all 52 files together 1.9 MB, about 740 kB gzip; at most 200 kB per file
+  as `counties.json`). Biggest file (Burgos) 78,312 B, 31,559 B gzip -9; all 52 files together 1.9 MB, about 778 kB gzip -9 (measured per file, 05-12); at most 200 kB per file
   (`check` fails above).
 - `path`: `M x y l dx dy dx dy ... z` per ring, first point absolute and the rest relative, integers in units of 0,01 km, y down, rings drawn with the
   even-odd rule (holes are rings). Several rings = islands or separate parts. Drawn with `new Path2D(path)`; the first ring is the biggest.
@@ -499,9 +499,11 @@ until it arrives, or if it fails, the card draws the coarse shape of `simple.jso
   `projection.json`), but in km and without the scale to 1000 units. Both are equal-area, so lengths are exact to about 1 % and the scale bar of the card
   is in real km. Source rings: GISCO LAU 2024 at 1:1 million. Simplified with Douglas-Peucker at 2 units (20 m), which removes about 1.5 % of the
   points: the source is already generalised, so the outline keeps its detail. Secondary rings under 0,005 km2 are dropped.
-- `km2`: the OFFICIAL area, not computed from the outline: `land_km2` of `counties.json` (the figure the density uses), and the GISCO `AREA_KM2` for
-  the 2 municipalities without it. The area of the outline (equal-area projection, whole geometry) is within 10 % of it for all municipalities of 5 km2
-  or more but one; for the very small ones the 1:1 million outline is too coarse, which is why the card prints the official figure.
+- `km2`: the area of the municipality, not computed from the outline: `land_km2` of `counties.json` (the figure the density uses; it is the GISCO
+  `AREA_KM2` rounded to 1 decimal, not an official IGN or INE area), and the GISCO `AREA_KM2` for the 2 municipalities without it. The card prints it with
+  1 decimal (the source has no more; two decimals would be false precision). The area of the outline (equal-area projection, whole geometry) is within 10 %
+  of it for all municipalities of 5 km2 or more but one; for the very small ones the 1:1 million outline is too coarse, which is why the card prints the
+  GISCO figure.
 - `notice`: "Límites municipales: Eurostat GISCO, LAU 2024 1:1 millón, © EuroGeographics (uso no comercial); fuera de la licencia MIT de este proyecto." The files
   derive from GISCO: non-commercial use, with that notice visible (the card prints it in its footer line and the page in "Fuentes y licencias"), outside the MIT licence.
 - `check` (`check_silueta`): valid JSON, notice and `unit_km`, under 200 kB, one entry for every municipality of `counties.json` in the file of its

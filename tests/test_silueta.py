@@ -84,7 +84,7 @@ class Files(unittest.TestCase):
                 self.assertEqual(code[:2], f.stem)
                 self.assertTrue(RING.match(path), code)
                 if land.get(code):
-                    self.assertAlmostEqual(km2, land[code], delta=0.01)  # the official figure, rounded to 2 decimals
+                    self.assertAlmostEqual(km2, land[code], delta=0.01)  # the GISCO figure, 1 decimal
                 seen.add(code)
         self.assertEqual(seen, set(land))
 
@@ -110,13 +110,13 @@ class CardReadsThem(unittest.TestCase):
         self.assertTrue((WEB / "data" / "silueta" / "41.json").is_file())
 
     def test_scale_bar_area_and_notice_are_drawn_and_png_waits_for_the_outline(self):
-        self.assertIn("'Superficie ' + dec(a", self.JS)
+        self.assertIn("'Superficie ' + dec(R.km2, 1)", self.JS)
         self.assertIn("' km'", self.JS)
         self.assertIn("EuroGeographics", self.JS)
         self.assertGreaterEqual(self.JS.count("await silReady(code)"), 2)  # download and share
 
     def test_script_version_bumped(self):
-        self.assertIn("tarjeta/tarjeta.js?v=4&d=56", self.HTML)
+        self.assertIn("tarjeta/tarjeta.js?v=5&d=56", self.HTML)
 
 
 if __name__ == "__main__":

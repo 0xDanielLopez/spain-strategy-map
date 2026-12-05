@@ -82,15 +82,16 @@ function drawSil(c, x, y, w, h, fill, stroke) {
   ctx.save(); ctx.translate(x + (w - bw * s) / 2 - x0 * s, y + (h - bh * s) / 2 - y0 * s); ctx.scale(s, s); const p = new Path2D(M.shapes[c]);
   ctx.fillStyle = fill; ctx.fill(p); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2 / s; ctx.lineJoin = 'round'; ctx.stroke(p); } ctx.restore();
 }
-// Scale bar in km (the projection is equal-area: lengths are exact within about 1 %) and the official area of the municipality.
+// Scale bar in km (the projection is equal-area: lengths are exact within about 1 %) and the area of the municipality (GISCO, 1 decimal).
 function drawReal(R, x, y, w, h, fill, stroke) {
   const [x0, y0, x1, y1] = R.bb, bw = Math.max(x1 - x0, 1), bh = Math.max(y1 - y0, 1), fh = h - 50, s = Math.min(w / bw, fh / bh);
   ctx.save(); ctx.translate(x + (w - bw * s) / 2 - x0 * s, y + (fh - bh * s) / 2 - y0 * s); ctx.scale(s, s);
   ctx.fillStyle = fill; ctx.fill(R.path, 'evenodd'); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2 / s; ctx.lineJoin = 'round'; ctx.stroke(R.path); } ctx.restore();
   const pxkm = s / R.unit, nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], L = nice.filter((n) => n * pxkm <= bw * s * 0.5 && n * pxkm <= 300).pop() || nice[0], bx = x + (w - bw * s) / 2, by = y + h - 22;
   ctx.fillStyle = INK; ctx.fillRect(bx, by, L * pxkm, 5); ctx.fillRect(bx, by - 7, 3, 19); ctx.fillRect(bx + L * pxkm - 3, by - 7, 3, 19);
-  fitText(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', bx + L * pxkm + 14, by + 6, 120, 22, '600', INK);
-  const a = R.km2; fitText('Superficie ' + dec(a, a < 10 ? 2 : 1) + ' km²', x + w, by + 6, 300, 24, '700', DARK, 'right');
+  const sx = bx + L * pxkm + 14, sw = fitText(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', sx, by + 6, 120, 22, '600', INK);
+  // the area takes what the scale label leaves free (it shrinks instead of running into it); one decimal, as the source has
+  fitText('Superficie ' + dec(R.km2, 1) + ' km²', x + w, by + 6, Math.min(300, x + w - (sx + width(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', sw, '600') + 24)), 24, '700', DARK, 'right');
 }
 let MINI = null;
 function drawMini(c, x, y, w, base, dot) {
@@ -157,7 +158,7 @@ function page() {
   $('dl-png').onclick = download; $('share').onclick = share;
 }
 function footer() {
-  $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul><li>${esc(SI.meta.sources)}</li><li>${esc(SI.meta.shapes_note)} El contorno es el límite municipal de Eurostat GISCO (LAU 2024, 1:1 millón), © EuroGeographics, uso no comercial; la superficie es la oficial del municipio.</li></ul><p>Elaboración propia con datos del INE y otros organismos; el INE no participa ni respalda este mapa. Solo cifras agregadas por municipio, sin datos de personas.</p>`;
+  $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul><li>${esc(SI.meta.sources)}</li><li>${esc(SI.meta.shapes_note)} El contorno es el límite municipal de Eurostat GISCO (LAU 2024, 1:1 millón), © EuroGeographics, uso no comercial; la superficie es la de Eurostat GISCO, redondeada a 1 decimal.</li></ul><p>Elaboración propia con datos del INE y otros organismos; el INE no participa ni respalda este mapa. Solo cifras agregadas por municipio, sin datos de personas.</p>`;
   $('foot').parentElement.hidden = false;
 }
 
