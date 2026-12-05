@@ -569,8 +569,25 @@ function broadbandMore(row) {
     <p class="m-yr">Cobertura a ${m.month} de ${m.year}: lo que se puede contratar, no lo que se tiene contratado. La fibra y los 100 Mbps cuentan hogares (Censo de 2021) y se miden en hora punta. El 5G cuenta personas. España: ${NF1.format(m.nation.fiber)} % con fibra, ${NF1.format(m.nation.mbps100)} % con 100 Mbps o más y ${NF1.format(m.nation.g5)} % con 5G. Ministerio para la Transformación Digital y de la Función Pública.</p>`;
 }
 
+// Affiliates to the Seguridad Social under the registered unemployment (count of affiliations; the file does not say if the municipality is the workplace or the home, so no rate per inhabitant; "al menos" = lower bound, sin dato = "sin dato", never 0).
+const AFF_LABELS = { total: 'Afiliados a la Seguridad Social', general: 'Régimen General', self: 'Autónomos' };
+function affiliatesMore(row) {
+  const m = MORE.affiliates_more, i = IDX[row[0]];
+  if (!m) return '';
+  const val = (k) => {
+    const v = m.count[k][i];
+    if (!isNum(v)) return NA;
+    const low = k === 'total' && m.exact[i] === 0;
+    const share = k === 'self' && isNum(m.self_share[i]) ? ` (${NF1.format(m.self_share[i])} % del total)` : '';
+    return (low ? 'al menos ' : '') + NF0.format(v) + share;
+  };
+  const li = (k) => `<li><span>${AFF_LABELS[k]}</span><b>${val(k)}</b></li>`;
+  return `<ul class="m-bench">${m.keys.map(li).join('')}</ul>
+    <p class="m-yr">Trabajadores afiliados en alta el último día de ${m.month} de ${m.year}. Es un recuento de afiliaciones: la fuente no dice si el municipio es el del centro de trabajo o el de residencia, así que no se divide entre los habitantes. Si la fuente oculta una cifra de 1 a 4 personas, el total sale como «al menos» y esa cifra, sin dato. El Régimen General no incluye los sistemas especiales Agrario y del Hogar. España: ${NF0.format(m.nation.total)} afiliados, ${NF0.format(m.nation.self)} autónomos (${NF1.format(m.nation.self_share)} %), con ${NF0.format(m.undistributed)} que no están en ningún municipio. Seguridad Social.</p>`;
+}
+
 // the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
-const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore, density: broadbandMore };
+const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore, density: broadbandMore, unemployment: affiliatesMore };
 let moreLoaded = false; // true once simple_more.json answered (or failed): the lines are then final
 
 function measureHTML(ind, row, lead) {

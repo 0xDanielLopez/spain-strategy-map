@@ -1201,9 +1201,9 @@ def check_simple(r: Report, web_dir: Path) -> None:
             r.fail(f"simple_more.json: invalid JSON ({exc})")
         msize = mpath.stat().st_size
         (r.ok if msize < 1_000_000 else r.fail)(f"simple_more.json: {msize / 1e6:.2f} MB (limit 1.0 MB)")
-        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more", "broadband_more"]
+        want = ["poverty_more", "balance_more", "employment_more", "companies_more", "gini_more", "income_mix_more", "broadband_more", "affiliates_more"]
         miss = [k for k in want if not more.get(k)]
-        (r.ok if not miss else r.fail)("simple_more.json: has the seven panel blocks" + (f" (missing: {miss})" if miss else ""))
+        (r.ok if not miss else r.fail)("simple_more.json: has the eight panel blocks" + (f" (missing: {miss})" if miss else ""))
         stray = [k for k in want if k in doc]
         (r.ok if not stray else r.fail)("simple.json: none of the panel-only *_more blocks" + (f" (still there: {stray})" if stray else ""))
     cols = (doc.get("munis") or {}).get("cols") or []
@@ -1326,6 +1326,28 @@ def check_simple(r: Report, web_dir: Path) -> None:
         (r.ok if not out else r.fail)("simple.json: broadband_more values are between 0 and 100 %")
         nat = bm["nation"]
         (r.ok if all(isinstance(nat.get(k), (int, float)) and 80 <= nat[k] <= 100 for k in keys3) else r.fail)(f"simple.json: national broadband_more is {nat} (between 80 and 100 %)")
+    am = more.get("affiliates_more") or {}
+    ak = am.get("count") or {}
+    ok = (am.get("keys") == ["total", "general", "self"] and all(len(ak.get(k) or []) == len(rows) for k in am.get("keys", []))
+          and len(am.get("exact") or []) == len(rows) and len(am.get("self_share") or []) == len(rows)
+          and isinstance(am.get("nation"), dict) and isinstance(am.get("year"), int) and am.get("month") in
+          ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"))
+    (r.ok if ok else r.fail)("simple.json: affiliates_more has total, Régimen General and autónomos per municipal row, the exact flag, the share and a national value")
+    if ok:
+        have = sum(v is not None for v in ak["total"])
+        (r.ok if have >= 8000 else r.fail)(f"simple.json: affiliates_more has a total for {have} municipalities (at least 8,000: Seguridad Social)")
+        bad = sum(1 for i in range(len(rows)) if ak["total"][i] is None and (ak["general"][i] is not None or ak["self"][i] is not None or am["exact"][i] is not None))
+        bad += sum(1 for k in ak for v in ak[k] if v is not None and (not isinstance(v, int) or v < 0))
+        (r.ok if bad == 0 else r.fail)(f"simple.json: affiliates_more has no regime without a total and no negative count ({bad} wrong)")
+        part = sum(1 for i in range(len(rows)) if ak["total"][i] is not None and any(ak[k][i] is not None and ak[k][i] > ak["total"][i] for k in ("general", "self")))
+        (r.ok if part == 0 else r.fail)(f"simple.json: affiliates_more: no regime above its total ({part} wrong)")
+        sh = [v for v in am["self_share"] if v is not None]
+        (r.ok if all(0 <= v <= 100 for v in sh) and all(am["exact"][i] == 1 for i, v in enumerate(am["self_share"]) if v is not None) else r.fail)(
+            "simple.json: affiliates_more self_share is between 0 and 100 % and only where the total is exact")
+        nat = am["nation"]
+        s_all = sum(v for v in ak["total"] if v is not None)
+        (r.ok if s_all <= nat.get("total", 0) and 21_000_000 <= nat.get("total", 0) <= 25_000_000 and isinstance(am.get("undistributed"), int)
+         else r.fail)(f"simple.json: affiliates_more: the municipalities add up to {s_all} and the national total is {nat.get('total')} (between 21 and 25 million, never below the municipalities)")
     j = cols.index("companies") if "companies" in cols else None
     cm = more.get("companies_more") or {}
     if j is None:

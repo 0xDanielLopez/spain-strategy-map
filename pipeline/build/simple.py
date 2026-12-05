@@ -32,7 +32,7 @@ from ..core.store import WEB_DATA, load_interim, load_interim_payload, write_web
 from ..sources.ine_ipva import change_since_base
 from ..sources.ispa import ALCALDES
 
-REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "setelec_cobertura", "counties.json", "projection.json", "states.json", "infrastructure.json",
+REQUIRES = ["gisco_lau", "ine_series", "ispa", "sepe_paro", "interior_municipales", "ine_ipva", "ine", "ine_balance", "ine_migration", "ine_employment", "ine_dirce", "ine_gini", "ine_income_sources", "setelec_cobertura", "ss_afiliados", "counties.json", "projection.json", "states.json", "infrastructure.json",
             "wonders.json"]
 PRODUCES = ["simple.json", "simple_more.json"]
 
@@ -517,6 +517,33 @@ def broadband_more(rows: list[list], cov: dict) -> dict:
             "nation": {k: round(cov["nation"][k], 1) for k in BROADBAND_KEYS}}
 
 
+AFFILIATES_KEYS = ("total", "general", "self")  # panel lines under `unemployment`: all affiliates, Régimen General, autónomos
+
+
+def affiliates_more(rows: list[list], aff: dict) -> dict:
+    """Panel lines under `unemployment`, not an indicator: workers affiliated to the Seguridad Social ("en alta") on the last day of
+    the latest month published, by municipality. It counts affiliations; the file does not say whether a municipality is the
+    workplace or the residence, so there is NO rate per inhabitant and `nation` is a count. Per municipal row in row order:
+    `count[key]` = number (null = sin dato: the municipality is not in the file, or the figure is hidden by secrecy, 1 to 4 workers;
+    never 0). `exact[i]` = 1 when the total is exact, 0 when it is a lower bound (the hidden cells count 1 each), null without total.
+    `self_share` = autónomos as a % of the total with 1 decimal, only where the total is exact. `general` is the Régimen General
+    without the Agrario and Hogar special systems. `undistributed` = affiliates the file does not place in any municipality (it
+    includes non-professional carers): in `nation`, in no municipality. `outside_map` = codes of the file the map does not have."""
+    ms = aff["municipalities"]
+    count = {k: [(ms.get(r[0]) or {}).get(k) for r in rows] for k in AFFILIATES_KEYS}
+    exact = [None if (ms.get(r[0]) or {}).get("total") is None else int(bool(ms[r[0]]["exact"])) for r in rows]
+    share = []
+    for i, r in enumerate(rows):
+        tot, own = count["total"][i], count["self"][i]
+        share.append(round(own / tot * 100, 1) if exact[i] == 1 and tot and own is not None else None)
+    nat = aff["nation"]
+    codes = {r[0] for r in rows}
+    return {"year": int(aff["year"]), "month": aff["month"], "keys": list(AFFILIATES_KEYS), "count": count, "exact": exact, "self_share": share,
+            "nation": {"total": nat["total"], "general": nat["general"], "self": nat["self"], "self_share": round(nat["self"] / nat["total"] * 100, 1)},
+            "undistributed": sum(r["total"] for r in aff["undistributed"].values()),
+            "outside_map": sum(1 for c in ms if c not in codes)}
+
+
 MIX_KEYS = ("salary", "pensions", "unemployment", "benefits", "other")  # the five sources of income, ine_income_sources
 
 
@@ -647,8 +674,16 @@ def broadband_credit(cov: dict) -> str:
             f"Transformación Digital y de la Función Pública.")
 
 
+def affiliates_credit(aff: dict) -> str:
+    """Origin of the affiliates file (the Seguridad Social asks to cite the source and the date of the last update)."""
+    when = aff.get("file_date")
+    tail = f" Última actualización del fichero: {when[8:10]}-{when[5:7]}-{when[:4]}." if when else ""
+    return (f"Afiliados a la Seguridad Social: último día de {aff['month']} de {aff['year']}. Origen de los datos: Seguridad Social.{tail}")
+
+
 def build() -> None:
     ispa = load_interim("ispa")
+    aff = load_interim("ss_afiliados")
     cov = load_interim("setelec_cobertura")
     paro = load_interim("sepe_paro")
     interior = load_interim("interior_municipales")
@@ -805,7 +840,7 @@ def build() -> None:
 
     vintage = load_interim_payload("ine_series")["vintage"]
     doc = {
-        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + broadband_credit(cov) + " " + LIMITS_CREDIT,
+        "meta": {"sources": SOURCES + ispa_credit(ispa) + " " + interior_credit(interior) + " " + broadband_credit(cov) + " " + affiliates_credit(aff) + " " + LIMITS_CREDIT,
                  "points_sources": "Aeropuertos: OurAirports (dominio público). Puertos: Natural Earth (dominio público). "
                                    "Patrimonio Mundial: Wikidata (CC0).",
                  "years": {"income": 2024, "population": 2026, "series": [2015, 2024], "mayor_pay": ispa["ano"], "turnout_2023": 2023, "rent_change": int(ipva["latest"]), "interior_balance": 2024, "census_unemployment": int(emp["year"]), "companies": int(dirce["year"]), "gini": int(gini_doc["year"]), "pensions_income": int(mix_doc["year"]),
@@ -828,6 +863,7 @@ def build() -> None:
         "gini_more": gini_more(rows, p80p20, int(gini_doc["year"])),
         "income_mix_more": income_mix_more(rows, mix_doc, int(mix_doc["year"])),
         "broadband_more": broadband_more(rows, cov),
+        "affiliates_more": affiliates_more(rows, aff),
     }
     for name, d, limit in (("simple.json", doc, MAX_BYTES), ("simple_more.json", more, MORE_MAX_BYTES)):
         size = len(json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode())
