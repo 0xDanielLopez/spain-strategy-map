@@ -150,8 +150,8 @@ class CommittedFileTest(unittest.TestCase):
 class FrontPageTest(unittest.TestCase):
     def test_layer_is_wired_in_home_js_and_the_version_moved(self):
         js = (ROOT / "web" / "home" / "home.js").read_text(encoding="utf-8")
-        for needle in ("stations: false", "'fuel', 'stations'", "stations: ['🚉', 'Estaciones de tren', '']", "function setStations", "function drawStations",
-                       "data/estaciones.json", "setStations(e.target.checked)", "stationsAttr()"):
+        for needle in ("stations: false", "'stations', 'radars'];", "stations: ['🚉', 'Estaciones de tren', '']", "function setStations", "function drawStations",
+                       "data/estaciones.json", "setStations(on)", "stationsAttr()"):
             self.assertIn(needle, js)
         self.assertNotIn("—", js)
         html = (ROOT / "web" / "mapa.html").read_text(encoding="utf-8")

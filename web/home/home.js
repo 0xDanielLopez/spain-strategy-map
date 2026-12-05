@@ -1,7 +1,9 @@
 // Front page: full-screen map of real municipal boundaries (canvas), side panel, data chips and optional point and live layers.
 import { loadProjection } from '../js/geo/projection.js';
 import { liveUrl } from '../js/ext/live/config.js';
-import { MESES, monthLabel, trEur, dvDate, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from './facts.js?v=2'; // the fact blocks are shared with the full page (simple.js)
+import { MESES, monthLabel, trEur, dvDate, nuclearHTML as nuclearH, hospHTML as hospH, pmpHTML as pmpH, dvHTML as dvH, cpHTML as cpH, muniElecHTML as muniElecH } from './facts.js?v=2'; // the fact blocks are shared with the full page (simple.js), which keeps its emojis; the map draws them without (diseno-spec: no emojis in the map UI)
+const noEmo = (h) => h.replace(/(<p[^>]*>)(?:\p{Extended_Pictographic}\uFE0F?\s*)/gu, '$1');
+const nuclearHTML = (...a) => noEmo(nuclearH(...a)), hospHTML = (...a) => noEmo(hospH(...a)), pmpHTML = (...a) => noEmo(pmpH(...a)), dvHTML = (...a) => noEmo(dvH(...a)), cpHTML = (...a) => noEmo(cpH(...a)), muniElecHTML = (...a) => noEmo(muniElecH(...a));
 
 // data files carry the data version of the page (home.js?v=N&d=D -> data/x.json?v=D; home and simple share D so the cache is shared), so a cached older file never meets newer code
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
@@ -35,6 +37,15 @@ const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 const isNum = (v) => v != null && !Number.isNaN(v);
 const $ = (id) => document.getElementById(id);
 const css = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+// Colours the canvas needs from the theme: read from the CSS variables (html[data-theme]) when the theme is set, and again on every change.
+const TH = {};
+function readTheme() {
+  const o = { seq: [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')), nodata: css('--nodata', '#d6d2c8') };
+  Object.assign(TH, { halo: css('--halo', '#fff'), surface: css('--surface', '#fff'), edge: css('--edge', 'rgba(255,255,255,.75)'), veil: css('--veil', 'rgba(255,255,255,.5)'), veil2: css('--veil-2', 'rgba(238,241,237,.78)'),
+    hatchBg: css('--hatch-bg', '#ece9e1'), hatchLine: css('--hatch-line', '#bdb8ac'), cvLine: css('--cv-line', 'rgba(22,33,31,.82)'), cvLine2: css('--cv-line-2', 'rgba(22,33,31,.62)'),
+    ink: css('--ink', '#16211f'), land: css('--land', '#e8e4d8'), train: css('--train', '#0f766e'), trainLate: css('--train-late', '#d98a0b') }, o);
+}
+readTheme();
 
 let D, ROWS, PROJ_P = null, N, COL = {}, IND = [], IND_BY = {}, PROV = {}, CODES = [], IDX = {}, CENT, SW, SH, YEARS, LAST;
 function fmt(v, key) {
@@ -142,9 +153,11 @@ const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:h
 const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], nuclear: ['☢️', 'Centrales nucleares', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''], stations: ['🚉', 'Estaciones de tren', ''], radars: ['📸', 'Radares de la DGT', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
-const MQ = matchMedia('(max-width:760px)'); // one MediaQueryList: phone() runs thousands of times per redraw
+const MQ = matchMedia('(max-width:1099px)'); // one MediaQueryList: phone() runs thousands of times per redraw
 const phone = () => MQ.matches;
 const PR = () => innerWidth <= 1279 ? 324 : 384; // right pad: the side panel (300 px on tablets, 360 px on desktops) plus its margin
+const LPW = 324; // the Capas panel (300 px) plus its margin
+let DOCKH = 0; // height of the phone card (legend, bar, year), measured by an observer
 const sheetPx = () => document.body.classList.contains('sheet-peek') ? 68 : 48; // the closed sheet, or the peek
 let PATHS, BBOX, CANARY, colors, palette = [];
 const map = $('map'), cv = $('cv'), cvt = $('cvt'), gB = cv.getContext('2d'), gT = cvt.getContext('2d'), ov = $('ov'), tip = $('tip');
@@ -153,10 +166,11 @@ const view = { k: 1, cx: 500, cy: 460 };
 const VB = { x: 0, y: 0, w: 1, h: 1 }; // the box the view fits: the whole map, or the peninsula in Historia mode
 function pads() {
   if (TE.on) { if (phone()) { const open = $('panel').classList.contains('open'); return { l: 0, r: 0, t: 40, b: open ? H * 0.45 - 20 : sheetPx() + 20 + 84 }; } return { l: 0, r: PR(), t: 4, b: 12 + 96 + 8 }; }
-  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH + (HS.pobH || 0) }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : sheetPx()) + 110 }; }
-  if (HS.on) return { l: 0, r: PR(), t: 4, b: 12 + HS.barH + 8 + (HS.legH || 26) + 8 + (HS.pobH || 0) }; // the timeline bar and the legend above it
-  if (EL.on && EL.cards) { if (innerWidth <= 1099) return { l: 0, r: PR(), t: 172, b: 128 }; return { l: innerWidth < 1280 ? 270 : 330, r: PR(), t: 4, b: 128 }; } // the cards sit at the left (column), or in a strip above the map on tablets (761-1099 px)
-  return { l: 0, r: PR(), t: 4, b: 128 };
+  if (phone()) { const open = $('panel').classList.contains('open'); if (HS.on) return { l: 0, r: 0, t: 40, b: (open ? innerHeight * 0.45 + 8 : 48 + 48) + HS.barH + (HS.pobH || 0) }; return { l: 0, r: 0, t: 40, b: (open ? H * 0.45 - 20 : sheetPx()) + Math.max(84, DOCKH + 16) }; }
+  if (HS.on) return { l: 0, r: PR(), t: 4, b: 12 + HS.barH + 8 + 8 + (HS.pobH || 0) }; // the timeline bar (the legend has its own card at the right)
+  if (EL.on && EL.cards) { return { l: innerWidth < 1280 ? 270 : 330, r: PR(), t: 4, b: 128 }; } // the cards sit at the left (column)
+  const lpOn = !phone() && !$('lp').hidden && !$('lp').classList.contains('shut');
+  return { l: lpOn ? LPW : 0, r: PR(), t: 4, b: 84 }; // an open Capas panel always takes its own column, so it never covers land (it opens by itself only on wide screens)
 }
 function frame() { const p = pads(); const fw = W - p.l - p.r, fh = H - p.t - p.b; return { ox: p.l + fw / 2, oy: p.t + fh / 2, s0: Math.min(fw / VB.w, fh / VB.h) }; }
 const scale = () => frame().s0 * view.k;
@@ -177,28 +191,28 @@ function drawBase() {
   const s = scale(); gB.lineJoin = 'round';
   const groups = palette.map(() => []);
   const fr0 = frame(); for (let i = 0; i < N; i++) if (PATHS[i] && visible(i, fr0)) groups[colors[i]].push(i);
-  const cong = EL.on && elProvMode() && elReady(), edge = view.k >= 3 && !cong ? 'rgba(255,255,255,.75)' : null;
+  const cong = EL.on && elProvMode() && elReady(), edge = view.k >= 3 && !cong ? TH.edge : null;
   groups.forEach((list, k) => {
     gB.fillStyle = EL.on && EL.kind === 'g' && k === palette.length - 1 ? elHatch(s) : palette[k]; gB.strokeStyle = edge || palette[k]; gB.lineWidth = edge ? 0.5 / s : 0.6 / s;
     list.forEach((i) => { gB.fill(PATHS[i]); gB.stroke(PATHS[i]); });
   });
   if (cong) elDrawBorders();
-  if (!EL.on) { gB.fillStyle = 'rgba(255,255,255,.5)'; gB.fillRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]); } // the election views paint the Canary inset in full colour (the veil only marks it as an inset in the other views)
+  if (!EL.on) { gB.fillStyle = TH.veil; gB.fillRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]); } // the election views paint the Canary inset in full colour (the veil only marks it as an inset in the other views)
   gB.strokeStyle = css('--muted', '#5b6b68'); gB.lineWidth = 1 / s; gB.strokeRect(CANARY[0], CANARY[1], CANARY[2] - CANARY[0], CANARY[3] - CANARY[1]);
-  gB.fillStyle = css('--muted', '#5b6b68'); gB.font = '600 ' + 11 / s + 'px system-ui, sans-serif'; gB.textBaseline = 'top';
+  gB.fillStyle = css('--muted', '#5b6b68'); gB.font = '600 ' + 11 / s + 'px Geist, system-ui, sans-serif'; gB.textBaseline = 'top';
   gB.fillText('Canarias', CANARY[0] + 5 / s, CANARY[1] + 4 / s);
   if (SC.on) drawSections();
 }
 let hover = null;
 function outline(i, w, color, dash) {
   const s = scale(); gT.lineJoin = 'round'; gT.setLineDash([]);
-  gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = '#fff'; gT.stroke(PATHS[i]);
+  gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = TH.halo; gT.stroke(PATHS[i]);
   if (dash) gT.setLineDash([6 / s, 4 / s]);
   gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(PATHS[i]); gT.setLineDash([]);
   const o = i * 4, sw = (BBOX[o + 2] - BBOX[o]) * s, sh = (BBOX[o + 3] - BBOX[o + 1]) * s;
   if (Math.max(sw, sh) < 14) {
     const c = CENT[CODES[i]]; if (!c) return;
-    gT.beginPath(); gT.arc(c[0], c[1], 10 / s, 0, 6.2832); gT.lineWidth = 4 / s; gT.strokeStyle = '#fff'; gT.stroke();
+    gT.beginPath(); gT.arc(c[0], c[1], 10 / s, 0, 6.2832); gT.lineWidth = 4 / s; gT.strokeStyle = TH.halo; gT.stroke();
     gT.lineWidth = 2.2 / s; gT.strokeStyle = color; gT.stroke();
   }
 }
@@ -248,7 +262,7 @@ function bucketOf(v, b) { if (!isNum(v)) return 5; let k = 0; for (let i = 0; i 
 let UIR = null;
 function uiRects() {
   const m = map.getBoundingClientRect(), out = [];
-  for (const el of [document.querySelector('.dock'), $('panel'), $('note'), $('wnote'), $('layers'), $('hbtn')]) {
+  for (const el of [$('dock'), $('lcard'), $('panel'), $('note'), $('wnote'), $('lp'), $('hint'), $('hbtn')]) {
     if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
     out.push([r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]);
   }
@@ -406,7 +420,7 @@ function flashNote(msg) {
 }
 const noteBusy = () => noteT && $('note').classList.contains('warn');
 function layerFailed(k) {
-  st.layers[k] = false; const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = false;
+  st.layers[k] = false; syncLayersUI();
   drawNuclearRings(); placeMarks(); updateLabelsPlace(); renderAttr(); writeHash();
   flashNote('No se pudieron cargar los datos de esta capa. Prueba de nuevo en un rato.');
 }
@@ -760,9 +774,9 @@ function sprites(m, key, n, paint) {
 function trainSprite(ld, col, rot) {
   const ai = rot == null ? ANG : angIdx(rot), get = sprites(SPR.t, ld + col, ANG + 1, (i) => mkSprite(30, (g) => {
     const r = ld ? 6 : 4.2;
-    if (i < ANG) { g.save(); g.rotate(i / ANG * 6.2832); g.beginPath(); g.moveTo(0, -r - 5); g.lineTo(r * 0.9 + 1, -r + 1); g.lineTo(-r * 0.9 - 1, -r + 1); g.closePath(); g.lineWidth = 2.6; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); }
+    if (i < ANG) { g.save(); g.rotate(i / ANG * 6.2832); g.beginPath(); g.moveTo(0, -r - 5); g.lineTo(r * 0.9 + 1, -r + 1); g.lineTo(-r * 0.9 - 1, -r + 1); g.closePath(); g.lineWidth = 2.6; g.strokeStyle = TH.halo; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); }
     g.beginPath(); if (ld) g.rect(-r, -r, 2 * r, 2 * r); else g.arc(0, 0, r, 0, 6.2832);
-    g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = TH.halo; g.stroke();
   }));
   return get(ai);
 }
@@ -774,7 +788,7 @@ function drawTrains() {
     stepTrain(it, now);
     const [x, y] = toScreen(it.x, it.y);
     if (x < -16 || y < -16 || x > W + 16 || y > H + 16 || (!ph && x > W - 372)) continue;
-    const sp = trainSprite(it.t.net === 'ld' ? 1 : 0, lateTrain(it.t) ? '#d98a0b' : '#0f766e', it.rot), h = sp.width / 2;
+    const sp = trainSprite(it.t.net === 'ld' ? 1 : 0, lateTrain(it.t) ? TH.trainLate : TH.train, it.rot), h = sp.width / 2;
     const fade = Math.min(1, (now - it.born) / 900); if (fade < 1) gT.globalAlpha = fade;
     gT.drawImage(sp, Math.round(x * dpr - h), Math.round(y * dpr - h));
     if (fade < 1) gT.globalAlpha = 1;
@@ -857,7 +871,7 @@ document.addEventListener('visibilitychange', () => {
   radarKick();
 });
 function planeSprite(col, rot) {
-  return sprites(SPR.p, col, ANG, (i) => mkSprite(26, (g) => { g.rotate(i / ANG * 6.2832); g.scale(14, 14); g.lineWidth = 2.6 / 14; g.strokeStyle = '#fff'; g.stroke(PLANE); g.fillStyle = col; g.fill(PLANE); }))(angIdx(rot));
+  return sprites(SPR.p, col, ANG, (i) => mkSprite(26, (g) => { g.rotate(i / ANG * 6.2832); g.scale(14, 14); g.lineWidth = 2.6 / 14; g.strokeStyle = TH.halo; g.stroke(PLANE); g.fillStyle = col; g.fill(PLANE); }))(angIdx(rot));
 }
 function drawPlanes(now) {
   if (HS.on || !st.layers.planes || !P.items.length) return;
@@ -932,18 +946,18 @@ function drawRadar(now) {
   const sel = HS.on ? null : radarSelItem(), kind = RS.sel && RS.sel.kind;
   if (sel) {
     if (kind === 'plane') stepPlane(sel, now); else stepTrain(sel, now);
-    const col = kind === 'plane' ? planeColor(sel.f.alt_ft) : lateTrain(sel.t) ? '#d98a0b' : '#0f766e';
+    const col = kind === 'plane' ? planeColor(sel.f.alt_ft) : lateTrain(sel.t) ? TH.trainLate : TH.train;
     const pts = sel.hist.map((q) => toScreen(q[0], q[1])); pts.push(toScreen(sel.x, sel.y));
     if (pts.length > 1) {
       gT.setTransform(dpr, 0, 0, dpr, 0, 0); gT.lineJoin = 'round'; gT.lineCap = 'round';
-      for (const [w, c] of [[5, 'rgba(255,255,255,.85)'], [2.4, col]]) { gT.beginPath(); pts.forEach((q, i) => (i ? gT.lineTo(q[0], q[1]) : gT.moveTo(q[0], q[1]))); gT.lineWidth = w; gT.strokeStyle = c; gT.stroke(); }
+      for (const [w, c] of [[5, TH.halo], [2.4, col]]) { gT.beginPath(); pts.forEach((q, i) => (i ? gT.lineTo(q[0], q[1]) : gT.moveTo(q[0], q[1]))); gT.lineWidth = w; gT.strokeStyle = c; gT.stroke(); }
     }
   }
   drawTrains(); drawPlanes(now);
   if (sel) {
     const [x, y] = toScreen(sel.x, sel.y);
     gT.setTransform(dpr, 0, 0, dpr, 0, 0);
-    gT.beginPath(); gT.arc(x, y, 13, 0, 6.2832); gT.lineWidth = 4.5; gT.strokeStyle = '#fff'; gT.stroke(); gT.lineWidth = 2; gT.strokeStyle = css('--ink', '#16211f'); gT.stroke();
+    gT.beginPath(); gT.arc(x, y, 13, 0, 6.2832); gT.lineWidth = 4.5; gT.strokeStyle = TH.halo; gT.stroke(); gT.lineWidth = 2; gT.strokeStyle = css('--ink', '#16211f'); gT.stroke();
     placeCard(x, y);
   }
 }
@@ -1042,7 +1056,7 @@ function fuelLine(prov) {
   if (!st.layers.fuel || !FU.d || !FU.d.by_province) return '';
   const bp = FU.d.by_province[String(prov).padStart(2, '0')], nm = FU.d.nation && FU.d.nation.gasoleoA_mean;
   if (!bp || !isNum(bp.gasoleoA_mean)) return '';
-  return `<p class="cap m-extra m-fuel">⛽ Media de su provincia hoy: gasóleo A ${esc(EUR3(bp.gasoleoA_mean))} €/l${isNum(nm) ? ` (España ${esc(EUR3(nm))})` : ''}</p>`;
+  return `<p class="cap m-extra m-fuel">Media de su provincia hoy: gasóleo A ${esc(EUR3(bp.gasoleoA_mean))} €/l${isNum(nm) ? ` (España ${esc(EUR3(nm))})` : ''}</p>`;
 }
 function fuelAttr() {
   if (!st.layers.fuel || SC.on) return '';
@@ -1081,7 +1095,7 @@ function drawStations() {
   if (HS.on || !st.layers.stations || !ST.items.length) return;
   gT.setTransform(dpr, 0, 0, dpr, 0, 0);
   const lim = phone() ? W + 4 : W - 372, a = view.k >= 4 ? 4 : view.k >= 2 ? 3 : 2.2;
-  gT.fillStyle = '#1d4e89'; gT.strokeStyle = '#fff'; gT.lineWidth = 1;
+  gT.fillStyle = '#1d4e89'; gT.strokeStyle = TH.halo; gT.lineWidth = 1;
   for (const it of ST.items) {
     const [x, y] = toScreen(it.x, it.y);
     if (x < -4 || y < -4 || x > lim || y > H + 4) continue;
@@ -1286,7 +1300,7 @@ function wxMerge(list) { // same level + title + area (different CAP files, no d
 }
 function wxPanelHTML() {
   const d = WX.data, ws = (d && Array.isArray(d.warnings) ? d.warnings : []), total = wxTotal();
-  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">⛅ Tiempo hoy</div><h2 class="p-h">${esc(plural(total, 'aviso activo', 'avisos activos'))} de AEMET</h2>`;
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Tiempo hoy</div><h2 class="p-h">${esc(plural(total, 'aviso activo', 'avisos activos'))} de AEMET</h2>`;
   h += `<p class="p-sub">Avisos oficiales por zona, del más grave al menos. Se actualizan solos cada 30 minutos.${d && d.updated ? ' Datos de las ' + esc(HHMM(Date.parse(d.updated))) + '.' : ''}</p>`;
   const groups = WX_LEVELS.map(([k, n]) => [k, n, ws.filter((w) => w.level === k)]); const rest = ws.filter((w) => !WX_LEVELS.some(([k]) => k === w.level));
   if (rest.length) groups.push(['otro', 'Sin nivel', rest]);
@@ -1330,7 +1344,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2); W = w; H = h;
   if (HS.on && HS.data) histBarFit();
   [cv, cvt].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; });
-  clamp(); redraw(); posHistBtn(); 
+  clamp(); redraw();
 }
 /* hit test */
 const probe = document.createElement('canvas').getContext('2d');
@@ -1430,21 +1444,24 @@ function mapLabel() {
   cvt.setAttribute('aria-label', `Mapa de España por municipios: ${IND_BY[st.key].label}${yearOn(st.key) ? ', ' + yearLabel(st.yi) : ''}. Pulsa un municipio para abrir su ficha.`);
 }
 function renderBar() {
-  const cur = SC.on ? SC.key : st.key, view3 = !SC.on && (EL.on || PS.on || TE.on), dis = (k) => (SC.on && !scHas(k) ? ' disabled' : '');
-  const mainBtns = MAIN.map((k) => `<button class="chip${cur === k && !view3 ? ' on' : ''}" data-k="${k}" aria-pressed="${cur === k && !view3}"${dis(k)}>${IND_BY[k].icon} ${SHORT[k]}</button>`).join('');
-  const other = !view3 && !MAIN.includes(cur);
-  $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
+  const cur = SC.on ? SC.key : st.key, name = !SC.on && EL.on ? 'Elecciones' : !SC.on && PS.on ? 'Personajes' : SHORT[cur];
+  $('bar').innerHTML = `<button type="button" class="cby" id="cby" aria-haspopup="true" aria-expanded="false">${svgI('palette')}<span class="cby-l">Colorear por</span><b>${esc(name)}</b>${svgI('chevron-down', 'ic chev')}</button>`;
+}
+function legendCard(title, src) {
+  $('lctitle').textContent = title; const e = $('lcsrc'); e.hidden = !src; e.textContent = src || '';
 }
 function renderLegend() {
-  $('legend').classList.remove('lg-a');
+  $('legend').classList.remove('lga');
   $('legend').classList.toggle('el', !!((EL.on && elReady() || PS.on && PS.data || TE.on && TE.data) && !SC.on && !HS.on));
-  if (TE.on && TE.data && !SC.on && !HS.on) { $('legend').innerHTML = teLegendHTML(); return; }
-  if (PS.on && PS.data && !SC.on && !HS.on) { $('legend').innerHTML = psLegendHTML(); return; }
-  if (EL.on && elReady() && !SC.on && !HS.on) { $('legend').innerHTML = elLegendHTML(); return; }
+  if (TE.on && TE.data && !SC.on && !HS.on) { legendCard('Terrorismo', ''); $('legend').innerHTML = teLegendHTML(); return; }
+  if (PS.on && PS.data && !SC.on && !HS.on) { legendCard('Personajes', ''); $('legend').innerHTML = psLegendHTML(); return; }
+  if (EL.on && elReady() && !SC.on && !HS.on) { legendCard('Elecciones', ''); $('legend').innerHTML = elLegendHTML(); return; }
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
-  if (!SC.on && !HS.on) { $('legend').classList.add('lg-a'); $('legend').innerHTML = bandLegend(key, b); return; }
+  const ind = IND_BY[key], ttl = ind.label + (ind.unit ? ` (${ind.unit})` : '') + (!SC.on && yearOn(key) ? ', ' + yearLabel(st.yi) : '');
+  if (!SC.on && !HS.on) { legendCard(ttl, 'Fuente: ' + String(ind.source || '').replace(/\.$/, '') + '.'); $('legend').classList.add('lga'); $('legend').innerHTML = bandLegend(key, b); return; }
+  legendCard(ind.label + (SC.on ? ', secciones censales' : ''), '');
   $('legend').innerHTML = labs.map((t, k) => `<li><i style="background:${palette[k]}"></i>${esc(t)}${k === 4 ? esc(unit) : ''}</li>`).join('');
 }
 // Legend A: each of the five bands names the lowest and highest value shown on the map for the municipalities inside it (same fmt() as the card),
@@ -1458,12 +1475,12 @@ function bandLegend(key, b) {
   }).join('') + `<li><i style="background:${palette[5]}"></i>${esc(NA)}</li>`;
 }
 function renderNat() {
+  $('lcmed').hidden = true; // only the indicator view has a figure for Spain
   if (SC.on) { const d = SC.d, k = SC.key, i = SC.ki; $('nat').innerHTML = `<span><b>${esc(d.name)}</b> · ${NF0.format(d.raw.sections.length)} secciones censales</span><span>${esc(SHORT[k])}: <b>${esc(fmt(d.raw.city[i], k) + unitTail(k))}</b> · municipio</span>`; return; }
-  if (EL.on || PS.on) { const pop0 = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6; $('nat').innerHTML = `<span><b>${NF1.format(pop0)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span>`; return; }
-  if (TE.on) { $('nat').innerHTML = `<span><b>${NF0.format(N)}</b> municipios</span>` + (TE.data ? `<span>Terrorismo: <b>${NF0.format(TE.data.meta.total)}</b> víctimas mortales</span>` : ''); return; }
-  const key = st.key, nv = nationOf(key).value;
-  const pop = ROWS.reduce((s, r) => s + (r[4] || 0), 0) / 1e6;
-  $('nat').innerHTML = `<span><b>${NF1.format(pop)} M</b> habitantes</span><span><b>${NF0.format(N)}</b> municipios</span><span title="${esc(natWord(key))}">${esc(SHORT[key])}${yearOn(key) ? ' ' + yearLabel(st.yi) : ''}: <b>${esc(fmt(nv, key) + unitTail(key))}</b> · ${esc(isPartial(key) && !isMedian(key) ? `media de ${NF0.format(nWithData(key))} municipios` : natWord(key))}</span>`;
+  if (EL.on || PS.on) { $('nat').innerHTML = ''; return; }
+  if (TE.on) { $('nat').innerHTML = (TE.data ? `<span>Terrorismo: <b>${NF0.format(TE.data.meta.total)}</b> víctimas mortales</span>` : ''); return; }
+  const key = st.key, nv = nationOf(key).value; $('nat').innerHTML = ''; // the figure for Spain goes in the legend card
+  const lm = $('lcmed'); lm.innerHTML = `${esc(NatWord(key))}: <b>${esc(fmt(nv, key) + unitTail(key))}</b>`; lm.hidden = false;
 }
 /* year control (every indicator with a series) */
 let playT = 0;
@@ -1502,8 +1519,8 @@ function trendHTML(codes) {
   const ends = L.map((a, k) => ({ k, i: last(a), v: a[last(a)] })), ty = ends.map((e) => Y(e.v) + 4);
   if (two) { const [u, d] = ty[0] <= ty[1] ? [0, 1] : [1, 0]; if (ty[d] - ty[u] < 13) ty[d] = ty[u] + 13; } // keep the two labels apart
   const paths = L.map((a, k) => `<path d="${line(a)}" fill="none" stroke="${col[k]}" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
-  const dots = ends.map((e) => `<circle cx="${X(e.i)}" cy="${Y(e.v)}" r="4" fill="${col[e.k]}" stroke="#fff" stroke-width="2"/>`).join('');
-  const sel = yearOn(key) && st.yi <= LAST ? L.map((a, k) => (isNum(a[st.yi]) ? `<circle cx="${X(st.yi)}" cy="${Y(a[st.yi])}" r="3" fill="#fff" stroke="${col[k]}" stroke-width="2"/>` : '')).join('') : '';
+  const dots = ends.map((e) => `<circle cx="${X(e.i)}" cy="${Y(e.v)}" r="4" fill="${col[e.k]}" style="stroke:var(--surface)" stroke-width="2"/>`).join('');
+  const sel = yearOn(key) && st.yi <= LAST ? L.map((a, k) => (isNum(a[st.yi]) ? `<circle cx="${X(st.yi)}" cy="${Y(a[st.yi])}" r="3" style="fill:var(--surface)" stroke="${col[k]}" stroke-width="2"/>` : '')).join('') : '';
   const above = (e) => !two || e.v > ends[1 - e.k].v || (e.v === ends[1 - e.k].v && e.k === 0);
   const txt = ends.map((e) => two ? `<text x="${X(e.i) + 8}" y="${ty[e.k]}" style="fill:var(--ink);font-weight:600">${esc(lab(e.v))}</text>` : `<text x="${X(e.i) - 8}" y="${above(e) ? Y(e.v) - 8 : Y(e.v) + 15}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(lab(e.v))}</text>`).join('');
   const name = CHART_NAME[key] || IND_BY[key].label;
@@ -1526,7 +1543,7 @@ function cmpRow(key) {
   const v = (x, c) => `<b class="${c}${isNum(x) ? '' : ' miss'}">${esc(isNum(x) ? fmt(x, key) + unitTail(key) : NA)}</b>`;
   const mx = Math.max(Math.abs(a), Math.abs(b)), bars = isNum(a) && isNum(b) && a >= 0 && b >= 0 && mx > 0
     ? `<div class="cmp-bars"><div class="track"><i class="ba" style="width:${Math.max(2, (a / mx) * 100)}%"></i></div><div class="track"><i class="bb" style="width:${Math.max(2, (b / mx) * 100)}%"></i></div></div>` : '';
-  return `<div class="cmp-r${key === st.key ? ' act' : ''}"><h3 class="cmp-l">${ind.icon} ${esc(SHORT[key])}${key === st.key && yearOn(key) ? ' · ' + esc(yearLabel(st.yi)) : ''}</h3><div class="cmp-v">${v(a, 'va')}${v(b, 'vb')}</div>${bars}${stripHTML2(key, a, b)}</div>`;
+  return `<div class="cmp-r${key === st.key ? ' act' : ''}"><h3 class="cmp-l">${esc(SHORT[key])}${key === st.key && yearOn(key) ? ' · ' + esc(yearLabel(st.yi)) : ''}</h3><div class="cmp-v">${v(a, 'va')}${v(b, 'vb')}</div>${bars}${stripHTML2(key, a, b)}</div>`;
 }
 function compareHTML() {
   const A = ROWS[st.sel], B = ROWS[st.cmp], pa = PROV[A[2]], pb = PROV[B[2]];
@@ -1557,6 +1574,7 @@ function fitBoth() {
   view.k = Math.max(1, Math.min(12, Math.min(fw / ((x1 - x0) * 1.5), fh / ((y1 - y0) * 1.5)) / f.s0)); view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2; clamp();
 }
 function renderPanel() {
+  shellSync();
   if (HS.on) { histPanel(); return; }
   if (TE.on) { tePanel(); return; }
   const key = st.key, ind = IND_BY[key], body = $('pbody'), tt = $('ptitle'); $('pval').textContent = '';
@@ -1576,7 +1594,7 @@ function renderPanel() {
     const hi = list.slice(0, 5), lo = list.slice(-5).reverse(), mx = Math.max(...list.map((x) => Math.abs(x.v))) || 1;
     const rows = (a, cls) => a.map((x) => `<li class="row"><span>${esc(x.n)}</span><div class="track ${cls}"><i style="width:${Math.max(3, Math.abs(x.v) / mx * 100)}%"></i></div><span class="row-v">${esc(fmt(x.v, key))}</span></li>`).join('');
     const lists = isMedian(key) && key === 'mayor_pay' ? '<p class="cap">Las provincias van por la mediana de sus municipios y muchas empatan en 0 €, por eso no hay lista de las 5 con menos.</p>' : partial(key) || yearOn(key) ? (partial(key) ? `<p class="cap">Este dato solo existe para ${esc(NF0.format(nWithData(key)))} municipios, no para todos. Por eso no hay lista de provincias.</p>` : '') : `<div class="bars"><h3>Las 5 provincias con más</h3><ul>${rows(hi, 'hi')}</ul><h3>Las 5 con menos</h3><ul>${rows(lo, 'lo')}</ul></div>`;
-    body.innerHTML = `<div class="eyebrow">${ind.icon} ${esc(SHORT[key])}</div><h2 class="p-h">${esc(head)}</h2><p class="p-sub">Haz clic en un municipio o en una etiqueta para ver su ficha.</p>${lists}`;
+    body.innerHTML = `<div class="eyebrow">${esc(SHORT[key])}</div><h2 class="p-h">${esc(head)}</h2><p class="p-sub">Haz clic en un municipio o en una etiqueta para ver su ficha.</p>${lists}`;
     syncCaret(); renderAttr(); return;
   }
   if (SC.on && st.sel != null && st.cmp == null) { scPanel(); return; }
@@ -1587,7 +1605,7 @@ function renderPanel() {
   body.innerHTML = `<button class="x" id="xbtn" aria-label="Volver a España de un vistazo">×</button>
   <h2 class="name">${esc(r[1])}</h2><p class="meta">${esc(p ? p.name : '')} · <b>${esc(NF0.format(r[4] || 0))}</b> habitantes</p>
   ${pickHTML()}${scButton(code)}${cityPageLink(code)}
-  <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}${povertyLine(st.sel, v)}${balanceLine(st.sel, v)}${employmentLine(st.sel, v)}${giniLine(st.sel, v)}${mixLine(st.sel, v)}${companiesLine(st.sel, v)}
+  <h3 class="m-lab">${esc(ind.label)}</h3><div class="m-val${isNum(v) ? '' : ' miss'}">${esc(fmt(v, key) + (isNum(v) ? unitTail(key) : ''))}</div>${mayorLine(st.sel, v)}${povertyLine(st.sel, v)}${balanceLine(st.sel, v)}${employmentLine(st.sel, v)}${giniLine(st.sel, v)}${mixLine(st.sel, v)}${companiesLine(st.sel, v)}
   <p class="m-sent">${esc(sentenceFor(key, v))}</p>${stripHTML(key, v)}<p class="cap">El punto es este municipio. La barra es donde están casi todos. La frase de arriba cuenta municipios, no personas.</p>
   ${panelFacts(code, r[2])}<ul class="kv"><li><span>${esc(NatWord(key))}</span><b>${esc(fmt(nat, key) + unitTail(key))}</b></li>${others.map((k) => `<li><span>${esc(SHORT[k])}</span><b>${esc(fmt(val(st.sel, k), k) + unitTail(k))}</b></li>`).join('')}</ul>
   ${trendHTML([code])}<a class="full" id="fullbtn" href="municipio.html#m=${esc(code)}&i=${esc(key)}">Ver ficha completa</a>`;
@@ -1667,6 +1685,7 @@ function select(code) {
 /* state in the hash: m = municipality, i = indicator, ly = layers */
 let booting = true;
 function writeHash() {
+  syncLayersUI();
   if (booting || HS.pending) return;
   const p = new URLSearchParams();
   if (HS.on) { p.set('h', HS.data.cortes[HS.ci].year); if (st.sel != null) p.set('m', CODES[st.sel]); histPobHash(p); commitHash(p.toString().replace(/%2C/gi, ','), p); return; }
@@ -1706,9 +1725,10 @@ function applyHash1() {
   const key = i && IND_BY[i] ? i : 'income', yn = YEARS.indexOf(+p.get('y')), yi = hasSeries(key) && yn >= 0 ? yn : snapIdx(key);
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
-    const on = ly.includes(k) && layerAvail(k); const cb = document.querySelector(`#lmenu [data-l="${k}"]`); if (cb) cb.checked = on;
+    const on = ly.includes(k) && layerAvail(k);
     if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'nuclear') { if (on !== st.layers.nuclear) setNuclear(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else if (k === 'stations') { if (on !== st.layers.stations) setStations(on); } else if (k === 'radars') { if (on !== st.layers.radars) setRadars(on); } else st.layers[k] = on;
   }
+  syncLayersUI();
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
   if (wantV && (!V.on || V.kind !== vk)) (vk === 'transp' ? openTransp : openSueldos)(); else if (!wantV && V.on) { V.on = false; renderPanel(); resize(); }
   const wantE = p.get('v') === 'elecciones';
@@ -1769,7 +1789,7 @@ function sueldosRows(g, notas) {
 }
 function sueldosGroup() { return V.data.grupos[Math.min(V.g, V.data.grupos.length - 1)]; }
 function sueldosHTML() {
-  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">💶 Sueldos públicos</div><h2 class="p-h sw-h">Cuánto cobra quien trabaja para lo público</h2><p class="p-sub">Euros brutos al año. Cada cifra con su fuente y su año; la nota de cada fila dice qué incluye.</p>`;
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Sueldos públicos</div><h2 class="p-h sw-h">Cuánto cobra quien trabaja para lo público</h2><p class="p-sub">Euros brutos al año. Cada cifra con su fuente y su año; la nota de cada fila dice qué incluye.</p>`;
   if (!V.data) return h + `<p class="cap">${V.err ? 'No se pudieron cargar los sueldos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
   const d = V.data, g = sueldosGroup(), r = sueldosRows(g, d.notas), a = d.alcaldes;
   h += `<div class="seg" role="group" aria-label="Grupo de sueldos">${d.grupos.map((x, i) => `<button type="button" data-sg="${i}" aria-pressed="${x === g}"${x === g ? ' class="on"' : ''}>${esc(GRP_SHORT[x.id] || x.titulo)}</button>`).join('')}</div>`;
@@ -1871,7 +1891,7 @@ function mayorLine(i, v) {
   // table is not in the data, so pay above the cap would read as a breach. The caps stay in the Sueldos view.
   return out.length ? `<p class="cap m-extra">${out.map(esc).join('<br>')}</p>` : '';
 }
-$('moremenu').addEventListener('click', (e) => { const a = e.target.closest('#m-transp, #m-elec'); if (!a) return; e.preventDefault(); wantPush(); $('moremenu').hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); if (a.id === 'm-transp') openTransp(); else openElec('c2023'); });
+$('snav').addEventListener('click', (e) => { const a = e.target.closest('#m-transp, #m-elec'); if (!a) return; e.preventDefault(); closeNav(); wantPush(); if (a.id === 'm-transp') openTransp(); else openElec('c2023'); });
 $('pbody').addEventListener('click', (e) => {
   if (!V.on) return;
   if (V.kind === 'transp') {
@@ -1943,7 +1963,7 @@ const elRefD = (r) => { const v = elRefV(r); return v > 0 ? (r.si - r.no) / v * 
 const elRefC = (d) => { let k = 0; while (k < EL_RE.length && d >= EL_RE[k]) k++; return k; };
 let hatchP = null;
 function elHatch(s) { // 'sin dato' fill: light grey with diagonal lines, 6 css px tile whatever the zoom
-  if (!hatchP) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#ece9e1'; g.fillRect(0, 0, 8, 8); g.strokeStyle = '#bdb8ac'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-1, 9); g.lineTo(9, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(7, 9); g.lineTo(9, 7); g.stroke(); hatchP = gB.createPattern(c, 'repeat'); }
+  if (!hatchP) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.fillStyle = TH.hatchBg; g.fillRect(0, 0, 8, 8); g.strokeStyle = TH.hatchLine; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-1, 9); g.lineTo(9, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(7, 9); g.lineTo(9, 7); g.stroke(); hatchP = gB.createPattern(c, 'repeat'); }
   try { hatchP.setTransform(new DOMMatrix().scale(1 / s)); } catch (e) {}
   return hatchP;
 }
@@ -1991,14 +2011,14 @@ function elBorders() {
 }
 function elDrawBorders() { // called by drawBase in Congreso mode, municipal strokes already left out
   const s = scale(), fr = frame();
-  if (EL.prov) { gB.fillStyle = 'rgba(255,255,255,.58)'; for (let i = 0; i < N; i++) if (PATHS[i] && ROWS[i][2] !== EL.prov && visible(i, fr)) gB.fill(PATHS[i]); }
-  gB.lineCap = 'round'; gB.lineJoin = 'round'; gB.strokeStyle = 'rgba(22,33,31,.82)'; gB.lineWidth = 1.15 / s; gB.stroke(elBorders().all);
+  if (EL.prov) { gB.fillStyle = TH.veil; for (let i = 0; i < N; i++) if (PATHS[i] && ROWS[i][2] !== EL.prov && visible(i, fr)) gB.fill(PATHS[i]); }
+  gB.lineCap = 'round'; gB.lineJoin = 'round'; gB.strokeStyle = TH.cvLine; gB.lineWidth = 1.15 / s; gB.stroke(elBorders().all);
 }
 function elDrawTop() {
   const B = elBorders(), s = scale(), hp = hover != null && ROWS[hover] ? ROWS[hover][2] : null;
   gT.lineJoin = 'round'; gT.lineCap = 'round';
   if (hp && hp !== EL.prov && B.by[hp]) { gT.lineWidth = 2 / s; gT.strokeStyle = css('--ink', '#16211f'); gT.stroke(B.by[hp]); }
-  if (EL.prov && B.by[EL.prov]) { gT.lineWidth = 4.5 / s; gT.strokeStyle = '#fff'; gT.stroke(B.by[EL.prov]); gT.lineWidth = 2.4 / s; gT.strokeStyle = css('--b', '#b45309'); gT.stroke(B.by[EL.prov]); }
+  if (EL.prov && B.by[EL.prov]) { gT.lineWidth = 4.5 / s; gT.strokeStyle = TH.halo; gT.stroke(B.by[EL.prov]); gT.lineWidth = 2.4 / s; gT.strokeStyle = css('--b', '#b45309'); gT.stroke(B.by[EL.prov]); }
 }
 function elOff() { if (!EL.on) return; EL.on = false; setIndicator(st.key, st.yi, true); } // back to the indicator colours
 function closeElec() { elOff(); renderPanel(); resize(); writeHash(); }
@@ -2093,7 +2113,7 @@ function elHemi(groups, total) {
   return `<svg class="el-hemi" viewBox="0 0 200 108" role="img" aria-label="Hemiciclo: ${n} escaños">${body}<text x="100" y="94" text-anchor="middle" class="el-ht">${n}</text><text x="100" y="104" text-anchor="middle" class="el-hs">escaños</text></svg>`;
 }
 function elecHead(h2) {
-  return `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🗳️ Elecciones</div>${elSelHTML()}<h2 class="p-h sw-h">${esc(h2)}</h2>`;
+  return `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Elecciones</div>${elSelHTML()}<h2 class="p-h sw-h">${esc(h2)}</h2>`;
 }
 function elecCongHTML() {
   const e = elCong(), M = EL.H.meta.grupos, code = EL.prov, ag = elProvAgg(e, code), pn = code && PROV[code] ? PROV[code].name : '';
@@ -2213,7 +2233,7 @@ function persBlock(code) {
     return '';
   }
   const l = PS.data.munis[code]; if (!l || !l.length) return '';
-  return `<div class="m-pe"><p class="cap m-extra">⭐ Nacidos aquí</p><ul class="ps-l">${l.slice(0, 3).map((p) => psRow(p, false)).join('')}</ul>${l.length > 3 ? `<a class="ps-more" href="municipio.html#m=${esc(code)}">Ver los ${esc(NF0.format(l.length))} en la ficha</a>` : ''}</div>`;
+  return `<div class="m-pe"><p class="cap m-extra">Nacidos aquí</p><ul class="ps-l">${l.slice(0, 3).map((p) => psRow(p, false)).join('')}</ul>${l.length > 3 ? `<a class="ps-more" href="municipio.html#m=${esc(code)}">Ver los ${esc(NF0.format(l.length))} en la ficha</a>` : ''}</div>`;
 }
 function psScopeList() {
   const D2 = PS.data, sc = PS.scope;
@@ -2222,7 +2242,7 @@ function psScopeList() {
   return { title: 'España', list: D2.national.slice(0, 20) };
 }
 function psHTML() {
-  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">⭐ Personajes</div><h2 class="p-h sw-h">Personajes famosos nacidos en cada municipio</h2>`;
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Personajes</div><h2 class="p-h sw-h">Personajes famosos nacidos en cada municipio</h2>`;
   if (!PS.data) return h + `<p class="cap">${PS.err ? 'No se pudieron cargar los personajes. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
   const pv = Object.entries(PROV).sort((a, b) => a[1].name.localeCompare(b[1].name, 'es')), cc = [], seen = {};
   for (const [, x] of pv) if (!seen[x.ccaa]) { seen[x.ccaa] = 1; cc.push([x.ccaa, x.ccaa_name]); }
@@ -2410,7 +2430,7 @@ function trPresup(d) {
   return h + `<p class="cap">${esc(m.population_basis ? m.population_basis + '. ' : '')}${isNum(c.sin_dato) ? esc(NF0.format(c.sin_dato)) + ' ayuntamientos no rindieron cuentas (toda Álava, casi toda Navarra y varios pueblos pequeños) y salen sin dato. ' : ''}Cuentas consolidadas con sus entes dependientes.</p>`;
 }
 function transpHTML() {
-  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">🔎 Transparencia</div><h2 class="p-h sw-h">Qué publica y qué registra lo público</h2><p class="p-sub">Solo agregados: recuentos e importes, sin nombres de personas ni de empresas adjudicatarias.</p>`;
+  let h = `<button class="x" id="xbtn" aria-label="Cerrar y volver a España de un vistazo">×</button><div class="eyebrow">Transparencia</div><h2 class="p-h sw-h">Qué publica y qué registra lo público</h2><p class="p-sub">Solo agregados: recuentos e importes, sin nombres de personas ni de empresas adjudicatarias.</p>`;
   h += `<div class="seg" role="group" aria-label="Apartado">${TR_TABS.map((x) => `<button type="button" data-tt="${x[0]}" aria-pressed="${x[0] === TR.tab}"${x[0] === TR.tab ? ' class="on"' : ''}>${esc(x[1])}</button>`).join('')}</div>`;
   const n = TR_FILE[TR.tab], d = TR.files[n];
   if (!d) return h + `<p class="cap">${TR.err[n] === 'err' ? 'No se pudieron cargar estos datos. Prueba de nuevo en un rato.' : 'Cargando…'}</p>`;
@@ -2453,7 +2473,7 @@ function qPaint() {
   if (qAct >= 0) input.setAttribute('aria-activedescendant', 'q-opt' + qAct); else input.removeAttribute('aria-activedescendant');
 }
 function qClose() { qlist.hidden = true; qAct = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
-function qChoose(i) { qClose(); input.value = ''; select(CODES[i]); input.blur(); focusPanelHead(); announce(ROWS[i][1] + ': datos en el panel'); }
+function qChoose(i) { closeNav(); qClose(); input.value = ''; select(CODES[i]); input.blur(); focusPanelHead(); announce(ROWS[i][1] + ': datos en el panel'); }
 input.addEventListener('input', () => { results = search(input.value); qAct = -1; qPaint(); });
 input.addEventListener('keydown', (e) => {
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && !qlist.hidden) { e.preventDefault(); qAct = e.key === 'ArrowDown' ? (qAct + 1) % results.length : (qAct <= 0 ? results.length - 1 : qAct - 1); qPaint(); }
@@ -2487,40 +2507,50 @@ $('pbody').addEventListener('keydown', (e) => {
 $('pbody').addEventListener('pointerdown', (e) => { const li = e.target.closest('#cq-list li[data-i]'); if (li) { e.preventDefault(); setCompare(CODES[+li.dataset.i]); } });
 /* bar, menus, layers */
 $('bar').addEventListener('click', (e) => {
-  const b = e.target.closest('.chip'); if (!b || b.disabled) return;
-  if (b.id === 'more') {
-    const m = $('mmenu'); const open = m.hidden;
-    if (open) {
-      m.innerHTML = IND.filter((i) => !MAIN.includes(i.key)).map((i) => `<button class="it${(SC.on ? SC.key : st.key) === i.key ? ' on' : ''}${SC.on && !scHas(i.key) ? ' off' : ''}" data-k="${i.key}"${SC.on && !scHas(i.key) ? ' disabled' : ''}>${i.icon} ${esc(SHORT[i.key])}</button>`).join('');
-      m.hidden = false; const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px'; const room = Math.max(120, r.top - 16); m.style.maxHeight = room + 'px'; m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + 'px';
-    } else m.hidden = true; b.setAttribute('aria-expanded', String(open)); return;
-  }
-  $('mmenu').hidden = true; setIndicator(b.dataset.k);
+  const b = e.target.closest('#cby'); if (!b || b.disabled) return;
+  const m = $('mmenu'), open = m.hidden;
+  if (open) {
+    const cur = SC.on ? SC.key : st.key, view3 = !SC.on && (EL.on || PS.on || TE.on), it = (i) => `<button class="it${cur === i.key && !view3 ? ' on' : ''}${SC.on && !scHas(i.key) ? ' off' : ''}" data-k="${i.key}"${SC.on && !scHas(i.key) ? ' disabled' : ''}>${esc(SHORT[i.key])}</button>`;
+    m.innerHTML = `<div class="mh">Principales</div>${IND.filter((i) => MAIN.includes(i.key)).map(it).join('')}<div class="mh">Más datos</div>${IND.filter((i) => !MAIN.includes(i.key)).map(it).join('')}`;
+    m.hidden = false; const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left + r.width / 2 - m.offsetWidth / 2)) + 'px'; m.style.maxHeight = Math.max(120, r.top - 16) + 'px'; m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + 'px';
+    const on = m.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  } else m.hidden = true;
+  b.setAttribute('aria-expanded', String(open));
 });
-$('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; setIndicator(b.dataset.k); });
-$('layers').addEventListener('click', () => { const m = $('lmenu'); m.hidden = !m.hidden; $('layers').setAttribute('aria-expanded', String(!m.hidden)); });
-$('lmenu').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; if (l === 'trains') setTrains(e.target.checked); else if (l === 'planes') setPlanes(e.target.checked); else if (l === 'weather') setWeather(e.target.checked); else if (l === 'energy') setEnergy(e.target.checked); else if (l === 'nuclear') setNuclear(e.target.checked); else if (l === 'hospitals') setHospitals(e.target.checked); else if (l === 'fuel') setFuel(e.target.checked); else if (l === 'stations') setStations(e.target.checked); else if (l === 'radars') setRadars(e.target.checked); else st.layers[l] = e.target.checked; tip.hidden = true; renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); });
+$('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; $('mmenu').hidden = true; if ($('cby')) $('cby').setAttribute('aria-expanded', 'false'); setIndicator(b.dataset.k); });
+/* Capas panel: one setLayer for the checkbox, the bulk buttons and the hash; syncLayersUI keeps checkboxes and counts in step with st.layers */
+function setLayer(k, on) {
+  on = !!on;
+  if (k === 'trains') setTrains(on); else if (k === 'planes') setPlanes(on); else if (k === 'weather') setWeather(on); else if (k === 'energy') setEnergy(on); else if (k === 'nuclear') setNuclear(on);
+  else if (k === 'hospitals') setHospitals(on); else if (k === 'fuel') setFuel(on); else if (k === 'stations') setStations(on); else if (k === 'radars') setRadars(on); else st.layers[k] = on;
+}
+function layersChanged() { tip.hidden = true; syncLayersUI(); renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); }
+$('lplist').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; setLayer(l, e.target.checked); layersChanged(); });
+$('lpall').addEventListener('click', () => { for (const k of LAYER_KEYS) if (layerAvail(k) && !LAYER_LIVE.includes(k)) setLayer(k, true); layersChanged(); });
+$('lpnone').addEventListener('click', () => { for (const k of LAYER_KEYS) if (st.layers[k]) setLayer(k, false); layersChanged(); });
+$('lpq').addEventListener('input', filterLayers);
+$('lplist').addEventListener('click', (e) => {
+  const h = e.target.closest('.lg-h'); if (!h) return; const body = h.nextElementSibling, open = body.hidden;
+  body.hidden = !open; h.setAttribute('aria-expanded', String(open)); h.parentElement.classList.toggle('shut', !open);
+});
+function lpOpen(open, user) {
+  const lp = $('lp'); if (user) lp.dataset.user = '1';
+  if (phone()) { document.body.classList.toggle('lp-open', open); $('lfab').setAttribute('aria-expanded', String(open)); } else lp.classList.toggle('shut', !open);
+  $('layers').setAttribute('aria-expanded', String(open)); if (W) resize();
+}
+$('layers').addEventListener('click', () => lpOpen(phone() ? false : $('lp').classList.contains('shut'), true));
+$('lfab').addEventListener('click', () => lpOpen(!document.body.classList.contains('lp-open'), true));
 function updateLabelsPlace() { placeLabels(); }
-const mm = $('moremenu');
-$('mhist').addEventListener('click', () => { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); });
-$('moreb').addEventListener('click', () => { mm.hidden = !mm.hidden; $('moreb').setAttribute('aria-expanded', String(!mm.hidden)); });
-$('moreb').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && mm.hidden) { e.preventDefault(); $('moreb').click(); } if (e.key === 'ArrowDown' && !mm.hidden) { e.preventDefault(); mm.querySelector('a').focus(); } });
-mm.addEventListener('keydown', (e) => {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
-  const l = [...mm.querySelectorAll('a')], i = l.indexOf(document.activeElement); if (i < 0) return; e.preventDefault();
-  l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
-});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  const ae = document.activeElement, inMore = ae && ae.closest && ae.closest('#moremenu'), inL = ae && ae.closest && ae.closest('#lmenu');
-  mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); $('mmenu').hidden = true; $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
-  if (inMore) $('moreb').focus(); else if (inL) $('layers').focus();
+  const ae = document.activeElement, inL = phone() && ae && ae.closest && ae.closest('#lp');
+  closeNav(); $('mmenu').hidden = true; if ($('cby')) $('cby').setAttribute('aria-expanded', 'false'); qlist.hidden = true; tip.hidden = true;
+  if (phone() && document.body.classList.contains('lp-open')) { lpOpen(false, true); if (inL) $('lfab').focus(); return; }
   if (RS.sel) clearRadarSel(); else if (SC.on) scExit(); else if (WX.panel) closeWxPanel(); else if (V.on) closeSueldos(); else if (st.pick) { st.pick = false; pickQ = ''; renderPanel(); } else if (st.cmp != null) setCompare(null); else if (st.sel != null) select(null); else if (EL.on && (elProvMode() && EL.prov || EL.kind === 'g' && EL.muni != null)) elPick(null); else if (EL.on) closeElec(); else if (PS.on) closePers(); else if (HS.on && !(e.target.closest && e.target.closest('#q'))) histOff();
 });
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('#moreb') && !e.target.closest('#moremenu')) { mm.hidden = true; $('moreb').setAttribute('aria-expanded', 'false'); }
-  if (!e.target.closest('#more') && !e.target.closest('#mmenu')) $('mmenu').hidden = true;
-  if (!e.target.closest('#layers') && !e.target.closest('#lmenu')) { $('lmenu').hidden = true; $('layers').setAttribute('aria-expanded', 'false'); }
+  if (!e.target.closest('#cby') && !e.target.closest('#mmenu')) { $('mmenu').hidden = true; if ($('cby')) $('cby').setAttribute('aria-expanded', 'false'); }
+  if (phone() && document.body.classList.contains('lp-open') && !e.target.closest('#lp') && !e.target.closest('#lfab')) lpOpen(false, true);
   if (!e.target.closest('.search')) qlist.hidden = true;
 });
 $('yrr').addEventListener('input', (e) => { stopPlay(); setYear(+e.target.value); });
@@ -2531,6 +2561,7 @@ function syncCaret() {
   const pk = pn.classList.contains('peek');
   $('phead').setAttribute('aria-expanded', String(o)); $('pcar').textContent = o ? '▾' : '▴';
   document.body.classList.toggle('sheet-open', o); document.body.classList.toggle('sheet-peek', pk);
+  shellSync();
 }
 $('phead').addEventListener('click', () => { if (swallowClick) { swallowClick = false; return; } const pn = $('panel'); if (pn.classList.contains('peek')) { pn.classList.remove('peek'); pn.classList.add('open'); } else pn.classList.toggle('open'); syncCaret(); resize(); });
 let swallowClick = false, dragY = null; // dragging the sheet head up opens a peeking sheet, as a tap does
@@ -2541,7 +2572,6 @@ window.addEventListener('resize', () => resize());
 /* Historia mode: the peninsula through the cuts of historia.json (entities are SVG paths in the same box as the municipality paths).
    Self-contained block: state in HS, entry points histOn / histOff / histApply; hooks in redraw, renderPanel, renderAttr, writeHash, applyHash. */
 const HS = { on: false, data: null, loading: null, ci: 0, play: 0, muni: {}, land: null, hatch: {}, start: 722, barH: 150, drag: null, ct: 0, pf: 0, lc: null, lk: '', drawn: false, fr: null, bw: 0, eq: false, leg: '', pcut: -1 };
-const INK_H = '#16211f', LAND_H = '#e8e4d8';
 function histLoad() {
   if (HS.data) return Promise.resolve(HS.data);
   return (HS.loading = HS.loading || fetch(dataURL('../data/historia.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((d) => {
@@ -2563,7 +2593,7 @@ const histTraced = (cut) => [...new Set(cut.entidades.filter((e) => e.trazado).m
 const HIST_NOZONE = { nombre: 'zonas aproximadas, sin asignar por municipio', linaje: null };
 const histCut = () => HS.data.cortes[HS.ci];
 const BASE_TITLE = document.title;
-const syncDocTitle = () => { const t = ($('ptitle').textContent || '').trim(); document.title = !t || t === 'España de un vistazo' ? BASE_TITLE : t.startsWith('🏰') && HS.on && HS.data ? 'Historia ' + Math.floor(histCut().year) + ' | ' + BASE_TITLE : t.replace(/^\p{Extended_Pictographic}\s*/u, '') + ' | ' + BASE_TITLE; };
+const syncDocTitle = () => { const t = ($('ptitle').textContent || '').trim(); document.title = !t || t === 'España de un vistazo' ? BASE_TITLE : HS.on && HS.data && t === HS.data.cortes[HS.ci].titulo ? 'Historia ' + Math.floor(histCut().year) + ' | ' + BASE_TITLE : t.replace(/^\p{Extended_Pictographic}\s*/u, '') + ' | ' + BASE_TITLE; };
 new MutationObserver(syncDocTitle).observe($('ptitle'), { childList: true, characterData: true, subtree: true });
 const histColor = (e) => HS.data.linajes[e.linaje] || '#9aa0a6';
 // OHM start/end dates belong to this version of the borders, not to the entity's whole life, so say so.
@@ -2623,7 +2653,7 @@ function histLandLayer(f, s) {
   if (HS.lc && HS.lk === key) return HS.lc;
   const c = HS.lc || (HS.lc = document.createElement('canvas')); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   const g = c.getContext('2d'); g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (f.ox - view.cx * s), dpr * (f.oy - view.cy * s));
-  g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = LAND_H; g.lineWidth = 0.6 / s;
+  g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = TH.land; g.lineWidth = 0.6 / s;
   const all = view.k === 1; // at zoom 1 the whole peninsula is on screen: no per-municipality culling
   for (const i of histLand()) if (all || visible(i, f)) { g.fill(PATHS[i]); g.stroke(PATHS[i]); }
   for (const q of histShapes()) { g.fill(q); g.stroke(q); } // Portugal and the rest: wherever any cut draws land
@@ -2639,9 +2669,9 @@ function drawHist() {
   for (const e of cut.entidades) {
     if (!e.p) continue;
     const col = histColor(e);
-    if (pobOn) { gB.strokeStyle = 'rgba(255,255,255,.85)'; gB.lineWidth = 3.4 / s; gB.stroke(e.p); gB.strokeStyle = col; gB.lineWidth = 1.7 / s; gB.stroke(e.p); continue; } // outlines only: the population layer stays readable
+    if (pobOn) { gB.strokeStyle = TH.halo; gB.lineWidth = 3.4 / s; gB.stroke(e.p); gB.strokeStyle = col; gB.lineWidth = 1.7 / s; gB.stroke(e.p); continue; } // outlines only: the population layer stays readable
     if (e.relleno || e.aprox) { const pt = histHatch(col); pt.setTransform(new DOMMatrix().scale(1 / (dpr * s))); gB.fillStyle = pt; } else gB.fillStyle = col;
-    gB.fill(e.p); gB.strokeStyle = '#fff'; gB.lineWidth = 1 / s; gB.stroke(e.p);
+    gB.fill(e.p); gB.strokeStyle = TH.halo; gB.lineWidth = 1 / s; gB.stroke(e.p);
   }
   // Labels in screen space, only where the text fits the shape; the roomiest shapes first, no two overlapping.
   gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.font = '600 12px system-ui, sans-serif'; gB.textAlign = 'center'; gB.textBaseline = 'middle'; gB.lineJoin = 'round';
@@ -2658,7 +2688,7 @@ function drawHist() {
     if (lp.r * 2 * s < h + 2) continue;
     const box = [x - w / 2 - 3, y - h / 2 - 2, x + w / 2 + 3, y + h / 2 + 2];
     if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-    placed.push(box); gB.strokeStyle = 'rgba(255,255,255,.9)'; gB.lineWidth = 3; gB.fillStyle = INK_H;
+    placed.push(box); gB.strokeStyle = TH.halo; gB.lineWidth = 3; gB.fillStyle = TH.ink;
     lines.forEach((t, k) => { const yy = y + (k - (lines.length - 1) / 2) * 14; gB.strokeText(t, x, yy); gB.fillText(t, x, yy); });
   }
   gB.textAlign = 'start';
@@ -2860,12 +2890,12 @@ function histCredit(t) {
   return h;
 }
 function histPanel() {
-  const cs = HS.data.cortes, cut = histCut(), D2 = HS.data, body = $('pbody'), i = HS.ci; $('ptitle').textContent = '🏰 ' + cut.titulo;
+  const cs = HS.data.cortes, cut = histCut(), D2 = HS.data, body = $('pbody'), i = HS.ci; $('ptitle').textContent = cut.titulo;
   const prev = cs[i - 1], next = cs[i + 1];
   // hitos: the cut they carry (`corte`); only a hito without one goes by YEAR, inside this cut's own window (halfway to the neighbouring cuts, at most 100 years either side)
   const lo = Math.max(cut.year - 100, prev ? (prev.year + cut.year) / 2 : -1e9), hi = Math.min(cut.year + 100, next ? (next.year + cut.year) / 2 : 1e9);
   const hitos = D2.hitos.map((x, k) => [x, k]).filter(([x]) => x.corte != null ? x.corte - 1 === i : x.year >= lo && x.year < hi || (!next && x.year >= lo && x.year <= hi)).sort((a, b) => a[0].year - b[0].year);
-  let h = `<div class="eyebrow">🏰 HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Mapa de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
+  let h = `<div class="eyebrow">HISTORIA</div><h2 class="p-h">${esc(cut.titulo)}</h2><p class="p-sub">Mapa de ${esc(cut.label)}</p><p class="h-text">${esc(cut.texto)}</p>`;
   if (cut.parcial) h += `<p class="cap">${esc(cut.parcial)}</p>`;
   h += histPobPanel();
   h += `<div class="h-chg"><b>Qué cambió${cut.antes || !prev ? '' : ' desde ' + esc(prev.label)}</b><ul>${histChange(i)}</ul></div>`;
@@ -2890,9 +2920,10 @@ function histUi(on) {
   document.body.classList.toggle('hist', on);
   $('bar').hidden = on; $('yr').hidden = on || !hasSeries(st.key); $('hbar').hidden = !on;
   if (!on) { cvx.style.transition = 'none'; cvx.style.opacity = '0'; HS.drawn = false; HS.pcut = -1; }
-  const b = $('hbtn'); b.textContent = on ? '✕ Salir de Historia' : '🏰 Historia'; b.setAttribute('aria-pressed', String(on));
+  const b = $('hbtn'); b.textContent = on ? 'Salir de Historia' : 'Historia'; b.setAttribute('aria-pressed', String(on));
   b.setAttribute('aria-label', on ? 'Salir de Historia y volver al mapa de hoy' : 'Ver la historia de la península');
-  histPobDock(); posHistBtn();
+  if (on) { legendCard('Entidades del corte', ''); $('lcmed').hidden = true; }
+  histPobDock();
 }
 // Historia frames the peninsula (all cuts, with a margin), not the Canary Islands inset.
 function histBox(on) {
@@ -2904,7 +2935,6 @@ function histBox(on) {
   }
   Object.assign(VB, HS.box);
 }
-function posHistBtn() { const l = $('layers'), b = $('hbtn'); b.style.left = (l.offsetWidth ? l.offsetLeft + l.offsetWidth + 8 : parseFloat(getComputedStyle(l).left) || 12) + 'px'; }
 async function histOn(year) { teOff(false); // not quiet: like elOff/psOff, restore the indicator colours so leaving Historia does not keep the grey Terrorismo palette
   try { await histLoad(); } catch (_) { $('note').hidden = false; $('note').textContent = 'No se pudo cargar la historia. Prueba de nuevo en un rato.'; return; }
   const was = HS.on; stopPlay(); T.panel = false; elOff(); psOff(); scExit(); HS.on = true; V.on = false; HS.zonasErr = false; histUi(true); hover = null;
@@ -2963,7 +2993,7 @@ function histPobBuild() {
 // Called from drawHist; the circles are drawn in screen space and the map transform is restored after.
 function histPobDraw(f) {
   histPobBuild(); gB.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const sc = histPobScale(), tiny = new Path2D(); gB.fillStyle = 'rgba(74,96,120,.75)'; gB.strokeStyle = '#fff'; gB.lineWidth = 0.5;
+  const sc = histPobScale(), tiny = new Path2D(); gB.fillStyle = 'rgba(74,96,120,.75)'; gB.strokeStyle = TH.halo; gB.lineWidth = 0.5;
   for (const [mx, my, r0] of POB.circ) {
     const [x, y] = toScreen(mx, my, f), r = r0 * POB_RMAX * sc * Math.sqrt(view.k); if (x < -r || y < -r || x > W + r || y > H + r) continue;
     if (r < 0.7) { tiny.moveTo(x + r, y); tiny.arc(x, y, r, 0, 6.2832); continue; }
@@ -3109,8 +3139,9 @@ async function scEnter(code) {
   try { await scIndex(); if (!scListed(code)) throw new Error('not listed'); d = await scLoad(code); } catch (_) { SC.loading = null; SC.err = true; if (st.sel === i && !SC.on) renderPanel(); return; }
   SC.loading = null;
   if (st.sel !== i || st.cmp != null || HS.on || V.on || T.panel || WX.panel || SC.on) return; // the page moved on while the file loaded
-  if (st.layers.trains) { const cb = document.querySelector('#lmenu [data-l="trains"]'); if (cb) cb.checked = false; setTrains(false); }
-  if (st.layers.planes) { const cb = document.querySelector('#lmenu [data-l="planes"]'); if (cb) cb.checked = false; setPlanes(false); }
+  if (st.layers.trains) setTrains(false);
+  if (st.layers.planes) setPlanes(false);
+  syncLayersUI();
   st.pick = false; stopPlay(); hover = null; SC.d = d; SC.code = code; SC.sec = null; SC.hov = null; SC.on = true;
   document.body.classList.add('sc'); tip.hidden = true;
   if (phone()) { $('panel').classList.remove('open'); syncCaret(); } // the map, legend and bar stay visible; a tap on a section opens the sheet
@@ -3152,13 +3183,13 @@ function scTap(p) {
 }
 function drawSections() {
   const d = SC.d, s = scale();
-  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.fillStyle = 'rgba(238,241,237,.78)'; gB.fillRect(0, 0, W, H); setT(gB);
-  gB.lineJoin = 'round'; gB.fillStyle = '#fff'; gB.fill(d.outline);
+  gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.fillStyle = TH.veil2; gB.fillRect(0, 0, W, H); setT(gB);
+  gB.lineJoin = 'round'; gB.fillStyle = TH.surface; gB.fill(d.outline);
   const groups = palette.map(() => []);
   for (let i = 0; i < d.P.length; i++) groups[SC.cls[i]].push(i);
-  gB.strokeStyle = 'rgba(255,255,255,.8)'; gB.lineWidth = 0.7 / s;
+  gB.strokeStyle = TH.edge; gB.lineWidth = 0.7 / s;
   groups.forEach((list, k) => { gB.fillStyle = palette[k]; list.forEach((i) => { gB.fill(d.P[i]); gB.stroke(d.P[i]); }); });
-  gB.strokeStyle = 'rgba(22,33,31,.62)'; gB.lineWidth = 1.7 / s; d.dist.forEach((q) => gB.stroke(q.P));
+  gB.strokeStyle = TH.cvLine2; gB.lineWidth = 1.7 / s; d.dist.forEach((q) => gB.stroke(q.P));
   gB.strokeStyle = css('--ink', '#16211f'); gB.lineWidth = 2.6 / s; gB.stroke(d.outline);
   // District names in screen space: only where the text fits the district, no two overlapping, none under the panel or the dock.
   gB.setTransform(dpr, 0, 0, dpr, 0, 0); gB.font = '700 12px system-ui, sans-serif'; gB.textAlign = 'center'; gB.textBaseline = 'middle';
@@ -3173,14 +3204,14 @@ function drawSections() {
     }
     const h = lines.length * 14, wd = Math.max(...lines.map((t) => gB.measureText(t).width)), box = [x - wd / 2 - 3, y - h / 2 - 2, x + wd / 2 + 3, y + h / 2 + 2];
     if (h > q.bh * s || overlapsUi(box[0], box[1], box[2], box[3]) || placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
-    placed.push(box); gB.strokeStyle = 'rgba(255,255,255,.92)'; gB.lineWidth = 3.5; gB.fillStyle = INK_H;
+    placed.push(box); gB.strokeStyle = TH.halo; gB.lineWidth = 3.5; gB.fillStyle = TH.ink;
     lines.forEach((t, k) => { const yy = y + (k - (lines.length - 1) / 2) * 14; gB.strokeText(t, x, yy); gB.fillText(t, x, yy); });
   }
   gB.textAlign = 'start';
 }
 function secOutline(i, w, color) {
   const s = scale(), P = SC.d.P[i]; gT.lineJoin = 'round'; gT.setLineDash([]);
-  gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = '#fff'; gT.stroke(P); gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(P);
+  gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = TH.halo; gT.stroke(P); gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(P);
 }
 function drawSecTop() {
   if (SC.hov != null && SC.hov !== SC.sec) secOutline(SC.hov, 1.4, css('--ink', '#16211f'));
@@ -3190,12 +3221,12 @@ function drawSecTop() {
 const CITY_PAGES = ['41091'];
 function cityPageLink(code) {
   if (!CITY_PAGES.includes(code)) return '';
-  return `<a class="btn cmp-btn city-btn" href="ciudad.html#c=${esc(code)}" target="_blank" rel="noopener">🏙️ Abrir ${esc(ROWS[IDX[code]][1])} aparte</a>`;
+  return `<a class="btn cmp-btn city-btn" href="ciudad.html#c=${esc(code)}" target="_blank" rel="noopener">Abrir ${esc(ROWS[IDX[code]][1])} aparte</a>`;
 }
 function scButton(code) {
   if (!scListed(code)) return !SC.list && SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : '';
   if (SC.loading === code) return '<button class="btn cmp-btn" id="scb" type="button" disabled>Cargando las secciones…</button>';
-  return `<button class="btn cmp-btn" id="scb" type="button">🏘️ Ver por secciones censales</button>${SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : ''}`;
+  return `<button class="btn cmp-btn" id="scb" type="button">Ver por secciones censales</button>${SC.err ? '<p class="cap">No se pudieron cargar las secciones. Prueba de nuevo en un rato.</p>' : ''}`;
 }
 // "Más renta que Sevilla (15.925 €) y que España (15.940 €)." / "..., pero menos renta que España (...)."
 function scSentence(key, v, city, nat) {
@@ -3210,13 +3241,13 @@ function scSentence(key, v, city, nat) {
 function scBlock(s, k, i) {
   const key = k.key, v = s.v[i], cls = SC.d.raw.sections.indexOf(s), act = key === SC.key;
   const nat = D.nation[key] ? D.nation[key].value : null, sw = act && isNum(v) ? `<i class="sw" style="--c:${palette[SC.cls[cls]]}"></i>` : '';
-  return `<div class="sc-r${act ? ' act' : ''}"><h3 class="cmp-l">${k.icon} ${esc(SHORT[key])}</h3><div class="sc-v${isNum(v) ? '' : ' miss'}">${sw}${esc(scVal(key, v))}</div><p class="m-sent">${scSentence(key, v, SC.d.raw.city[i], nat)}</p>${key === 'density' && isNum(v) ? '<p class="cap">La superficie incluye río y puerto.</p>' : ''}</div>`;
+  return `<div class="sc-r${act ? ' act' : ''}"><h3 class="cmp-l">${esc(SHORT[key])}</h3><div class="sc-v${isNum(v) ? '' : ' miss'}">${sw}${esc(scVal(key, v))}</div><p class="m-sent">${scSentence(key, v, SC.d.raw.city[i], nat)}</p>${key === 'density' && isNum(v) ? '<p class="cap">La superficie incluye río y puerto.</p>' : ''}</div>`;
 }
 function scPanel() {
   const d = SC.d, raw = d.raw, body = $('pbody'), tt = $('ptitle'), q = '<button class="btn full h-quit" data-scq type="button">Salir de las secciones</button>';
   if (SC.sec != null) {
     const s = raw.sections[SC.sec]; tt.textContent = 'Sección ' + s.c;
-    body.innerHTML = `<button class="x" id="scx" aria-label="Cerrar la sección">×</button><div class="eyebrow">🏘️ Sección censal</div><h2 class="name">Sección ${esc(s.c)}</h2>
+    body.innerHTML = `<button class="x" id="scx" aria-label="Cerrar la sección">×</button><div class="eyebrow">Sección censal</div><h2 class="name">Sección ${esc(s.c)}</h2>
     <p class="meta">${esc(d.dname[s.d.slice(-2)] || '')} · ${esc(d.name)} · <b>${esc(NF0.format(s.pop))}</b> habitantes</p>
     ${raw.keys.map((k, i) => scBlock(s, k, i)).join('')}<p class="cap">Los valores de renta y pobreza están acotados por el INE: "o más" y "o menos" marcan ese límite.</p>${q}`;
     syncCaret(); renderAttr(); return;
@@ -3225,10 +3256,10 @@ function scPanel() {
   const k = SC.key, ki = SC.ki, ind = raw.keys[ki], vs = raw.sections.map((s, i) => [s.v[ki], i]).filter((x) => isNum(x[0])).sort((a, b) => a[0] - b[0]);
   const ext = (x, w) => { const s = raw.sections[x[1]]; return `<li><span>${w}: sección ${esc(s.c)} · ${esc(d.dname[s.d.slice(-2)] || '')}</span><b>${esc(scVal(k, x[0]))}</b></li>`; };
   const nat = D.nation[k] ? D.nation[k].value : null, anyCap = raw.meta.caps && raw.meta.caps[k];
-  body.innerHTML = `<button class="x" data-scq aria-label="Salir de las secciones">×</button><div class="eyebrow">🏘️ Secciones censales</div><h2 class="name">${esc(d.name)}</h2>
+  body.innerHTML = `<button class="x" data-scq aria-label="Salir de las secciones">×</button><div class="eyebrow">Secciones censales</div><h2 class="name">${esc(d.name)}</h2>
   <p class="meta"><b>${esc(NF0.format(raw.sections.length))}</b> secciones · ${esc(NF0.format(d.dist.length))} distritos · <b>${esc(NF0.format(raw.meta.population))}</b> habitantes</p>
   ${SC.note ? `<p class="cap sc-note">${esc(SC.note)}</p>` : ''}
-  <h3 class="m-lab">${ind.icon} ${esc(ind.label)}</h3><div class="m-val">${esc(fmt(raw.city[ki], k) + unitTail(k))}</div><p class="m-sent">Cifra de todo el municipio. Cada color agrupa una quinta parte de las secciones.</p>
+  <h3 class="m-lab">${esc(ind.label)}</h3><div class="m-val">${esc(fmt(raw.city[ki], k) + unitTail(k))}</div><p class="m-sent">Cifra de todo el municipio. Cada color agrupa una quinta parte de las secciones.</p>
   <ul class="kv sc-kv">${vs.length ? ext(vs[vs.length - 1], 'Más alta') + ext(vs[0], 'Más baja') : ''}<li><span>España</span><b>${esc(fmt(nat, k) + unitTail(k))}</b></li></ul>
   ${anyCap ? '<p class="cap">El INE acota la renta y la pobreza de cada sección: "o más" y "o menos" marcan ese límite.</p>' : ''}
   <p class="cap">Haz clic en una sección para ver todos sus datos.</p>
@@ -3254,9 +3285,107 @@ async function boot() {
   CANARY = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[2], b[2]) + pad, Math.max(a[3], b[3]) + pad];
   buildLabels(); buildMarks(); buildLayerMenu(); st.yi = LAST; setIndicator('income'); resize(); scIndex().then(() => { if (st.sel != null && !SC.on) renderPanel(); }).catch(() => {}); applyHash(); booting = false; writeHash(); loadNoteOff();
 }
+/* Capas panel: groups with a filter, a coloured dot with a Lucide icon per layer, and the real count of capas.json (nothing is printed when a count is not known) */
+const LAYER_LIVE = ['trains', 'planes']; // opt-in: they cost network, so "Mostrar todo" leaves them off
+const LAYER_GROUPS = [['Transporte', ['airports', 'ports', 'stations', 'trains', 'planes']], ['Energía', ['energy', 'nuclear', 'fuel']], ['Servicios', ['hospitals']], ['Tráfico', ['radars']], ['Cultura', ['heritage']], ['Tiempo', ['weather']]];
+const LAYER_ICON = { airports: ['plane', '#4c9be8'], ports: ['anchor', '#2f78c4'], stations: ['train-front', '#8a74dc'], trains: ['train-front', '#e0782c'], planes: ['plane', '#2fb5c9'], energy: ['zap', '#e0b020'], nuclear: ['atom', '#d9593a'], fuel: ['fuel', '#cf6fa0'], hospitals: ['hospital', '#dc4a63'], heritage: ['castle', '#b8914f'], weather: ['cloud-sun', '#5aa4dc'], radars: ['gauge', '#e05a4f'] };
+const ICONS = 'icons/lucide-sprite.svg?v=3#i-';
+const svgI = (n, c = 'ic') => `<svg class="${c}" aria-hidden="true"><use href="${ICONS}${n}"/></svg>`;
+let CAPAS = null;
+const plain = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function buildLayerMenu() {
-  const items = LAYER_KEYS.filter(layerAvail);
-  $('lmenu').innerHTML = items.map((k) => `<label><input type="checkbox" data-l="${k}"> ${LAYER_DEF[k][0]} ${LAYER_DEF[k][1]}</label>`).join('');
-  $('layers').hidden = !items.length;
+  const avail = new Set(LAYER_KEYS.filter(layerAvail));
+  $('lplist').innerHTML = LAYER_GROUPS.map(([name, keys], g) => {
+    const rows = keys.filter((k) => avail.has(k)); if (!rows.length) return '';
+    return `<section class="lgr" data-g="${g}"><button type="button" class="lg-h" aria-expanded="true" aria-controls="lgb${g}">${svgI('chevron-down', 'ic chev')}<span>${esc(name)}</span><em class="lg-c"></em></button><div class="lgbody" id="lgb${g}">`
+      + rows.map((k) => `<label class="lr" data-k="${k}"><input type="checkbox" data-l="${k}"><span class="ld" style="--c:${LAYER_ICON[k][1]}">${svgI(LAYER_ICON[k][0])}</span><span class="ln">${esc(LAYER_DEF[k][1])}</span><span class="lcn"></span></label>`).join('') + '</div></section>';
+  }).join('');
+  $('lp').hidden = !avail.size; $('lfab').hidden = !avail.size;
+  if (!$('lp').dataset.user) lpOpen(!phone() && innerWidth >= 1700, false);
+  applyCapas(); syncLayersUI();
+}
+function applyCapas() {
+  document.querySelectorAll('#lplist .lr').forEach((row) => {
+    const c = CAPAS && CAPAS[row.dataset.k], el = row.querySelector('.lcn');
+    el.textContent = c && c.live ? 'en directo' : c && isNum(c.count) ? NF0.format(c.count) : '';
+  });
+}
+function syncLayersUI() {
+  const list = $('lplist'); if (!list) return;
+  let n = 0;
+  list.querySelectorAll('input[data-l]').forEach((cb) => { const on = !!st.layers[cb.dataset.l]; cb.checked = on; if (on) n++; });
+  list.querySelectorAll('.lgr').forEach((g) => { const all = g.querySelectorAll('input[data-l]'), on = [...all].filter((c) => c.checked).length; g.querySelector('.lg-c').textContent = on ? `${on} de ${all.length}` : ''; });
+  $('lpn').textContent = n ? (n === 1 ? '1 encendida' : `${n} encendidas`) : 'ninguna encendida'; $('lfn').textContent = n ? String(n) : '';
+}
+function filterLayers() {
+  const q = plain($('lpq').value.trim()); let any = false;
+  document.querySelectorAll('#lplist .lgr').forEach((g) => {
+    let hit = 0; g.querySelectorAll('.lr').forEach((r) => { const ok = !q || plain(r.querySelector('.ln').textContent).includes(q); r.hidden = !ok; if (ok) hit++; });
+    g.hidden = !hit; if (hit) any = true;
+    if (q) { g.querySelector(".lgbody").hidden = false; g.classList.remove('shut'); g.querySelector('.lg-h').setAttribute('aria-expanded', 'true'); }
+  });
+  $('lpempty').hidden = any;
+}
+fetch(dataURL('../data/capas.json')).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => { CAPAS = j.layers || null; applyCapas(); }).catch(() => {}); // no counts if it fails: the layers still work
+/* shell: theme, sidebar and drawer, figures strip */
+const rootEl = document.documentElement;
+function applyTheme(t, save) {
+  const old = { seq: TH.seq.slice(), nodata: TH.nodata };
+  rootEl.setAttribute('data-theme', t);
+  if (save) { try { localStorage.setItem('theme', t); } catch (e) { /* private mode: the choice lasts until the page closes */ } }
+  readTheme();
+  const m = new Map(); old.seq.forEach((c, i) => m.set(c, TH.seq[i])); m.set(old.nodata, TH.nodata);
+  if (palette) palette = palette.map((c) => m.get(c) || c);
+  hatchP = null; SPR.p.clear(); SPR.t.clear();
+  const dark = t === 'dark', b = $('theme');
+  b.setAttribute('aria-label', dark ? 'Cambiar al tema claro' : 'Cambiar al tema oscuro'); b.title = b.getAttribute('aria-label');
+  const tc = $('tcolor'); if (tc) tc.setAttribute('content', dark ? '#101214' : '#f7f8f6');
+  if (D) { renderLegend(); if (W) redraw(); }
+}
+$('theme').addEventListener('click', () => applyTheme(rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+applyTheme(rootEl.getAttribute('data-theme') === 'light' ? 'light' : 'dark', false);
+const navMQ = matchMedia('(max-width:1099px)');
+function openNav() { document.body.classList.add('nav-open'); $('scrim').hidden = false; $('mmenub').setAttribute('aria-expanded', 'true'); }
+function closeNav() { if (!document.body.classList.contains('nav-open')) return; document.body.classList.remove('nav-open'); $('scrim').hidden = true; $('mmenub').setAttribute('aria-expanded', 'false'); }
+$('mmenub').addEventListener('click', () => (document.body.classList.contains('nav-open') ? closeNav() : openNav()));
+$('sclose').addEventListener('click', () => { closeNav(); $('mmenub').focus(); });
+$('scrim').addEventListener('click', closeNav);
+$('snav').addEventListener('click', (e) => { if (e.target.closest('a')) closeNav(); });
+$('side').addEventListener('click', (e) => { if (e.target.closest('.sfoot a')) closeNav(); });
+navMQ.addEventListener('change', () => { if (!navMQ.matches) closeNav(); });
+function focusSearch() { if (navMQ.matches) openNav(); input.focus(); input.select(); }
+$('msearch').addEventListener('click', () => { openNav(); setTimeout(() => input.focus(), 220); });
+document.addEventListener('keydown', (e) => {
+  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); focusSearch(); }
+  else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); focusSearch(); }
+});
+// Figures strip: the kpis of informe.json, as they come (no changes or arrows: the file has none).
+const KPI_SHORT = { population: ['Población', 'hab.', 0], municipalities: ['Municipios', '', 0], income: ['Renta neta media', '€', 0], age_mean: ['Edad media', 'años', 1], elderly: ['65 años o más', '%', 1], unemployment: ['Paro registrado', '%', 1] };
+fetch(dataURL('../data/informe.json')).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
+  const ks = (j.kpis || []).filter((k) => KPI_SHORT[k.key] && isNum(k.value)); if (!ks.length) return;
+  const yrs = ks.map((k) => k.year).filter(isNum);
+  $('nat').insertAdjacentHTML('beforebegin', ks.map((k) => { const [lab, unit, dec] = KPI_SHORT[k.key], v = (dec ? NF1 : NF0).format(k.value);
+    return `<div class="kp" title="${esc(`${k.label}, ${k.year}. Fuente: ${k.source}`)}"><span>${esc(lab)}</span><b>${esc(v)}${unit ? `<small>${esc(unit)}</small>` : ''}</b></div>`; }).join('')
+    + (yrs.length ? `<p class="kp-help">Año y fuente: pasa el cursor.</p>` : ''));
+}).catch(() => {});
+// Legend card and panel: the card folds when a municipality is open (the panel takes the column), the hint shows while the panel is idle
+const lcState = { sel: undefined, user: null };
+function shellSync() {
+  const idle = st.sel == null && st.cmp == null && !(HS.on || TE.on || T.panel || WX.panel || V.on || PS.on || EL.on || SC.on || st.pick);
+  document.body.classList.toggle('p-idle', idle); $('hint').hidden = !idle || phone();
+  if (lcState.el !== EL.on) { lcState.el = EL.on; if (!phone() && !$('lp').hidden) { if (EL.on) lpOpen(false, false); else if (!$('lp').dataset.user) lpOpen(innerWidth >= 1500, false); } } // the cards of the elections sit where the panel opens
+  const sel = st.sel != null || st.cmp != null;
+  if (lcState.sel !== sel) { lcState.sel = sel; lcState.user = null; lcFold(phone() || sel); }
+}
+function lcFold(fold) { $('lcard').classList.toggle('shut', fold); $('lchead').setAttribute('aria-expanded', String(!fold)); }
+$('lchead').addEventListener('click', () => { lcState.user = true; lcFold(!$('lcard').classList.contains('shut')); });
+// On a phone the legend card lives inside the dock, over the bar: one folding card
+const lcIn = () => { const lc = $('lcard'), dock = $('dock'); if (phone() ? lc.parentNode !== dock : lc.parentNode !== map) { if (phone()) dock.insertBefore(lc, $('bar')); else map.appendChild(lc); lcFold(phone() || st.sel != null || st.cmp != null); } };
+MQ.addEventListener('change', () => { lcIn(); document.body.classList.remove('lp-open'); $('lfab').setAttribute('aria-expanded', 'false'); $('layers').setAttribute('aria-expanded', String(!$('lp').classList.contains('shut'))); shellSync(); resize(); });
+lcIn();
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { map.style.setProperty('--lc-h', ($('lcard').offsetHeight || 0) + 'px'); if (phone()) { const h = $('dock').offsetHeight; if (h !== DOCKH) { DOCKH = h; if (W) resize(); } } }).observe($('lcard'));
+  new ResizeObserver(() => { if (phone()) { const h = $('dock').offsetHeight; if (h !== DOCKH) { DOCKH = h; if (W) resize(); } } }).observe($('dock'));
 }
 boot().catch(() => { loadNoteOff(); document.body.insertAdjacentHTML('beforeend', '<p class="fatal">No se pudieron cargar los datos. Prueba de nuevo en un rato.</p>'); });

@@ -276,6 +276,11 @@ cd live/worker && node --test test/*.test.mjs
 
 **Presupuesto del plan gratuito de Workers.** Son 100.000 solicitudes al día, 10 ms de CPU por solicitud y 50 subpeticiones por solicitud. Una consulta a `/trains` hace 4 subpeticiones y una a `/flights` hace 4. Un refresco de `/weather` hace 69, más de las 50 que permite el plan gratuito: mi despliegue usa el plan de pago de Workers (1.000 subpeticiones); en el gratuito hay que reducir las ciudades o repartir el refresco en dos. Con los trenes activados, el mapa consulta cada 30 s: unas 2.900 solicitudes al día por visitante con la pestaña abierta todo el día (deja de consultar cuando la pestaña está oculta). Los vuelos sumarían otras tantas. En el plan gratuito eso da para unas treinta personas a la vez durante todo el día. La caché reduce las llamadas a los orígenes, no las solicitudes al Worker. Si el límite se agota, el mapa sigue funcionando sin la capa en directo.
 
+## Recursos de terceros (tipografía e iconos)
+
+- **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
+- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 33 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+
 ## Licencia
 
 - **Código**: MIT, ver [LICENSE](LICENSE). El código original es © 2026 Andrej Karpathy; mis cambios son © 2026 Daniel

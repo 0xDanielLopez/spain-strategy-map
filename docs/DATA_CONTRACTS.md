@@ -1497,6 +1497,23 @@ is kept as `meta.published`; it is older than the download date.
 - `check`: 500 cameras or more, each with a road, a position in Spain, a type and a kilometre point, the two type names, `counts` equal to the items,
   file under 90 kB, licence, DGT credit, https source and the coverage note in `meta`.
 
+### capas.json (counts of the layers of the map)
+
+Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; reads `simple.json`, `resources.json`, `nucleares.json`, `hospitales.json` and
+`estaciones.json`, so it needs no download). The "Capas" panel of `mapa.html` prints the number of elements of each layer from this file. Deterministic, under 2 kB.
+
+```jsonc
+{ "meta": {"note": "..."},
+  "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "stations": {"count": 1499}} }
+```
+
+- Always the 12 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
+  nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items). `live: true` = trains and planes
+  in the air, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather): the page prints nothing. A number is never invented.
+- `check` (FAIL level): the 11 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
+- The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.
+
 
 ### safety.json
 
