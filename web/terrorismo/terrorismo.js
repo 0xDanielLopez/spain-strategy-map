@@ -32,13 +32,16 @@ const circR = (v) => (v === 0 || v == null ? 0 : isLo(v) ? 3 : 34 * Math.sqrt(v 
 const circLegend = () => '<span><b>Personas fallecidas</b></span>' + [5, 50, 400].map((n) => `<span><i class="cc" style="width:${Math.max(8, 2 * circR(n) * 0.5)}px;height:${Math.max(8, 2 * circR(n) * 0.5)}px"></i>${n}</span>`).join('') + '<span><i class="cc lo" style="width:8px;height:8px"></i>1-4</span>';
 
 const kpi = (l, v, s) => `<li><span class="k-l">${esc(l)}</span><span class="k-v">${v}</span><span class="k-s">${esc(s || '')}</span></li>`;
-const bh = (num, title, id, src) => `<div class="bh"><div><p class="eyebrow">${num}</p><h2 id="${id}">${esc(title)}</h2></div><p class="src">${esc(src)}</p></div>`;
+const bh = (num, title, id) => `<div class="bh"><div><p class="eyebrow">${num}</p><h2 id="${id}">${esc(title)}</h2></div><p class="src">Fuente: Ministerio del Interior <a class="cond" href="#condiciones">(ver condiciones)</a></p></div>`;
 const kv = (a) => `<ul class="kv">${a.map(([l, v]) => `<li><span>${esc(l)}</span><b>${v}</b></li>`).join('')}</ul>`;
 const AVISO = 'Se cuentan personas fallecidas, no atentados. El municipio es el del lugar del atentado, no el de residencia. La fuente no identifica la autoría. Los municipios, provincias, comunidades o años con menos de 5 se muestran como «1-4»; cuando un total suma municipios «1-4» se da como rango.';
-const AVISO_MAPA = 'Elaboración propia; el Ministerio del Interior no participa ni respalda este mapa.';
 const LEG = '<div class="legline"><span><i class="es"></i>España</span><span><i class="ex"></i>Extranjero</span><span><i class="lo"></i>1-4 (altura fija)</span></div>';
-const srcLine = () => 'Fuente: ' + TM.origen.replace(/^Origen de los datos: /, '') + ', listado de fallecidos indemnizados de ' + dateEs(TM.fecha_documento) + '. Licencia: ' + TM.licencia + '. Elaboración propia.';
-const avisos = () => `<ul class="tavisos"><li><b>Qué se cuenta.</b> ${esc(AVISO)}</li><li><b>Autoría.</b> ${esc(TM.universo)}</li><li>${esc(AVISO_MAPA)}</li></ul>`;
+const condiciones = () => `<section class="cond-box" id="condiciones" tabindex="-1" aria-labelledby="h-cond"><h3 id="h-cond">Datos y condiciones de uso</h3><ul class="kv2">
+<li><span>Origen</span><b>${esc(TM.origen.replace(/^Origen de los datos: /, ''))}: listado de fallecidos indemnizados</b></li>
+<li><span>Fecha del documento</span><b>${esc(dateEs(TM.fecha_documento))}</b></li>
+<li><span>Licencia</span><b>${esc(TM.licencia)}.</b></li>
+<li><span>Elaboración</span><b>${esc(TM.elaboracion)}</b></li></ul></section>`;
+const avisos = () => `<ul class="tavisos"><li><b>Qué se cuenta.</b> ${esc(AVISO)}</li><li><b>Autoría.</b> ${esc(TM.universo)}</li></ul>`;
 
 // ---- data -> what the maqueta precomputed in build_data.py (same result)
 function prepare(SI, TT, INF) {
@@ -169,21 +172,21 @@ function page() {
   const nav = `<section class="band" aria-labelledby="h-terr"><div class="wrap"><a class="back" href="./">Volver a España</a><p class="eyebrow">Informe de España</p><h1 id="h-terr">Terrorismo</h1>
 <p class="lede ta-lead">Personas fallecidas por terrorismo en el listado del Ministerio del Interior, municipio a municipio y año a año, de ${TM.first_year} a ${TM.last_year}. Se cuentan personas, no atentados, y la fuente no identifica la autoría.</p>
 <ul class="kpis">${kpi('Personas fallecidas', grp(TM.total), 'Todas las autorías, listado de ' + dateEs(TM.fecha_documento)) + kpi('En España', grp(TM.en_espana), 'Municipio del lugar del atentado') + kpi('En el extranjero', grp(TM.extranjero), 'Fuera de España') + kpi('Municipios con víctimas', grp(SPAIN.n), grp(SPAIN.n - SPAIN.nlo) + ' con 5 o más y ' + grp(SPAIN.nlo) + ' con 1-4')}</ul></div></section>`;
-  $('app').innerHTML = nav + `<section class="blk" id="mapa" aria-labelledby="h-m"><div class="wrap">${bh('1 · Mapa', 'Personas fallecidas por municipio del atentado', 'h-m', srcLine())}
+  $('app').innerHTML = nav + `<section class="blk" id="mapa" aria-labelledby="h-m"><div class="wrap">${bh('1 · Mapa', 'Personas fallecidas por municipio del atentado', 'h-m')}
 <div class="mapgrid"><div class="mapbox" id="mapbox"><div class="legend wrap2">${circLegend()}</div></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
-<p class="mapnote">${esc(AVISO_MAPA)} El área del círculo es proporcional al número de personas fallecidas; los círculos con borde discontinuo son municipios con 1-4.</p>
-${avisos()}</div></section>
-<section class="blk alt" id="anual" aria-labelledby="h-a"><div class="wrap">${bh('2 · Por año', 'Personas fallecidas por año, ' + ANUAL[0].y + '-' + ANUAL[ANUAL.length - 1].y, 'h-a', srcLine())}
+<p class="mapnote">El área del círculo es proporcional al número de personas fallecidas; los círculos con borde discontinuo son municipios con 1-4.</p>
+${condiciones()}${avisos()}</div></section>
+<section class="blk alt" id="anual" aria-labelledby="h-a"><div class="wrap">${bh('2 · Por año', 'Personas fallecidas por año, ' + ANUAL[0].y + '-' + ANUAL[ANUAL.length - 1].y, 'h-a')}
 ${LEG}<div id="ach">${anual({ ext: true, h: 300 })}</div>
 <p class="acap">Todas las autorías. Un año con 1 a 4 personas se dibuja con altura fija baja y su etiqueta dice «1-4».</p></div></section>
-<section class="blk" id="comunidades" aria-labelledby="h-c"><div class="wrap">${bh('3 · Por comunidad', 'Municipios con víctimas y personas fallecidas por comunidad', 'h-c', srcLine())}
+<section class="blk" id="comunidades" aria-labelledby="h-c"><div class="wrap">${bh('3 · Por comunidad', 'Municipios con víctimas y personas fallecidas por comunidad', 'h-c')}
 ${tablaCcaa()}
 <p class="note">Cuando una comunidad suma municipios con 1-4, su total es un rango «N a M»; nunca una cifra exacta.</p></div></section>`;
 }
 function footer() {
   $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul>
-<li><b>Ministerio del Interior</b>. Listado de fallecidos indemnizados, documento de ${esc(dateEs(TM.fecha_documento))}: <a href="${esc(TM.url)}" rel="noopener">${esc(TM.url)}</a>. Licencia: ${esc(TM.licencia)}.</li>
+<li><b>Ministerio del Interior</b>. Listado de fallecidos indemnizados, documento de ${esc(dateEs(TM.fecha_documento))}: <a href="${esc(TM.url)}" rel="noopener">${esc(TM.url)}</a>. Licencia: ${esc(TM.licencia)}. <a class="cond" href="#condiciones">Ver «Datos y condiciones de uso»</a>.</li>
 <li><b>Mapa base</b>. Límites municipales: Eurostat GISCO, © EuroGeographics (uso no comercial). Población: INE.</li></ul>
 <h3>Cómo se cuenta</h3><ul class="omit"><li><b>Personas fallecidas, no atentados.</b> El municipio es el del lugar del atentado, no el de residencia.</li><li><b>Todas las autorías.</b> ${esc(TM.universo)}</li><li><b>Menos de 5 es «1-4».</b> Vale para cada municipio, provincia, comunidad y año. Un total que suma municipios «1-4» se da como rango o como «al menos».</li><li><b>Lo que no está.</b> Nombres de las víctimas y detalle de cada atentado: no se publican.</li></ul>
 <p>${esc(TM.elaboracion)}</p>`;
@@ -197,7 +200,7 @@ function card() {
 <p class="tsent">${grp(NMUNI)} municipios con víctimas: ${grp(NEXACT)} con 5 o más y ${grp(NLO)} con 1-4. Toca un círculo para ver su municipio.</p>
 <h3>Por año</h3>${anual({ ext: true, h: 220 })}${LEG}
 <h3>Los 10 municipios con más personas fallecidas</h3><ul class="toplist">${TOP10.map((c, i) => `<li><button class="tb" data-c="${c}"><span class="rk">${i + 1}</span><span>${esc(prow(c)[1])}<small>${esc(PROV[prow(c)[2]].name)}</small></span><b>${fmt(mv(c))}</b></button></li>`).join('')}</ul>
-<p class="ciu-note">${esc(AVISO_MAPA)}</p>`;
+`;
     anualTip(el); return;
   }
   const r = prow(ST.sel), v = mv(ST.sel), p = PROV[r[2]], cc = CCAA[r[3]];
@@ -207,7 +210,7 @@ function card() {
 ${p && p.n > 0 ? kv([['Provincia de ' + p.name, rng(p)], ['Municipios con víctimas en la provincia', munisTxt(p)]]) : ''}
 ${cc && cc.n > 0 ? kv([[cc.name, rng(cc)]]) : ''}
 <p class="note">El municipio es el del lugar del atentado, no el de residencia. Menos de 5 se muestra como «1-4».</p>
-<button class="xbtn" id="clr">Volver a España</button><p class="ciu-note">${esc(AVISO_MAPA)}</p>`;
+<button class="xbtn" id="clr">Volver a España</button>`;
 }
 
 // ---- state in the hash: #m=<INE code>. Plain anchors (#mapa, #anual...) leave the selection alone.
@@ -230,6 +233,14 @@ document.querySelector('.tnav')?.addEventListener('click', (e) => {
   e.preventDefault();
   t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+  t.focus({ preventScroll: true });
+});
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.cond'), t = a && document.getElementById('condiciones');
+  if (!t) return;
+  e.preventDefault();
+  t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   t.focus({ preventScroll: true });
 });
 

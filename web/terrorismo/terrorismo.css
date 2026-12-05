@@ -141,3 +141,12 @@ html,body{overflow-x:hidden}
 .ta-lead{max-width:760px}
 .loading{padding-top:32px;padding-bottom:32px}
 .errmsg{padding:32px 16px;color:var(--ink)}
+.cond-box{margin:14px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.cond-box h3{font:600 15px var(--head);margin:0 0 8px}
+.kv2{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:13px}
+.kv2 li{display:grid;grid-template-columns:150px 1fr;gap:12px}
+.kv2 span{color:var(--muted)}.kv2 b{font-weight:500;color:var(--ink)}
+.src a.cond{color:var(--accent);display:inline-flex;align-items:center;min-height:40px;text-decoration:underline}
+.foot a.cond{display:inline-block;padding:10px 0;line-height:20px;word-break:normal}
+.cond-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:640px){.kv2 li{grid-template-columns:1fr;gap:0}}
