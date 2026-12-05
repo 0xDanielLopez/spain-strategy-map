@@ -1,4 +1,5 @@
 // Tarjeta de municipio (web/tarjeta.html#m=<código INE>): a 1080 x 1350 image with the silhouette, a position map and six figures, each with its percentile bar.
+// Outline: data/silueta/<province>.json (GISCO LAU 2024 1:1M, Albers like the shapes of simple.json, unit 0,01 km), only the province of the card.
 // Data: data/simple.json (shapes, municipalities, indicators, nation, provinces). Version of the data = the page's own d= (tarjeta.js?v=N&d=D -> data/simple.json?v=D),
 // the same D the map page uses, so the browser cache is shared. Only aggregates per municipality; no data about people.
 import { buildSearchIndex, bestMatch } from '../simple/search.js?v=1';
@@ -11,6 +12,8 @@ const grp = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const dec = (n, d) => { const [a, b] = Math.abs(n).toFixed(d).split('.'); return (n < 0 ? '-' : '') + grp(a) + (b ? ',' + b : ''); };
 const SITE = '0xdaniellopez.github.io/spain-strategy-map';
 const SRC_CARD = 'Fuente: INE y otras; ver la web';
+const SRC_IMG = 'Fuente: INE y otras. Límites: Eurostat GISCO, © EuroGeographics (uso no comercial).';
+const SIL_V = '1'; // version of data/silueta/*.json (own, apart from the data version d= of simple.json)
 const DEFAULT = '41091';
 const KEYS = ['income', 'unemployment', 'age_mean', 'density', 'elderly', 'foreign', 'poverty', 'higher_education', 'growth', 'gini'];
 const PREF = ['population', 'income', 'age_mean', 'unemployment', 'density', 'elderly'];
@@ -58,10 +61,36 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').rep
 
 // ---- silhouette and position map (canvas)
 const bbOf = (c) => { const n = (M.shapes[c] || '').match(/-?\d+(?:\.\d+)?/g) || [], xs = [], ys = []; n.forEach((v, j) => (j % 2 ? ys : xs).push(+v)); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+// Real outline of one municipality: the province file is fetched the first time and kept. Until it arrives (or if it fails) the card
+// draws the coarse shape of simple.json without scale bar or area, and draws again when the file is there.
+const SIL = {}, SILQ = {};
+function silFile(c) {
+  const p = c.slice(0, 2);
+  if (!SIL[p]) SIL[p] = fetch(new URL('../data/silueta/' + p + '.json?v=' + SIL_V, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(() => null);
+  return SIL[p];
+}
+function silRings(c, f) {
+  if (SILQ[c]) return SILQ[c]; const e = f && f.m && f.m[c]; if (!e) return null;
+  const g = e[1], re = /M(-?\d+) (-?\d+)l([^z]*)z/g; let m, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  while ((m = re.exec(g))) { let x = +m[1], y = +m[2]; const n = m[3].split(' ').map(Number); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (let i = 0; i + 1 < n.length; i += 2) { x += n[i]; y += n[i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  return (SILQ[c] = { path: new Path2D(g), bb: [x0, y0, x1, y1], km2: e[0], unit: f.unit_km });
+}
+const silReady = (c) => silFile(c).then((f) => silRings(c, f));
 function drawSil(c, x, y, w, h, fill, stroke) {
+  const R = SILQ[c]; if (R) return drawReal(R, x, y, w, h, fill, stroke);
   if (!M.shapes[c]) return; const [x0, y0, x1, y1] = bbOf(c), bw = Math.max(x1 - x0, 1e-3), bh = Math.max(y1 - y0, 1e-3), s = Math.min(w / bw, h / bh);
   ctx.save(); ctx.translate(x + (w - bw * s) / 2 - x0 * s, y + (h - bh * s) / 2 - y0 * s); ctx.scale(s, s); const p = new Path2D(M.shapes[c]);
   ctx.fillStyle = fill; ctx.fill(p); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2 / s; ctx.lineJoin = 'round'; ctx.stroke(p); } ctx.restore();
+}
+// Scale bar in km (the projection is equal-area: lengths are exact within about 1 %) and the official area of the municipality.
+function drawReal(R, x, y, w, h, fill, stroke) {
+  const [x0, y0, x1, y1] = R.bb, bw = Math.max(x1 - x0, 1), bh = Math.max(y1 - y0, 1), fh = h - 50, s = Math.min(w / bw, fh / bh);
+  ctx.save(); ctx.translate(x + (w - bw * s) / 2 - x0 * s, y + (fh - bh * s) / 2 - y0 * s); ctx.scale(s, s);
+  ctx.fillStyle = fill; ctx.fill(R.path, 'evenodd'); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2 / s; ctx.lineJoin = 'round'; ctx.stroke(R.path); } ctx.restore();
+  const pxkm = s / R.unit, nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], L = nice.filter((n) => n * pxkm <= bw * s * 0.5 && n * pxkm <= 300).pop() || nice[0], bx = x + (w - bw * s) / 2, by = y + h - 22;
+  ctx.fillStyle = INK; ctx.fillRect(bx, by, L * pxkm, 5); ctx.fillRect(bx, by - 7, 3, 19); ctx.fillRect(bx + L * pxkm - 3, by - 7, 3, 19);
+  fitText(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', bx + L * pxkm + 14, by + 6, 120, 22, '600', INK);
+  const a = R.km2; fitText('Superficie ' + dec(a, a < 10 ? 2 : 1) + ' km²', x + w, by + 6, 300, 24, '700', DARK, 'right');
 }
 let MINI = null;
 function drawMini(c, x, y, w, base, dot) {
@@ -93,7 +122,7 @@ function draw(i, figs) {
   const prov = 'Provincia de ' + i.prov + ', ' + i.ccaa;
   if (width(i.name, 84, '700') <= W - 120) { fitText(i.name, 60, 112, W - 120, 84, '700', INK); fitText(prov, 60, 158, W - 120, 30, '400', MUT); }
   else { const [a, b] = splitName(i.name); fitText(a, 60, 86, W - 120, 56, '700', INK); if (b) fitText(b, 60, 140, W - 120, 56, '700', INK); fitText(prov, 60, 178, W - 120, 26, '400', MUT); }
-  rr(60, 190, W - 120, 470, 20, '#eef1ed'); drawSil(i.code, 100, 215, 600, 420, ACC, '#fff');
+  rr(60, 190, W - 120, 470, 20, '#eef1ed'); drawSil(i.code, 100, 215, 600, 430, ACC, '#fff');
   const mw = 260; drawMini(i.code, W - 60 - mw - 20, 215, mw, '#c9d3cf', ORG);
   fitText('Posición en España', W - 60 - mw - 20, 215 + mw * M.h / M.w + 26, mw, 20, '400', MUT);
   const y0 = 700, rh = 88;
@@ -103,13 +132,13 @@ function draw(i, figs) {
     else { fitText('sin puesto', W - 60, y + 60, 230, 21, '400', MUT, 'right'); }
   });
   fitText('La barra llena es el puesto entre los municipios con dato; la marca negra es España.', 60, y0 + 6 * rh + 4, W - 120, 20, '400', MUT);
-  ctx.fillStyle = LINE; ctx.fillRect(60, H - 84, W - 120, 1); fitText(SRC_CARD, 60, H - 48, W - 120, 20, '400', MUT); fitText(cardUrl(i.code), 60, H - 18, W - 120, 22, '600', ACC);
+  ctx.fillStyle = LINE; ctx.fillRect(60, H - 84, W - 120, 1); fitText(SRC_IMG, 60, H - 48, W - 120, 20, '400', MUT); fitText(cardUrl(i.code), 60, H - 18, W - 120, 22, '600', ACC);
 }
 
 // ---- page
 const kpi = (l, v, s) => `<li><span class="k-l">${esc(l)}</span><span class="k-v">${v}</span><span class="k-s">${esc(s || '')}</span></li>`;
 const bh = (num, title, id, src) => `<div class="bh"><div><p class="eyebrow">${num}</p><h2 id="${id}">${esc(title)}</h2></div><p class="src">${esc(src)}</p></div>`;
-const WHAT = ['Nombre, provincia y comunidad.', 'Silueta grande y mini mapa con la posición.', 'Seis cifras en lista, cada una con su barra de percentil.', 'La marca negra de la barra es el valor de España.', 'Fuente y dirección de la web con el municipio.'];
+const WHAT = ['Nombre, provincia y comunidad.', 'Contorno real con barra de escala y superficie, y mini mapa con la posición.', 'Seis cifras en lista, cada una con su barra de percentil.', 'La marca negra de la barra es el valor de España.', 'Fuente y dirección de la web con el municipio.'];
 
 function page() {
   $('app').innerHTML = `<section class="band" aria-labelledby="h-tarjeta"><div class="wrap"><a class="back" href="./">Volver a España</a><p class="eyebrow">Informe de España</p><h1 id="h-tarjeta">La tarjeta de tu municipio</h1>
@@ -128,7 +157,7 @@ function page() {
   $('dl-png').onclick = download; $('share').onclick = share;
 }
 function footer() {
-  $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul><li>${esc(SI.meta.sources)}</li><li>${esc(SI.meta.shapes_note)} La silueta es el límite municipal de Eurostat GISCO.</li></ul><p>Elaboración propia con datos del INE y otros organismos; el INE no participa ni respalda este mapa. Solo cifras agregadas por municipio, sin datos de personas.</p>`;
+  $('foot').innerHTML = `<h2>Fuentes y licencias</h2><ul><li>${esc(SI.meta.sources)}</li><li>${esc(SI.meta.shapes_note)} El contorno es el límite municipal de Eurostat GISCO (LAU 2024, 1:1 millón), © EuroGeographics, uso no comercial; la superficie es la oficial del municipio.</li></ul><p>Elaboración propia con datos del INE y otros organismos; el INE no participa ni respalda este mapa. Solo cifras agregadas por municipio, sin datos de personas.</p>`;
   $('foot').parentElement.hidden = false;
 }
 
@@ -137,6 +166,7 @@ function render() {
   q.value = optName(ROWS[IDX[code]]); $('url').textContent = 'https://' + cardUrl(code);
   document.title = 'Tarjeta de ' + i.name + ' | España, municipio a municipio';
   draw(i, figs);
+  if (!SILQ[code]) { const c = code; silReady(c).then((R) => { if (R && code === c) draw(info(c), PREF.map((k) => figData(c, k))); }); } // the real outline arrives: draw the card again
   cv.setAttribute('aria-label', 'Tarjeta de ' + i.name + ': ' + figs.map((f) => f.label + ' ' + f.txt + (f.rank ? ', ' + f.rankTxt : '')).join('; '));
   $('kp').innerHTML = KPI_KEYS.map((k) => { const v = valOf(code, k); return v == null ? kpi(IND[k].label, 'sin dato', 'este municipio no tiene dato') : kpi(IND[k].label, fmtV(k, v), k === 'population' ? i.prov + ', ' + i.ccaa : figData(code, k).rankTxt); }).join('');
   $('tb').innerHTML = '<thead><tr><th>Indicador</th><th class="num">' + esc(i.name) + '</th><th class="num">Puesto</th><th class="num">España</th></tr></thead><tbody>' + figs.map((f) => `<tr><td>${esc(f.label)}</td><td class="num">${esc(f.txt)}</td><td class="num">${esc(f.rank ? f.rankTxt : 'sin dato')}</td><td class="num">${esc(f.nat || (f.k === 'population' ? f.cmp : ''))}</td></tr>`).join('') + '</tbody>';
@@ -152,9 +182,9 @@ function onSearch() {
 }
 const blob = () => new Promise((res) => cv.toBlob(res, 'image/png'));
 const fname = () => 'tarjeta-' + slug(info(code).name) + '.png';
-async function download() { const b = await blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg.textContent = 'Imagen descargada: ' + fname(); }
+async function download() { await silReady(code); const b = await blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); msg.textContent = 'Imagen descargada: ' + fname(); }
 async function share() {
-  const url = 'https://' + cardUrl(code), b = await blob(), file = new File([b], fname(), { type: 'image/png' });
+  await silReady(code); const url = 'https://' + cardUrl(code), b = await blob(), file = new File([b], fname(), { type: 'image/png' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'España, municipio a municipio: ' + info(code).name, url }); msg.textContent = ''; return; }
     await navigator.clipboard.writeText(url); msg.textContent = 'Enlace copiado: ' + url;

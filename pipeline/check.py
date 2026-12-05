@@ -1176,6 +1176,56 @@ def check_unemployment(r: Report, lenses, counties, interim_dir: Path) -> None:
         r.fail("unemployment: the lens description must cite the SEPE and INE table 68535")
 
 
+def check_silueta(r: Report, web_dir: Path) -> None:
+    """silueta/<province>.json (outlines for the card), only when the folder exists: one file per province, every municipality of
+    counties.json has a path, the notice is there, the sizes, and the area of the geometry against the official one."""
+    folder = web_dir / "silueta"
+    if not folder.is_dir():
+        return
+    counties = _load(r, web_dir, "counties.json", False)
+    want = {row[0] for row in counties["rows"]} if counties else set()
+    ci = {k: i for i, k in enumerate(counties["columns"])} if counties else {}
+    off = {row[0]: row[ci["land_km2"]] for row in counties["rows"]} if counties else {}
+    got, bad_json, no_notice, big, no_path, worst = {}, [], [], [], [], []
+    ring = re.compile(r"M(-?\d+) (-?\d+)l([^z]*)z")
+    for f in sorted(folder.glob("[0-9][0-9].json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            bad_json.append(f.name)
+            continue
+        if "EuroGeographics" not in (d.get("notice") or "") or d.get("unit_km") != 0.01:
+            no_notice.append(f.name)
+        if f.stat().st_size > 200_000:
+            big.append(f.name)
+        for code, e in (d.get("m") or {}).items():
+            got[code] = f.stem
+            if not (isinstance(e, list) and len(e) == 2 and e[0] and ring.match(e[1] or "")):
+                no_path.append(code)
+                continue
+            s = 0.0
+            for m in ring.finditer(e[1]):
+                x, y = int(m[1]), int(m[2])
+                pts, n = [(x, y)], list(map(int, m[3].split(" ")))
+                for i in range(0, len(n) - 1, 2):
+                    x, y = x + n[i], y + n[i + 1]
+                    pts.append((x, y))
+                s += sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
+            if e[0] >= 5 and abs(abs(s) / 1e4 - e[0]) > 0.1 * e[0]:
+                worst.append(code)
+    (r.ok if not bad_json else r.fail)("silueta: every file is valid JSON" + (f" (bad: {bad_json})" if bad_json else ""))
+    (r.ok if not no_notice else r.fail)("silueta: every file has the EuroGeographics notice and unit_km 0.01" + (f" (missing: {no_notice})" if no_notice else ""))
+    (r.ok if not big else r.fail)("silueta: every file is under 200 kB" + (f" (over: {big})" if big else ""))
+    miss = sorted(want - set(got))
+    (r.ok if not miss else r.fail)(f"silueta: an outline for every municipality of counties.json ({len(got)})" + (f" (missing {len(miss)}: {miss[:3]})" if miss else ""))
+    wrong = sorted(c for c, p in got.items() if c[:2] != p)
+    (r.ok if not wrong else r.fail)("silueta: each municipality sits in the file of its province" + (f" (wrong: {wrong[:3]})" if wrong else ""))
+    (r.ok if not no_path else r.fail)("silueta: every entry is [area km2, path] with a valid path" + (f" (bad: {no_path[:3]})" if no_path else ""))
+    big_n = sum(1 for c in got if (off.get(c) or 0) >= 5)
+    (r.ok if len(worst) <= max(3, big_n // 500) else r.fail)(
+        f"silueta: the area of the outline is within 10 % of the official one for municipalities of 5 km2 or more ({len(worst)} of {big_n} outside)")
+
+
 def check_simple(r: Report, web_dir: Path) -> None:
     """simple.json (simple interface), only when the file exists: size, a row and a shape for every municipality of
     counties.json, indicator order, Sevilla's income against counties.json, 10-value series, names without a trailing
@@ -1664,6 +1714,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     check_city_scopes(r, web_dir)
     check_lens_series(r, web_dir)
     check_simple(r, web_dir)
+    check_silueta(r, web_dir)
     check_simple_series(r, web_dir)
     check_sueldos(r, web_dir, source_ids)
     return r

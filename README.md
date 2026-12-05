@@ -32,8 +32,8 @@ El sitio tiene catorce páginas sobre los mismos datos (más la de la ciudad y e
   grupos y capítulos, el cuadre con la liquidación oficial y dos grandes proyectos con su fuente. Solo `data/gasto.json`. Enlazada desde `ciudad.html`.
 - **Comparar** (`web/comparar.html`, `web/comparar/`): dos municipios lado a lado, indicador a indicador, con barras y
   un mapa pequeño con los dos (`#m=<ine>&c=<ine>`, las mismas claves que la comparación del mapa). Sin ganadores.
-- **Tarjeta** (`web/tarjeta.html`, `web/tarjeta/`): una imagen vertical de 1080x1350 con la silueta y 6 cifras de un
-  municipio, su puesto y su percentil, para descargar en PNG o compartir (`#m=<ine>`).
+- **Tarjeta** (`web/tarjeta.html`, `web/tarjeta/`): una imagen vertical de 1080x1350 con el contorno real de un municipio (barra de escala y superficie) y 6 cifras,
+  su puesto y su percentil, para descargar en PNG o compartir (`#m=<ine>`).
 - **Vista 3D** (`web/vista3d.html`, `web/vista3d/`): el relieve de España en hexágonos de 10 km (altitud media, ETOPO1) y
   Sevilla en hexágonos de 150 m que suben según su población estimada (`#t=sevilla`); no son edificios.
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
@@ -159,7 +159,7 @@ Los ficheros salen en `web/data/city/<id>/` y no tocan los del mapa de España. 
 
 | Datos | Editor | Licencia | Uso |
 |---|---|---|---|
-| [LAU 2024, 1:1 millón](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units) | Eurostat GISCO | © EuroGeographics para los límites administrativos. Uso no comercial, con este aviso visible en el mapa | Tierra y agua, municipios, comunidades autónomas |
+| [LAU 2024, 1:1 millón](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units) | Eurostat GISCO | © EuroGeographics para los límites administrativos. Uso no comercial, con este aviso visible en el mapa | Tierra y agua, municipios, comunidades autónomas, contorno de la tarjeta (`web/data/silueta/`) |
 | [ESA WorldCover 10 m 2021 v200](https://esa-worldcover.org/) | Agencia Espacial Europea | CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Zanaga et al. 2022, doi:10.5281/zenodo.7254221 | Cobertura del suelo de cada hexágono |
 | [DERA Hidrografía (superficies de agua)](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/dega/datos-espaciales-de-referencia-de-andalucia-dera) | Instituto de Estadística y Cartografía de Andalucía, Junta de Andalucía | CC BY 4.0. Fuente: Instituto de Estadística y Cartografía de Andalucía, Junta de Andalucía (DERA, Hidrografía) | Agua estrecha (dársenas, cauces) en los mapas de ciudad de Andalucía |
 | [Vías ciclistas y Aparcabicicletas de Sevilla (ide.SEVILLA)](https://www.arcgis.com/home/item.html?id=07194227d220444a95b18f1bdd4cbb43) | Ayuntamiento de Sevilla, Gerencia de Urbanismo (ide.SEVILLA) | Carril bici: CC BY 4.0. Aparcabicicletas: CC BY (la ficha dice 4.0 y enlaza la 3.0). Fuente: Ayuntamiento de Sevilla, ide.SEVILLA | Lentes de carril bici y aparcabicicletas del mapa de ciudad de Sevilla y informe de la ciudad (`web/data/ciudad/41091.json`, página `ciudad.html#c=41091`): kilómetros de carril y aparcabicis por distrito, en las mismas coordenadas que las secciones |
@@ -280,7 +280,8 @@ cd live/worker && node --test test/*.test.mjs
   hexágono a municipio y de hexágono a comunidad autónoma vienen de los límites de GISCO: solo uso no comercial, con
   el aviso de EuroGeographics. No están bajo la licencia MIT. Las descargas en bruto no están en este repositorio.
   `web/data/simple.json` contiene además la geometría simplificada de los municipios, derivada de GISCO LAU: tiene
-  las mismas condiciones (solo uso no comercial, © EuroGeographics) y tampoco está bajo la licencia MIT.
+  las mismas condiciones (solo uso no comercial, © EuroGeographics) y tampoco está bajo la licencia MIT. Igual
+  `web/data/silueta/` (el contorno de cada municipio para la tarjeta, GISCO LAU 2024 1:1 millón): cada fichero lleva su aviso.
 - **Segunda excepción no comercial: `web/data/historia_elecciones_republica.json`**. Deriva del Atlas Electoral de la Segunda
   República (Rodon, Vall-Prat y Martín Álvarez, 2026, doi [10.34810/DATA3274](https://doi.org/10.34810/DATA3274)) y está bajo
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode): solo uso no comercial, citando a los autores,
