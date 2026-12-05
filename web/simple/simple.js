@@ -600,7 +600,7 @@ function irpfMore(row) {
     : 'La Agencia Tributaria solo la publica para municipios de más de 1.000 habitantes. ';
   const n = m.nation;
   return `<ul class="m-bench">${m.keys.map((k, i) => li(k, i)).join('')}</ul>
-    <p class="m-yr">Declaraciones del IRPF del ejercicio ${m.year}. Son cifras por declaración, no por persona ni por hogar: una declaración conjunta cuenta una vez y cubre hasta dos titulares. La renta bruta suma todas las rentas, también las exentas. La renta disponible es la bruta menos el impuesto y las cotizaciones sociales. ${why}España, sin País Vasco ni Navarra: ${NF0.format(n.declarations)} declaraciones, ${NF0.format(n.gross)} € de renta bruta media y ${NF0.format(n.net)} € de renta disponible media. Agencia Tributaria.</p>`;
+    <p class="m-yr">Declaraciones del IRPF del ejercicio ${m.year}. Son cifras por declaración, no por persona ni por hogar: una declaración conjunta cuenta una vez y cubre hasta dos titulares. La renta bruta suma las rentas que recoge la declaración, también las exentas. La renta disponible es la bruta menos el impuesto y las cotizaciones sociales. ${why}España, sin País Vasco ni Navarra: ${NF0.format(n.declarations)} declaraciones, ${NF0.format(n.gross)} € de renta bruta media y ${NF0.format(n.net)} € de renta disponible media. Agencia Tributaria.</p>`;
 }
 
 // the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
