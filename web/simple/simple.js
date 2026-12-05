@@ -556,6 +556,10 @@ function companiesMore(row) {
     <p class="m-yr">Empresas activas a 1 de enero de ${m.year}. Cada empresa cuenta en el municipio de su sede, no donde tiene sus locales. No incluye agricultura ni pesca, administración pública, comunidades de propietarios ni servicio doméstico. Los grupos solo se publican en municipios de unos 1.000 habitantes o más: en los demás, o si el INE oculta la cifra, sale sin dato. Por 1.000 habitantes: empresas entre habitantes de 2025. España: ${(NF1.format(m.nation.commerce))} % comercio, transporte y hostelería, ${(NF1.format(m.nation.industry))} % industria, ${(NF1.format(m.nation.construction))} % construcción. INE, tabla 4721.</p>`;
 }
 
+// the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
+const MORE_FN = { poverty: povertyMore, interior_balance: balanceMore, census_unemployment: employmentMore, gini: giniMore, pensions_income: mixMore, companies: companiesMore };
+let moreLoaded = false; // true once simple_more.json answered (or failed): the lines are then final
+
 function measureHTML(ind, row, lead) {
   const key = ind.key, v = row[COL[key]], p = PROV[row[2]], nat = D.nation[key];
   const pv = p ? p.values[key] : null;
@@ -566,7 +570,7 @@ function measureHTML(ind, row, lead) {
     <div class="m-yr">${yr}</div>
     <p class="m-sent">${esc(sentenceFor(key, v))}</p>
     ${stripHTML(key, v)}
-    ${key === 'poverty' ? povertyMore(row) : ''}${key === 'interior_balance' ? balanceMore(row) : ''}${key === 'census_unemployment' ? employmentMore(row) : ''}${key === 'gini' ? giniMore(row) : ''}${key === 'pensions_income' ? mixMore(row) : ''}${key === 'companies' ? companiesMore(row) : ''}
+    ${MORE_FN[key] ? `<div class="m-more" data-more="${key}" style="display:contents">${MORE_FN[key](row)}</div>` : ''}
     <ul class="m-bench"><li><span>${NatWord(key)}</span><b>${fmt(nat.value, key)}${isNum(nat.value) ? unitTail(key) : ''}</b></li>${isPartial(key) ? '' : `<li><span>${isMedian(key) ? 'Mediana' : 'Media'} de la provincia de ${esc(p ? p.name : '')}</span><b>${fmt(pv, key)}${isNum(pv) ? unitTail(key) : ''}</b></li>`}</ul>
   </article>`;
 }
@@ -678,12 +682,22 @@ function showCard(root, code) {
     </div>
     <p class="back-wrap"><a class="back" href="mapa.html${homeHash(code)}">← Ver el mapa de España</a></p>`;
   const $ = (id) => root.querySelector('#' + id);
+  let dead = false;
   $('more').addEventListener('click', () => {
     const open = $('extra').hidden; $('extra').hidden = !open;
     $('more').setAttribute('aria-expanded', String(open)); $('more-l').textContent = open ? `Ocultar los ${EXTRA} indicadores` : `Ver ${EXTRA} indicadores más`; $('more-a').textContent = open ? '▴' : '▾';
   });
-  if (leadKey) { const el = $('lead-measure'); if (el) el.focus(); } // keyboard users land on the asked indicator
-  let dead = false;
+  const focusLead = () => { const el = $('lead-measure'); if (el) el.focus(); }; // keyboard users land on the asked indicator
+  const leadWaitsMore = !!leadKey && !!MORE_FN[leadKey] && !moreLoaded; // its lines come from MORE: focus once they exist so the page does not move afterwards
+  if (leadKey && !leadWaitsMore) focusLead();
+  let touched = false; // once the reader scrolls, clicks or types, a late MORE never moves the focus
+  if (leadWaitsMore) ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, () => { touched = true; }, { once: true, passive: true }));
+  // fills the MORE lines in place (the articles, scroll, focus and open/closed state stay as they are)
+  const fillMore = () => {
+    if (dead) return;
+    root.querySelectorAll('[data-more]').forEach((el) => { el.innerHTML = MORE_FN[el.dataset.more](row); });
+    if (leadWaitsMore && !touched && (!document.activeElement || document.activeElement === document.body)) focusLead();
+  };
   // Servicios y cuentas: the same blocks as the front-page panel (built by home/facts.js); each file loads from the shared cache, a missing one just leaves its block out
   let elYear = '2023';
   const drawFacts = () => {
@@ -696,7 +710,14 @@ function showCard(root, code) {
     sec.innerHTML = `<h2 class="h2" id="fh">🏛️ Servicios y cuentas</h2>${body}${srcs.map((x) => `<p class="src">${esc(/[.)]$/.test(x) ? x : x + '.')}</p>`).join('')}`;
     sec.hidden = false;
   };
-  Promise.all(Object.keys(FACT_FILES).map(loadFact)).then(drawFacts);
+  // the fact files load when the section nears the screen; at once without IntersectionObserver or if the asked indicator depends on them
+  let factsAsked = false;
+  const askFacts = () => { if (factsAsked) return; factsAsked = true; Promise.all(Object.keys(FACT_FILES).map(loadFact)).then(drawFacts); };
+  let io = null;
+  if ('IntersectionObserver' in window && !(leadKey && FACT_LEAD.has(leadKey))) {
+    io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); askFacts(); } }, { rootMargin: '800px 0px' });
+    io.observe(root.querySelector('.lower')); // #facts itself is display:none (hidden) until drawn, and a hidden element never intersects: watch the block right after it
+  } else askFacts();
   $('facts').addEventListener('click', (e) => {
     const b = e.target.closest('[data-eym]'); if (!b) return;
     elYear = b.dataset.eym; drawFacts(); const nb = $('facts').querySelector('[data-eym]'); if (nb) nb.focus();
@@ -725,7 +746,7 @@ function showCard(root, code) {
     };
     try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)); } catch (_) { done(false); }
   });
-  return { destroy() { dead = true; map.destroy(); } };
+  return { fillMore, destroy() { dead = true; if (io) io.disconnect(); map.destroy(); } };
 }
 
 // the shared data files of the fact blocks, loaded together with the shared ?v=<d> so they come from the cache of the front page
@@ -733,6 +754,7 @@ const FACTS = {};
 function loadFact(k) {
   return fetch(dataURL('../data/' + FACT_FILES[k] + '.json')).then((r) => (r.ok ? r.json() : null)).then((d) => { FACTS[k === 'conprel' ? 'conprel' : k] = d; }).catch(() => {});
 }
+const FACT_LEAD = new Set(); // indicators whose data comes from the FACT_FILES blocks (none today): #i= for one of them loads the facts at once
 let PERS = null;
 function loadPers() { return PERS || (PERS = fetch(dataURL('../data/personajes.json')).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { PERS = null; throw e; })); }
 
@@ -756,13 +778,12 @@ async function boot() {
   if (!preRoute()) return;
   const app = document.getElementById('app');
   try {
+    // both files at once: the card paints with simple.json; MORE completes its lines when it arrives (or leaves them out on error)
+    const moreP = fetch(dataURL('../data/simple_more.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const res = await fetch(dataURL('../data/simple.json')); // next to this script's folder, wherever the page lives
     if (!res.ok) throw new Error('http ' + res.status);
     prepare(await res.json());
-    try { // one municipality per page: load the detail blocks alongside; on error just leave those lines out
-      const rm = await fetch(dataURL('../data/simple_more.json'));
-      if (rm.ok) MORE = await rm.json();
-    } catch (e) { MORE = {}; }
+    moreP.then((m) => { MORE = m || {}; moreLoaded = true; if (current && current.fillMore) current.fillMore(); });
   } catch (err) {
     app.innerHTML = '<p class="loading">No se han podido cargar los datos. Recarga la página.</p>';
     return;

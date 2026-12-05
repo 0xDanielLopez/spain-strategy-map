@@ -22,8 +22,20 @@ class MunicipioLeadTest(unittest.TestCase):
         self.assertIn("$('lead-measure')", JS)
         self.assertRegex(JS, r"el\.focus\(\)")
 
+    def test_more_and_facts_load_lazily(self):
+        self.assertIn("const moreP = fetch(dataURL('../data/simple_more.json'))", JS)
+        self.assertIn("current.fillMore()", JS)
+        self.assertIn("leadWaitsMore", JS)
+        self.assertIn("new IntersectionObserver", JS)
+        self.assertIn("rootMargin: '800px 0px'", JS)
+        self.assertIn("FACT_LEAD", JS)
+        # #facts carries `hidden` (display:none) and never intersects: the observer must watch another element
+        self.assertIn('id="facts" aria-labelledby="fh" hidden', JS)
+        self.assertNotIn("io.observe($('facts'))", JS)
+        self.assertIn("io.observe(root.querySelector('.lower'))", JS)
+
     def test_script_version_bumped(self):
-        self.assertIn("simple/simple.js?v=29&", HTML)
+        self.assertIn("simple/simple.js?v=30&", HTML)
 
 
 if __name__ == "__main__":
