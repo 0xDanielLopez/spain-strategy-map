@@ -1371,12 +1371,14 @@ Source `renfe_gtfs` (`pipeline/sources/renfe_gtfs.py`): the static GTFS of Renfe
 `pipeline/build/estaciones.py` (needs only the interim `renfe_gtfs`). Both feeds share their stop ids (same name and position), so a station is
 one stop id. A stop is kept only if some trip calls there (`stop_times.txt`): `stops.txt` lists more stops than trains use. The Cercanías nucleus is
 the first 2 digits of the `trip_id` (the rule `live/worker/src/transform.js` uses for the live trains; the 15 names are the same table as
-`tools/renfe_routes.py`); a stop in the long and medium distance feed has the second service. Stops outside Spain (French TGV stations) are dropped.
+`tools/renfe_routes.py`); a stop in the long and medium distance feed has the second service. Stops outside Spain are dropped: the 7 French stations of the TGV and border lines (Avignon, Nîmes, Montpellier, Narbonne, Perpignan, Cerbère, La Tor de Querol-Enveig) and the 5 Portuguese
+ones (Porto Campanhã, Barcelos, Nine, Viana do Castelo, Valença do Minho). `in_spain` is the box of Spain minus two polygons of foreign land along the frontier
+(`FRANCE`, `PORTUGAL` in the source); the check uses the same function, and a test holds the border stations (Irun, Portbou, Puigcerdà, Tui) on the Spanish side.
 There are no trains in Canarias.
 
 ```jsonc
 { "meta": {"date": "2026-12-05", "attribution": "...", "license": "CC BY 4.0", "source": "https://data.renfe.com/",
-           "ld_label": "Larga y Media Distancia", "counts": {"stations": 1499, "cercanias": 925, "ld": 1002}},
+           "ld_label": "Larga y Media Distancia", "counts": {"stations": 1487, "cercanias": 923, "ld": 991}},
   "nucleos": ["Asturias", "Barcelona", "..."],                  // 15 names, sorted; indexes below point here
   "items": [["Madrid-Atocha Cercanías", -3.6894, 40.4066, 1, [7]]] }
 ```
@@ -1384,7 +1386,7 @@ There are no trains in Canarias.
 - `items[]`: `[name, lon, lat, ld, nucleos]` sorted by name; `lon`, `lat` 4 decimals (about 10 m); `ld` 1 if the long and medium distance feed has a
   call there; `nucleos` = indexes into `nucleos` of the Cercanías networks that call there (a few stations have 2; empty if none). Every item has
   at least one service. The front page projects `lon`, `lat` with `projection.json` (as it does for the petrol stations).
-- Front page: layer "Estaciones de tren" (`ly=stations`): loaded only when the layer is turned on; 1,499 points (more than 500) are drawn on the top
+- Front page: layer "Estaciones de tren" (`ly=stations`): loaded only when the layer is turned on; 1,487 points (more than 500) are drawn on the top
   canvas, no DOM markers; tooltip = station name and service ("Cercanías de Madrid", "Larga y Media Distancia"); credit in the sources line.
 - `check`: 1,000 stations or more, each with a name, a position in Spain and a service, 15 distinct nuclei, none in Canarias, file under 120 kB,
   `counts` equal to the items, licence and credit in `meta`.

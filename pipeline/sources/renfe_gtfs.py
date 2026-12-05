@@ -4,7 +4,8 @@
 station is one stop id. Services come from stop_times.txt, never from stops.txt (which lists stops that no train calls at):
 the Cercanías nucleus of a stop is the first 2 digits of the trip_id of the trips that call there (the rule
 live/worker/src/transform.js uses for the live trains), and a stop that the long and medium distance feed calls at has the
-second service. Stops outside Spain (the French stations of the TGV trains) are dropped.
+second service. Stops outside Spain (the French stations of the TGV trains, the Portuguese stations of the Galicia-Porto line) are dropped:
+`in_spain` is a box minus two polygons of foreign land along the frontier.
 """
 
 from __future__ import annotations
@@ -31,8 +32,33 @@ NUCLEOS = {
 }
 
 
+# Foreign land inside the box below, as (lon, lat) polygons. Each runs along the frontier (the Bidasoa, the Pyrenees, the Minho)
+# with a margin of some hundred metres to the stations next to it (Irun, Puigcerdà, Portbou, Tui are Spanish; La Tor de
+# Querol-Enveig, Cerbère, Valença are not). Not a survey: it only has to put each Renfe stop on its side.
+FRANCE = [(-1.80, 43.40), (-1.789, 43.393), (-1.763, 43.361), (-1.7525, 43.3445), (-1.73, 43.31), (-1.62, 43.28), (-1.50, 43.28),
+          (-1.38, 43.05), (-1.28, 43.02), (-1.10, 43.00), (-0.73, 42.96), (-0.52, 42.78), (-0.30, 42.84), (0.15, 42.80),
+          (0.40, 42.72), (0.66, 42.69), (0.72, 42.86), (1.00, 42.79), (1.43, 42.60), (1.45, 42.43), (1.73, 42.50),
+          (1.80, 42.50), (1.90, 42.445), (1.93, 42.440), (2.05, 42.35), (2.50, 42.35), (2.80, 42.34), (3.00, 42.42),
+          (3.15, 42.433), (3.18, 42.435), (3.40, 42.43), (5.0, 42.43), (5.0, 44.5), (-1.80, 44.5)]
+PORTUGAL = [(-9.0, 41.85), (-8.865, 41.87), (-8.80, 41.92), (-8.72, 41.97), (-8.64, 42.032), (-8.57, 42.043), (-8.45, 42.062),
+            (-8.30, 42.09), (-8.20, 42.04), (-8.20, 41.95), (-7.60, 41.75), (-7.60, 40.9), (-9.0, 40.9)]
+BOX = (35.0, 44.5, -10.0, 5.0)  # lat min, lat max, lon min, lon max
+
+
+def _inside(poly: list, lon: float, lat: float) -> bool:
+    inside, j = False, len(poly) - 1
+    for i, (xi, yi) in enumerate(poly):
+        xj, yj = poly[j]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
 def in_spain(lon: float, lat: float) -> bool:
-    return 35.0 < lat < 44.5 and -10.0 < lon < 5.0
+    """Inside the box of Spain (peninsula, islands, Ceuta and Melilla) and in neither the French nor the Portuguese polygon."""
+    return (BOX[0] < lat < BOX[1] and BOX[2] < lon < BOX[3]
+            and not _inside(FRANCE, lon, lat) and not _inside(PORTUGAL, lon, lat))
 
 
 def _csv(zf: zipfile.ZipFile, name: str):

@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from ..core.store import load_interim_payload, write_web
+from ..sources.renfe_gtfs import in_spain
 
 REQUIRES = ["renfe_gtfs"]
 PRODUCES = ["estaciones.json"]
@@ -61,7 +62,7 @@ def check_doc(doc: dict, size: int) -> list[tuple[str, str]]:
 
     def ok_item(s) -> bool:
         return (isinstance(s, list) and len(s) == 5 and isinstance(s[0], str) and s[0] and isinstance(s[1], (int, float))
-                and isinstance(s[2], (int, float)) and 35 < s[2] < 44.5 and -10 < s[1] < 5 and s[3] in (0, 1)
+                and isinstance(s[2], (int, float)) and in_spain(s[1], s[2]) and s[3] in (0, 1)
                 and isinstance(s[4], list) and all(isinstance(i, int) and 0 <= i < len(nucleos) for i in s[4]) and (s[3] == 1 or bool(s[4])))
 
     bad = [s[0] if isinstance(s, list) and s else s for s in items if not ok_item(s)]
