@@ -105,3 +105,7 @@
 #mapa[data-wait] #src-mapa{width:520px;min-height:35px} /* the same box the source line takes once filled, so the header does not grow */
 @media (max-width:960px){#mapa[data-wait] #chips{min-height:98px}}
 @media (max-width:760px){#mapa[data-wait] #chips{min-height:138px}}
+
+/* Portada and Sueldos on phones (body.kfull): the lede stays hidden (ciudad.css) and the KPI subtitles show whole, with unit and year, never cut. */
+@media (max-width:760px){.kfull .kpis:not(.small) .k-s{display:block;font-size:12px;line-height:1.35;overflow:visible}}
+@media (max-width:760px){#mapa[data-wait] #src-mapa{width:100%;min-height:52px}} /* on phones the source line wraps to 3 lines (52 px) at 390 px wide: reserve them so the chips do not move when it fills */

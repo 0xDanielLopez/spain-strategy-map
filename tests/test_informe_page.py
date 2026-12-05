@@ -85,6 +85,12 @@ class InformePageTest(unittest.TestCase):
         self.assertIn("delete $('mapa').dataset.wait", JS)
         self.assertIn("try { initMap(s); } catch (e) { mapFail(e); throw e; }", JS)
 
+    def test_phones_show_whole_kpi_subtitles_on_portada_and_sueldos(self):
+        css = (WEB / "informe" / "informe.css").read_text(encoding="utf-8")
+        self.assertIn("@media (max-width:760px){.kfull .kpis:not(.small) .k-s{display:block", css)
+        for page in (INDEX, (WEB / "sueldos.html").read_text(encoding="utf-8")):
+            self.assertIn('<body class="kfull">', page)
+
     def test_canonical_and_og_url(self):
         self.assertIn(f'<link rel="canonical" href="{SITE}">', INDEX)
         self.assertIn(f'<meta property="og:url" content="{SITE}">', INDEX)
