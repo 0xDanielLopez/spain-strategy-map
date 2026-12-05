@@ -24,7 +24,13 @@ class CountTest(unittest.TestCase):
         self.assertEqual(c["planes"], {"live": True})
         self.assertEqual(c["quakes"], {"live": True})
         self.assertEqual(c["fuel"], {})
+        self.assertNotIn("count", c["chargers"])  # no recarga.json given: no number
         self.assertEqual(c["weather"], {})
+
+    def test_chargers_and_radars_count_their_items(self):
+        c = capas.count_layers(SIMPLE, RES, NUC, HOS, EST, {"items": [1, 2]}, {"items": [1, 2, 3]})
+        self.assertEqual((c["radars"], c["chargers"]), ({"count": 2}, {"count": 3}))
+        self.assertEqual(len(capas.KEYS), 14)
 
     def test_check_flags_a_stale_or_invented_count(self):
         want = capas.count_layers(SIMPLE, RES, NUC, HOS, EST)

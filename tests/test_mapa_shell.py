@@ -79,7 +79,7 @@ class MapaShellTest(unittest.TestCase):
     def test_versions_were_bumped(self):
         self.assertRegex(HTML, r"home/home\.css\?v=(5[2-9]|[6-9]\d)")
         self.assertRegex(HTML, r"home/home\.js\?v=(8[1-9]|9\d)")
-        self.assertIn("lucide-sprite.svg?v=4#", HTML)
+        self.assertIn("lucide-sprite.svg?v=5#", HTML)
 
 
 if __name__ == "__main__":

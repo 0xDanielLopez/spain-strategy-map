@@ -1504,21 +1504,53 @@ is kept as `meta.published`; it is older than the download date.
 - `check`: 500 cameras or more, each with a road, a position in Spain, a type and a kilometre point, the two type names, `counts` equal to the items,
   file under 90 kB, licence, DGT credit, https source and the coverage note in `meta`.
 
+### recarga.json (puntos de recarga eléctrica del MITERD)
+
+Source `miterd_recarga` (`pipeline/sources/miterd_recarga.py`): the DATEX II 3 file `miterd/EnergyInfrastructureTablePublication/electrolineras.xml` of the DGT's
+National Access Point, whose data owner is the Ministerio para la Transición Ecológica y el Reto Demográfico (MITERD); cached as
+`data/raw/miterd_recarga/electrolineras.xml` (84 MB, updated every 24 h). Builder `pipeline/build/recarga.py` (needs only the interim `miterd_recarga`).
+Licence and terms, as read on 05-12-2026: the NAP dataset page (`nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos`) says "License: Creative Commons
+Attribution" and "Condition for use: https://www.dgt.es/contenido/aviso-legal/" (that notice covers the DGT portal and does not restrict the data); the MITERD record of the
+same dataset in the CODSI catalogue of the IDEE (`idee.es/csw-codsi-idee/srv/api/records/spaminPuntosRecarga`) says "Sin limitaciones al acceso público", "No se aplican
+condiciones de acceso y uso" and "MITERD CC BY 4.0" (`https://creativecommons.org/licenses/by/4.0/`). The credit is "Puntos de recarga: MITERD, Punto de Acceso Nacional (CC BY 4.0)."
+No key, no captcha, no login. The file has 12,178 `energyInfrastructureSite` (36,204 `refillPoint`, 43,415 `connector`). A site is a place: operator (`fac:operator`, always a
+company or an institution: 163 names), address lines (`Dirección`, `Municipio`, `Provincia`, `Comunidad Autónoma`), a point (`coordinatesForDisplay`) and its charging points.
+`process` keeps per site: position (4 decimals, about 10 m), the operator, the municipality (the INE order "Acebeda, La" is turned into "La Acebeda"), the highest
+`maxPowerAtSocket` of its connectors (watts in the file, kW here), the number of charging points and the number of connectors. It keeps no site name, no street, no postcode
+and no opening hours (a site name is free text). A site outside the box of Spain, with no operator, no municipality or no charging point is dropped (none today).
+
+```jsonc
+{ "meta": {"date": "2026-12-05", "published": "2026-12-05", "attribution": "...", "license": "CC BY 4.0",
+           "source": "https://nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos", "terms": "https://creativecommons.org/licenses/by/4.0/",
+           "counts": {"sites": 12178, "points": 36204, "connectors": 43415}},
+  "operators": ["Abb E-Mobility, S.L.U.", "..."],          // 163, sorted, unique
+  "municipalities": ["Abadiño", "..."],                      // 2123, sorted, unique
+  "items": [[-15.6088, 27.7514, 143, 1013, 22.2, 4, 4]] }   // [lon, lat, operator index, municipality index, kW or null, points, connectors]
+```
+
+- `items[]` sorted by latitude, then longitude; `kW` is the highest connector power of the site (a whole number when it is whole). The front page projects `lon`, `lat`
+  with `projection.json` (as it does for the radars).
+- Front page: layer "Puntos de recarga eléctrica" (`ly=chargers`, group "Energía" of the Capas panel, after the petrol stations): loaded only when the layer is turned on;
+  12,178 points (more than 500) are drawn on the top canvas, no DOM markers, in two batches: a bright green circle for sites of 50 kW or more and a lighter one for the rest
+  (each theme has its own greens, with the theme halo as outline); tooltip = operator, municipality, "hasta N kW", points and connectors; the credit is in the sources line.
+- `check`: 500 sites or more, each with a position in Spain, valid operator and municipality indexes, a power or null, 1 or more points; unique non-empty names;
+  `counts` equal to the items; file under 650 kB; licence, MITERD credit and an https source in `meta`.
+
 ### capas.json (counts of the layers of the map)
 
-Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; reads `simple.json`, `resources.json`, `nucleares.json`, `hospitales.json` and
-`estaciones.json`, so it needs no download). The "Capas" panel of `mapa.html` prints the number of elements of each layer from this file. Deterministic, under 2 kB.
+Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; reads `simple.json`, `resources.json`, `nucleares.json`, `hospitales.json`,
+`estaciones.json`, `radares.json` and `recarga.json`, so it needs no download). The "Capas" panel of `mapa.html` prints the number of elements of each layer from this file. Deterministic, under 2 kB.
 
 ```jsonc
 { "meta": {"note": "..."},
   "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
-             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}} }
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}} }
 ```
 
-- Always the 13 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
-  nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items). `live: true` = trains and planes
+- Always the 14 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
+  nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items; radars: `radares.json` items; chargers: `recarga.json` items). `live: true` = trains and planes
   in the air and the quakes of the relay, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather): the page prints nothing. A number is never invented.
-- `check` (FAIL level): the 13 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
+- `check` (FAIL level): the 14 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
 - The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.
 
 
