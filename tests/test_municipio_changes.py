@@ -64,6 +64,8 @@ class MunicipioChangesTest(unittest.TestCase):
         h = self.out["sevilla"]
         self.assertIn("<span>Transformación Digital, SETELECO (banda ancha)</span><b>junio de 2025</b>", h)
         self.assertIn("<span>Seguridad Social, afiliados</span><b>octubre de 2026</b>", h)
+        self.assertIn("<span>AEAT, IRPF por municipios</span><b>ejercicio 2024</b>", h)
+        self.assertNotIn("AEAT", self.out["nomore"])
         self.assertNotIn("SETELECO", self.out["nomore"])  # simple_more.json not loaded yet: no date is invented
         self.assertRegex(h, r"de \d,\d personas en 2015 a \d,\d personas en 2024")
         self.assertNotRegex(h, r"\d,\d\d personas")

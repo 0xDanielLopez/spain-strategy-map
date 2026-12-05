@@ -33,7 +33,6 @@ ANNEXES = ["Andalucia", "Aragon", "Baleares", "Canarias", "Cantabria", "Castilla
 PAGE_URL = SITES + "/irpfmunicipios/2024/{page}.html"
 TOTAL_PAGE = "jrubik28b31410534a65101f6d0deb7e75a87859f3915f"  # "Datos municipales ... Total": national figures and the menu of letters
 LETTER_PAGE = "jrubik186476361ff49274bb5fb79b0c5500c1fd9d079b"  # the page of the letter J (every letter page lists all the letters)
-HOME_URL = "https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-impuesto/estadistica-declarantes-irpf-municipios.html"
 CATALOGUE_URL = "https://sede.agenciatributaria.gob.es/Sede/datosabiertos/catalogo/hacienda/Estadistica_de_los_declarantes_del_IRPF_por_municipios.shtml"
 LEGAL_URL = "https://sede.agenciatributaria.gob.es/Sede/condiciones-uso-sede-electronica/aviso-legal/utilizacion-informacion-contenida-web-aeat.html"
 SHEET_DECL, SHEET_AMOUNT = "1.1", "1.4"
@@ -216,7 +215,7 @@ class AeatIrpf(Source):
         id="aeat_irpf",
         title="Estadística de los declarantes del IRPF por municipios, ejercicio 2024: renta bruta y renta disponible por declaración",
         publisher="Agencia Estatal de Administración Tributaria (AEAT)",
-        homepage=HOME_URL,
+        homepage=CATALOGUE_URL,
         license="Reutilización permitida, también comercial, con tres condiciones (aviso legal de la sede de la AEAT): citar la fuente, "
         "mencionar la fecha de la última actualización y no desnaturalizar el contenido de la información.",
         description="Número de declaraciones del IRPF del ejercicio 2024 y renta bruta y renta disponible medias por declaración de cada "
@@ -314,7 +313,7 @@ class AeatIrpf(Source):
         print(f"    {len(muni)} municipalities in the annexes, {len(out)} of more than 1,000 inhabitants ({len(from_page)} read from the AEAT page), national mean {nat['gross_mean']} / {nat['net_mean']} euros per declaration")
         return {
             "vintage": f"AEAT: estadística de los declarantes del IRPF por municipios, ejercicio {YEAR}",
-            "_files": [f.name for f in files] + ["total.html"],
+            "_files": [f.name for f in files] + ["total.html"] + [f.name for f in self._letter_files()] + [f"municipio_{c}.html" for c in sorted(from_page)],
             "year": YEAR, "file_date": max(dates) if dates else None, "page_date": page_date(text),
             "municipalities": out,
             "nation": {"declarations": nat["declarations"], "gross": nat["gross_mean"], "net": nat["net_mean"], "municipalities": nat["municipalities"]},
