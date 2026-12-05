@@ -5,7 +5,7 @@
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 import { FACT_FILES, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from '../home/facts.js?v=2'; // the same builders as the front-page panel
-import { changesHTML, changesInner } from './cambios.js?v=1'; // the strip "Lo que ha cambiado" at the top of the card
+import { changesHTML, changesInner } from './cambios.js?v=2'; // the strip "Lo que ha cambiado" at the top of the card
 
 const NF0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
 const NF1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' });
@@ -35,7 +35,7 @@ const signed = (n) => (n >= 0 ? '+' : '−') + NF0.format(Math.abs(n));
 
 /* ---------- data ---------- */
 let SER; // simple_series.json: undefined while it loads (after simple.json), null if it failed; the strip "Lo que ha cambiado" fills in when it arrives
-const changesCtx = () => ({ D, IND_BY, COL, SER, fmt, NF0, NF1, esc });
+const changesCtx = () => ({ D, IND_BY, COL, SER, MORE, fmt, NF0, NF1, esc });
 let MORE = {}; // simple_more.json: the panel-only detail blocks (poverty_more, ...); {} if it fails to load, the lines are then left out
 let D, ROWS, N, COL = {}, IND = [], IND_BY = {}, PROV = {}, CODES = [], IDX = {}, CENT, SW, SH, YEARS, LAST;
 const cache = { vals: {}, sorted: {}, breaks: {}, z: null };
@@ -566,7 +566,7 @@ function broadbandMore(row) {
   if (!m) return '';
   const li = (k) => `<li><span>${BB_LABELS[k]}</span><b>${isNum(m.rate[k][i]) ? NF1.format(m.rate[k][i]) + ' %' : NA}</b></li>`;
   return `<ul class="m-bench">${m.keys.map(li).join('')}</ul>
-    <p class="m-yr">Cobertura a ${m.month} de ${m.year}: lo que se puede contratar, no lo que se tiene contratado. La fibra y los 100 Mbps cuentan hogares (Censo de 2021) y se miden en hora punta. El 5G cuenta personas. España: ${NF1.format(m.nation.fiber)} % con fibra, ${NF1.format(m.nation.mbps100)} % con 100 Mbps o más y ${NF1.format(m.nation.g5)} % con 5G. Ministerio para la Transformación Digital y de la Función Pública.</p>`;
+    <p class="m-yr">Cobertura a ${m.month} de ${m.year}: lo que se puede contratar, no lo que se tiene contratado. La fibra y los 100 Mbps cuentan hogares (Censo de 2021). Los 100 Mbps se miden en hora punta, con la red a máxima demanda. El 5G cuenta personas. España: ${NF1.format(m.nation.fiber)} % con fibra, ${NF1.format(m.nation.mbps100)} % con 100 Mbps o más y ${NF1.format(m.nation.g5)} % con 5G. Ministerio para la Transformación Digital y de la Función Pública.</p>`;
 }
 
 // Affiliates to the Seguridad Social under the registered unemployment (count of affiliations; the file does not say if the municipality is the workplace or the home, so no rate per inhabitant; "al menos" = lower bound, sin dato = "sin dato", never 0).
@@ -583,7 +583,7 @@ function affiliatesMore(row) {
   };
   const li = (k) => `<li><span>${AFF_LABELS[k]}</span><b>${val(k)}</b></li>`;
   return `<ul class="m-bench">${m.keys.map(li).join('')}</ul>
-    <p class="m-yr">Trabajadores afiliados en alta el último día de ${m.month} de ${m.year}. Es un recuento de afiliaciones: la fuente no dice si el municipio es el del centro de trabajo o el de residencia, así que no se divide entre los habitantes. Si la fuente oculta una cifra de 1 a 4 personas, el total sale como «al menos» y esa cifra, sin dato. El Régimen General no incluye los sistemas especiales Agrario y del Hogar. España: ${NF0.format(m.nation.total)} afiliados, ${NF0.format(m.nation.self)} autónomos (${NF1.format(m.nation.self_share)} %), con ${NF0.format(m.undistributed)} que no están en ningún municipio. Seguridad Social.</p>`;
+    <p class="m-yr">Trabajadores afiliados en alta el último día de ${m.month} de ${m.year}. Es un recuento de afiliaciones: la fuente no dice si el municipio es el del centro de trabajo o el de residencia, así que no se divide entre los habitantes. Si la fuente oculta una cifra de 1 a 4 personas, el total sale como «al menos» y esa cifra, sin dato. El Régimen General no incluye los sistemas especiales Agrario y del Hogar. España: ${NF0.format(m.nation.total)} afiliados, ${NF0.format(m.nation.self)} autónomos (${NF1.format(m.nation.self_share)} %), con al menos ${NF0.format(m.undistributed)} que no están en ningún municipio. Seguridad Social.</p>`;
 }
 
 // the lines that need simple_more.json, by indicator; they are drawn empty until MORE arrives (fillMore)
@@ -726,12 +726,13 @@ function showCard(root, code) {
   // the strip draws with the income series at once; the other four series fill in when simple_series.json arrives (no focus, scroll or open state is touched)
   const fillSeries = () => {
     const el = $('changes-strip'); if (dead || !el) return;
-    el.innerHTML = changesInner(changesCtx(), code, row, name); el.removeAttribute('aria-busy');
+    el.innerHTML = changesInner(changesCtx(), code, row, name); if (SER !== undefined) el.removeAttribute('aria-busy');
   };
   // fills the MORE lines in place (the articles, scroll, focus and open/closed state stay as they are)
   const fillMore = () => {
     if (dead) return;
     root.querySelectorAll('[data-more]').forEach((el) => { el.innerHTML = MORE_FN[el.dataset.more](row); });
+    fillSeries(); // the strip lists the dates of the two sources read from simple_more.json
     if (leadWaitsMore && !touched && (!document.activeElement || document.activeElement === document.body)) focusLead();
   };
   // Servicios y cuentas: the same blocks as the front-page panel (built by home/facts.js); each file loads from the shared cache, a missing one just leaves its block out

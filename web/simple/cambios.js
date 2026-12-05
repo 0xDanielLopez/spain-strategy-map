@@ -1,9 +1,8 @@
 // "Lo que ha cambiado": the strip at the top of the municipality page (simple.js). ES module, no dependencies, pure renderers.
-// ctx = { D, IND_BY, COL, SER, fmt, NF0, NF1, esc }. SER: undefined = simple_series.json still loading, null = it failed, object = loaded.
+// ctx = { D, IND_BY, COL, SER, MORE, fmt, NF0, NF1, esc }. MORE: simple_more.json ({} while it loads or if it fails). SER: undefined = simple_series.json still loading, null = it failed, object = loaded.
 // Every figure comes from simple.json (income series, indicator years, meta) or simple_series.json; nothing is estimated.
 // A change is only drawn for a municipality that has a series for that indicator; without one the page says so.
 
-const NF2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
 const isNum = (v) => v != null && !Number.isNaN(v);
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -20,14 +19,17 @@ const SOURCES = [
   { short: 'SEPE, paro registrado', keys: ['unemployment'], when: (s, ctx) => { const m = /^(\d{4})-(\d{2})$/.exec(String(ctx.D.meta.unemployment_month || '')); return m && MES[+m[2] - 1] + ' de ' + m[1]; } },
   { short: 'Interior, criminalidad', keys: ['crime_rate'] },
   { short: 'Interior, municipales', keys: ['turnout_2023'] },
+  { short: 'Transformación Digital, SETELECO (banda ancha)', keys: ['density'], more: 'broadband_more' },
+  { short: 'Seguridad Social, afiliados', keys: ['unemployment'], more: 'affiliates_more' },
   { short: 'ISPA, retribuciones', keys: ['mayor_pay'] },
 ];
 const CHANGE_ORDER = ['income', 'age_mean', 'elderly', 'household', 'density'];
 // decimals shown for the change of each indicator
-const DEC = { income: 0, density: 0, age_mean: 1, elderly: 1, household: 2 };
+const DEC = { income: 0, density: 0, age_mean: 1, elderly: 1, household: 1 };
 const NOTE = { income: 'En euros de cada año, sin quitar la inflación.', density: 'La serie es del Atlas del INE (superficie de Eurostat GISCO). La cifra grande de la ficha es del Censo de 2026.' };
 
 export function sourceDate(src, ctx) {
+  if (src.more) { const m = ctx.MORE && ctx.MORE[src.more]; return m ? m.month + ' de ' + m.year : ''; }
   const k = src.keys.find((x) => ctx.IND_BY[x]);
   if (!k) return '';
   const ind = ctx.IND_BY[k];
@@ -61,10 +63,10 @@ export function changeTxt(ctx, key, c) {
   if (key === 'density') return `${sg}${NF0.format(ab)} hab./km²${pc}`;
   if (key === 'age_mean') return `${sg}${NF1.format(ab)} años`;
   if (key === 'elderly') return `${sg}${NF1.format(ab)} puntos`;
-  return `${sg}${NF2.format(ab)} personas por hogar`;
+  return `${sg}${NF1.format(ab)} personas por hogar`;
 }
-// the household series has two decimals: the card shows one, the strip must show the two the change is made of
-const vfmt = (ctx, v, k) => (k === 'household' ? NF2.format(v) + ' personas' : ctx.fmt(v, k));
+// the household series has one decimal, as on the card
+const vfmt = (ctx, v, k) => (k === 'household' ? ctx.NF1.format(v) + ' personas' : ctx.fmt(v, k));
 const DIRW = { 1: ['▲', 'Sube'], '-1': ['▼', 'Baja'], 0: ['=', 'Sin cambio'] };
 const arrow = (c) => `<span class="ch-dir ch-d${c.dir}"><span aria-hidden="true">${DIRW[c.dir][0]}</span> <b>${DIRW[c.dir][1]}</b></span>`;
 
@@ -86,7 +88,7 @@ function body(ctx, code, name) {
 
 function datesHTML(ctx, row) {
   const { esc, COL, IND_BY } = ctx;
-  const have = SOURCES.filter((s) => s.keys.some((k) => IND_BY[k] && isNum(row[COL[k]])));
+  const have = SOURCES.filter((s) => (!s.more || sourceDate(s, ctx)) && s.keys.some((k) => IND_BY[k] && isNum(row[COL[k]])));
   return have.map((s) => `<li><span>${esc(s.short)}</span><b>${esc(sourceDate(s, ctx))}</b></li>`).join('');
 }
 
