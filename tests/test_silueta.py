@@ -110,13 +110,13 @@ class CardReadsThem(unittest.TestCase):
         self.assertTrue((WEB / "data" / "silueta" / "41.json").is_file())
 
     def test_scale_bar_area_and_notice_are_drawn_and_png_waits_for_the_outline(self):
-        self.assertIn("'Superficie ' + dec(R.km2, 1)", self.JS)
+        self.assertIn("'Superficie ' + dec(R.km2, R.km2 < 0.1 ? 2 : 1)", self.JS)
         self.assertIn("' km'", self.JS)
         self.assertIn("EuroGeographics", self.JS)
         self.assertGreaterEqual(self.JS.count("await silReady(code)"), 2)  # download and share
 
     def test_script_version_bumped(self):
-        self.assertIn("tarjeta/tarjeta.js?v=5&d=56", self.HTML)
+        self.assertIn("tarjeta/tarjeta.js?v=6&d=", self.HTML)
 
 
 if __name__ == "__main__":
