@@ -72,6 +72,17 @@ class ServiciosPageTest(unittest.TestCase):
         self.assertIn('<button class="chip"', JS)
         self.assertIn('aria-label="Filtrar hospitales por función"', JS)
 
+    def test_nuclear_table_block(self):
+        self.assertIn('id="nucleares"', JS)
+        self.assertIn('href="#nucleares"', HTML)
+        self.assertIn("zona1.pop", JS)
+        self.assertIn("zona2.pop", JS)
+        self.assertIn('class="stab nq-tab"', JS)
+        self.assertIn("data-l=", JS)
+        self.assertIn(".nq-tab", CSS)
+        self.assertIn("max-width:760px", CSS)
+        self.assertIn("la central en funcionamiento más cercana", JS)
+
     def test_no_maqueta_strip_and_no_game_words(self):
         self.assertNotIn("Maqueta", JS + HTML)
         self.assertNotIn(".mq{", CSS)

@@ -106,6 +106,38 @@ function footer() {
   $('fuentes').hidden = false;
 }
 
+
+// ---- Nuclear plants block: a table of the plants (same figures as nucCard; selecting = select({sel:null,nuc:i}), like the map marker)
+const mwTxt = (n) => (n.n_live ? grp(n.mw_live) + ' MW' : 'ninguna');
+const paradoTxt = (n) => n.parados.map((p) => (p.mw ? grp(p.mw) + ' MW' : 'sin dato') + ' hasta ' + p.cese + ' (' + esc(p.n) + ', parado)').join('; ');
+const nucList = () => NUC.map((n, i) => ({ n, i }));
+const centrales = () => nucList().filter((x) => x.n.kind === 'central');
+const almacenes = () => nucList().filter((x) => x.n.kind !== 'central');
+const zmax = () => Math.max(1, ...centrales().map((x) => Math.max(x.n.zona1.pop, x.n.zona2.pop)));
+const tmax = () => Math.max(1, ...centrales().map((x) => x.n.zona1.pop + x.n.zona2.pop));
+const nucSel = (i) => (ST.nuc === i ? 'true' : 'false');
+function almacenHTML() {
+  return almacenes().map((x) => `<div class="nq-alm"><div><p class="nq-k">Almacén de residuos radiactivos, no es una central</p><b>${esc(x.n.name)}</b><span class="nq-s">${esc(x.n.muni)} · ${esc(x.n.estado)} · sin reactores ni zonas de 10 y 30 km</span></div><button class="xbtn" type="button" data-nuc="${x.i}" aria-pressed="${nucSel(x.i)}">Ver en el mapa</button></div>`).join('');
+}
+function nucBlock() {
+  return `<section class="blk" id="nucleares" aria-labelledby="h-nu"><div class="wrap">${bh('2 · Centrales nucleares', 'Las centrales nucleares', 'h-nu', srcLine(['nuc', 'pop']))}
+<p class="cap">Potencia y reactores en funcionamiento, y habitantes de los municipios a 10 km o menos y de 10 a 30 km de cada central. Pulsa una central para verla en el mapa.</p>
+<div id="nucblk">${nucBody()}</div>
+<p class="nq-nota">Cómo se cuentan los habitantes: se suma la población de los municipios asignados a cada central (la central en funcionamiento más cercana a 30 km o menos; si no hay ninguna, la parada más cercana). Cada municipio se coloca por su distancia municipal del conjunto de datos, en línea recta entre el centro del municipio y la central: hasta 10 km, o de 10 a 30 km. No son los habitantes que viven exactamente dentro de los círculos.</p></div></section>`;
+}
+function markNuc() { document.querySelectorAll('#nucblk [data-nuc]').forEach((b) => b.setAttribute('aria-pressed', nucSel(+b.dataset.nuc))); document.querySelectorAll('#nucblk [data-row]').forEach((r) => r.classList.toggle('on', ST.nuc === +r.dataset.row)); }
+function wireNuc() {
+  $('nucblk').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-nuc]'); if (!b) return;
+    select({ sel: null, nuc: +b.dataset.nuc });
+    const m = document.getElementById('mapa'); if (m) m.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+function nucBody() {
+  const rows = centrales().map(({ n, i }) => `<tr data-row="${i}"><td data-l="Central"><button class="nq-link" type="button" data-nuc="${i}" aria-pressed="${nucSel(i)}">${esc(n.name)}</button></td><td data-l="Municipio">${esc(n.muni)}</td><td data-l="Estado">${esc(n.estado)}</td><td class="num" data-l="Reactores en funcionamiento">${n.n_live}</td><td class="num" data-l="Potencia neta en funcionamiento">${mwTxt(n)}${n.parados.length ? `<small>${paradoTxt(n)}</small>` : ''}</td><td class="num" data-l="Habitantes hasta 10 km">${grp(n.zona1.pop)}<small>${grp(n.zona1.munis)} municipios</small></td><td class="num" data-l="De 10 a 30 km">${grp(n.zona2.pop)}<small>${grp(n.zona2.munis)} municipios</small></td></tr>`).join('');
+  return `<div class="tw"><table class="stab nq-tab"><thead><tr><th>Central</th><th>Municipio</th><th>Estado</th><th class="num">Reactores en funcionamiento</th><th class="num">Potencia neta en funcionamiento</th><th class="num">Habitantes hasta 10 km</th><th class="num">De 10 a 30 km</th></tr></thead><tbody>${rows}</tbody></table></div>${almacenHTML()}`;
+}
+
 function page() {
   const byTit = (d) => { const l = HOSP.filter((h) => h.d === d); return { n: l.length, b: sumB(l) }; };
   const pubT = byTit('pu'), prT = byTit('pr'), otT = byTit('ot'), per1000 = TOT.beds / TOT.pop * 1000;
@@ -123,17 +155,18 @@ function page() {
 <div class="mapgrid"><div class="mapbox" id="mapbox"><div id="map1" class="svgwrap"><canvas id="cv" role="img" aria-label="Mapa de España con hospitales y centrales nucleares"></canvas></div><div class="legend" id="legend1"></div><div class="tip" id="tip" hidden></div></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
 <p class="mapnote">El tamaño del punto sigue las camas. Los hospitales de un mismo municipio se superponen: no hay coordenadas propias de cada hospital. Toca un municipio o una central para ver su ficha.</p></div></section>
-<section class="blk alt" id="ccaa" aria-labelledby="h-c"><div class="wrap">${bh('2 · Por comunidad', 'Hospitales, camas y camas por 1.000 habitantes', 'h-c', srcLine(['hosp', 'pop']))}
+${nucBlock()}
+<section class="blk alt" id="ccaa" aria-labelledby="h-c"><div class="wrap">${bh('3 · Por comunidad', 'Hospitales, camas y camas por 1.000 habitantes', 'h-c', srcLine(['hosp', 'pop']))}
 <p class="cap">Camas por 1.000 habitantes: todas las camas del catálogo (públicas, privadas y de mutuas) entre la población de cada comunidad. Ceuta y Melilla salen como comunidades en este reparto.</p>
 <div class="tw"><table class="stab"><thead><tr><th>Comunidad</th><th class="num">Hospitales</th><th class="num">Camas</th><th>Camas por 1.000 hab.</th><th class="num">% camas públicas</th><th class="num hm">Población</th></tr></thead><tbody>
 ${CC.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${grp(c.hospitals)}</td><td class="num">${grp(c.beds)}</td><td>${c.per1000 == null ? 'sin dato' : `<div class="bar">${track(c.per1000, ccMax, { color: '#0b4f49' })}<b>${dec(c.per1000, 2)}</b></div>`}</td><td class="num">${c.pctPub == null ? '-' : pct(c.pctPub, 0)}</td><td class="num hm">${grp(c.pop)}</td></tr>`).join('')}
 </tbody><tfoot><tr><td>España</td><td class="num">${grp(HOSP.length)}</td><td class="num">${grp(TOT.beds)}</td><td class="num">${dec(per1000, 2)}</td><td class="num">${pct(pubT.b / TOT.beds * 100, 0)}</td><td class="num hm">${grp(TOT.pop)}</td></tr></tfoot></table></div></div></section>
-<section class="blk" id="tipos" aria-labelledby="h-t"><div class="wrap">${bh('3 · Titularidad y función', 'Quién gestiona los hospitales y de qué tipo son', 'h-t', srcLine(['hosp']))}
+<section class="blk" id="tipos" aria-labelledby="h-t"><div class="wrap">${bh('4 · Titularidad y función', 'Quién gestiona los hospitales y de qué tipo son', 'h-t', srcLine(['hosp']))}
 <div class="dgrid"><div class="pane"><h3>Por titularidad</h3>${stack([{ v: pubT.b, color: TIT.pu.color, label: 'Públicos' }, { v: prT.b, color: TIT.pr.color, label: 'Privados' }, { v: otT.b, color: TIT.ot.color, label: 'Otros' }])}
 <div class="fnrow">${['pu', 'pr', 'ot'].map((d) => { const t = byTit(d); return `<span>${titBadge(d)}</span><span>${grp(t.n)} hospitales · ${grp(t.b)} camas</span>`; }).join('')}</div><p class="note2">Barra: reparto de las camas.</p></div>
 <div class="pane"><h3>Por función</h3><div class="fnrow">${FUN_ORDER.map((f) => { const t = funStat(f); return `<span>${esc(FUN_SHORT[f])}</span><span>${grp(t.n)} · ${grp(t.b)} camas</span>`; }).join('')}</div><p class="note2">La función es el tipo de hospital, no una distancia.</p></div>
 <div class="pane"><h3>Qué es cada función</h3><ul class="kv">${FUN_ORDER.map((f) => `<li><span>${esc(FUN_SHORT[f])}</span><b style="font-weight:400;text-align:right;max-width:60%;white-space:normal">${esc(FUN[f])}</b></li>`).join('')}</ul></div></div></div></section>
-<section class="blk alt" id="como" aria-labelledby="h-n"><div class="wrap">${bh('4 · Cómo se cuenta', 'Lo que hay que tener en cuenta', 'h-n', srcLine(['hosp', 'nuc']))}
+<section class="blk alt" id="como" aria-labelledby="h-n"><div class="wrap">${bh('5 · Cómo se cuenta', 'Lo que hay que tener en cuenta', 'h-n', srcLine(['hosp', 'nuc']))}
 <ul class="omit"><li><b>Distancias.</b> ${esc(NOTAS.distancia)}</li><li><b>Zonas de las centrales.</b> ${esc(NOTAS.ring)} Los anillos del mapa son círculos en línea recta de ${grp(NU.meta.rings.ring1_km)} y ${grp(NU.meta.rings.ring2_km)} km.</li><li><b>El Cabril.</b> Es un almacén de residuos radiactivos, no una central: no genera electricidad.</li></ul></div></section>`;
 }
 
@@ -224,7 +257,7 @@ function hashState() {
   const i = n ? NUC.findIndex((x) => x.id === n) : -1;
   return i >= 0 ? { sel: null, nuc: i } : { sel: null, nuc: null };
 }
-function apply(s) { ST.sel = s.sel; ST.nuc = s.nuc; card(); draw(); }
+function apply(s) { ST.sel = s.sel; ST.nuc = s.nuc; card(); draw(); if (document.getElementById('nucblk')) markNuc(); }
 function select(s) {
   if (s.sel === ST.sel && s.nuc === ST.nuc) return;
   const h = s.sel ? '#m=' + s.sel : s.nuc != null ? '#n=' + NUC[s.nuc].id : '';
@@ -265,8 +298,8 @@ async function start() {
     PATHS = ROWS.map((r) => (M.munis[r[0]] ? new Path2D(M.munis[r[0]]) : null));
     INSETS.forEach((ins) => { const [x0, y0, x1, y1] = bbOf(ins.code), [bx, by, bw, bh_] = ins.box; ins.t = { tx: bx + bw / 2 - ((x0 + x1) / 2) * KIN, ty: by + 10 + (bh_ - 10) / 2 - ((y0 + y1) / 2) * KIN }; });
     const hs = hashState(); ST.sel = hs.sel; ST.nuc = hs.nuc;
-    layout(); legend(); card(); draw(); wire();
+    layout(); legend(); card(); draw(); wire(); wireNuc(); markNuc();
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la página de servicios (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
-  window.servicios = { select, state: ST, get ready() { return !!ROWS; } };
+  window.servicios = { select, state: ST, nucCard, NUC: () => NUC, get ready() { return !!ROWS; } };
 }
 start();
