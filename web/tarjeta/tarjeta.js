@@ -90,8 +90,8 @@ function drawReal(R, x, y, w, h, fill, stroke) {
   const pxkm = s / R.unit, nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], L = nice.filter((n) => n * pxkm <= bw * s * 0.5 && n * pxkm <= 300).pop() || nice[0], bx = x + (w - bw * s) / 2, by = y + h - 22;
   ctx.fillStyle = INK; ctx.fillRect(bx, by, L * pxkm, 5); ctx.fillRect(bx, by - 7, 3, 19); ctx.fillRect(bx + L * pxkm - 3, by - 7, 3, 19);
   const sx = bx + L * pxkm + 14, sw = fitText(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', sx, by + 6, 120, 22, '600', INK);
-  // the area takes what the scale label leaves free (it shrinks instead of running into it); one decimal, as the source has
-  fitText('Superficie ' + dec(R.km2, 1) + ' km²', x + w, by + 6, Math.min(300, x + w - (sx + width(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', sw, '600') + 24)), 24, '700', DARK, 'right');
+  // the area takes what the scale label leaves free (it shrinks instead of running into it); one decimal, as the source has (two below 0.1 km², where GISCO gives two)
+  fitText('Superficie ' + dec(R.km2, R.km2 < 0.1 ? 2 : 1) + ' km²', x + w, by + 6, Math.min(300, x + w - (sx + width(dec(L, L < 0.1 ? 2 : L < 1 ? 1 : 0) + ' km', sw, '600') + 24)), 24, '700', DARK, 'right');
 }
 let MINI = null;
 function drawMini(c, x, y, w, base, dot) {

@@ -501,7 +501,7 @@ until it arrives, or if it fails, the card draws the coarse shape of `simple.jso
   points: the source is already generalised, so the outline keeps its detail. Secondary rings under 0,005 km2 are dropped.
 - `km2`: the area of the municipality, not computed from the outline: `land_km2` of `counties.json` (the figure the density uses; it is the GISCO
   `AREA_KM2` rounded to 1 decimal, not an official IGN or INE area), and the GISCO `AREA_KM2` for the 2 municipalities without it. The card prints it with
-  1 decimal (the source has no more; two decimals would be false precision). The area of the outline (equal-area projection, whole geometry) is within 10 %
+  1 decimal (the source has no more; two decimals would be false precision), and 2 decimals below 0.1 km2 (46117 Emperador 0.04, 46152 Llocnou de la Corona 0.02: no land_km2, GISCO AREA_KM2 with 2 decimals), so no card says 0,0. The area of the outline (equal-area projection, whole geometry) is within 10 %
   of it for all municipalities of 5 km2 or more but one; for the very small ones the 1:1 million outline is too coarse, which is why the card prints the
   GISCO figure.
 - `notice`: "Límites municipales: Eurostat GISCO, LAU 2024 1:1 millón, © EuroGeographics (uso no comercial); fuera de la licencia MIT de este proyecto." The files
