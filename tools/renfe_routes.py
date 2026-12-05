@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Regenerate live/worker/src/renfe_routes.js from Renfe's static GTFS.
 
-Reads routes.txt of both zips (and trips.txt of the small long-distance zip,
-only to map train numbers to a service name). stop_times.txt and the 20 MB
+Reads routes.txt and stops.txt of both zips (and trips.txt of the small long-distance zip,
+only to map train numbers to a service name). stops.txt feeds STOPS (stop_id -> [lon, lat]), used by
+transform.js to point a train at its next stop. stop_times.txt and the 20 MB
 Cercanias trips.txt are never read: Cercanias trip ids already carry the
 nucleus (first 2 digits) and the line (suffix), see transform.js.
 
@@ -49,14 +50,25 @@ def rows(zf, name):
 
 def main():
     routes = {}
+    stops = {}
+
+    def add_stops(zf):
+        for r in rows(zf, "stops.txt"):
+            try:
+                stops[r["stop_id"]] = [round(float(r["stop_lon"]), 4), round(float(r["stop_lat"]), 4)]
+            except (KeyError, ValueError):
+                pass
+
     with download(CER) as f, zipfile.ZipFile(f.name) as zf:
         for r in rows(zf, "routes.txt"):
             routes[r["route_id"]] = r["route_short_name"]
+        add_stops(zf)
     ld_names = {}
     with download(LD) as f, zipfile.ZipFile(f.name) as zf:
         for r in rows(zf, "routes.txt"):
             routes[r["route_id"]] = r["route_short_name"]
             ld_names[r["route_id"]] = r["route_short_name"]
+        add_stops(zf)
         trains = {}
         for r in rows(zf, "trips.txt"):
             n = r.get("trip_short_name", "")
@@ -69,9 +81,11 @@ def main():
         f"export const ROUTES = {json.dumps(routes, ensure_ascii=False, separators=(',', ':'))};\n"
         f"export const NUCLEOS = {json.dumps(NUCLEOS, ensure_ascii=False, separators=(',', ':'))};\n"
         f"export const LD_TRAINS = {json.dumps(trains, ensure_ascii=False, separators=(',', ':'))};\n"
+        "// STOPS: stop_id -> [lon, lat] from stops.txt of both zips (shared ids have the same coordinates).\n"
+        f"export const STOPS = {json.dumps(stops, separators=(',', ':'))};\n"
     )
     OUT.write_text(body, encoding="utf-8")
-    print(f"{OUT}: {len(routes)} routes, {len(trains)} LD trains, {len(body)} bytes")
+    print(f"{OUT}: {len(routes)} routes, {len(trains)} LD trains, {len(stops)} stops, {len(body)} bytes")
 
 
 if __name__ == "__main__":

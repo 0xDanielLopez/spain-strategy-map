@@ -1,6 +1,6 @@
 // Pure functions that turn the upstream feeds into the public contract.
 // No I/O and no dependencies, so they run in Workers and in node --test.
-import { ROUTES, NUCLEOS, LD_TRAINS } from "./renfe_routes.js";
+import { ROUTES, NUCLEOS, LD_TRAINS, STOPS } from "./renfe_routes.js";
 
 const CALLSIGN_RE = /^[A-Z]{3}[0-9][0-9A-Z]{0,4}$/;
 const BOUNDS = { lonMin: -19.5, lonMax: 5, latMin: 26.5, latMax: 44.5 };
@@ -40,8 +40,35 @@ export function delaysFrom(tripsFeed) {
   return map;
 }
 
+// tripId -> stopId of the first stopTimeUpdate. Renfe publishes one update per trip and it is the NEXT stop
+// (348/350 in Cercanias, measured 05-12); vehicle.stopId is the stop just reached or left, so it is not used.
+function nextStopsFrom(tripsFeed) {
+  const map = new Map();
+  for (const e of entitiesOf(tripsFeed)) {
+    const tu = e && e.tripUpdate;
+    const tripId = tu && tu.trip && tu.trip.tripId;
+    const first = tu && Array.isArray(tu.stopTimeUpdate) ? tu.stopTimeUpdate[0] : null;
+    const id = first && str(first.stopId);
+    if (tripId && id) map.set(tripId, id);
+  }
+  return map;
+}
+
+const MIN_HD_M = 50;
+// Initial bearing in whole degrees (0 = north, clockwise) from the train to its next stop, or null when the
+// stop is unknown ("00000" is not in STOPS) or closer than 50 m (the bearing would be noise).
+export function bearingToStop(lat, lon, stopId) {
+  const s = stopId && Object.hasOwn(STOPS, stopId) ? STOPS[stopId] : null;
+  if (!s) return null;
+  const R = Math.PI / 180, p1 = lat * R, p2 = s[1] * R, dl = (s[0] - lon) * R;
+  const a = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  if (2 * 6371008.8 * Math.asin(Math.sqrt(a)) < MIN_HD_M) return null;
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.round(Math.atan2(y, x) / R) + 360) % 360;
+}
+
 function trainsOfNet(net, positions, trips) {
-  const delays = delaysFrom(trips);
+  const delays = delaysFrom(trips), nextStops = nextStopsFrom(trips);
   const out = [];
   for (const e of entitiesOf(positions)) {
     const v = e && e.vehicle;
@@ -51,7 +78,7 @@ function trainsOfNet(net, positions, trips) {
     const tripId = str(v.trip && v.trip.tripId);
     const vid = str(v.vehicle && v.vehicle.id) || str(e.id);
     if (!vid) continue;
-    out.push({
+    const train = {
       id: `${net}:${vid}`,
       net,
       lat: p.latitude,
@@ -60,7 +87,10 @@ function trainsOfNet(net, positions, trips) {
       label: str(v.vehicle && v.vehicle.label),
       delay: tripId && delays.has(tripId) ? delays.get(tripId) : null,
       status: str(v.currentStatus),
-    });
+    };
+    const hd = tripId ? bearingToStop(p.latitude, p.longitude, nextStops.get(tripId)) : null;
+    if (hd !== null) train.hd = hd;
+    out.push(train);
   }
   return out;
 }

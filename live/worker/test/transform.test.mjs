@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { STOPS } from "../src/renfe_routes.js";
 import { trainsFrom, flightsFrom, delaysFrom, cancelledFrom, alertsFrom } from "../src/transform.js";
 
 const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url), "utf8"));
@@ -22,7 +23,8 @@ test("trains: contract shape", () => {
   assert.ok(!Number.isNaN(Date.parse(out.updated)));
   assert.equal(out.trains.length, pc.entity.length + pl.entity.length);
   for (const t of out.trains) {
-    assert.deepEqual(Object.keys(t).sort(), ["delay", "id", "label", "lat", "lon", "net", "status", "trip"]);
+    assert.deepEqual(Object.keys(t).filter((k) => k !== "hd").sort(), ["delay", "id", "label", "lat", "lon", "net", "status", "trip"]);
+    assert.ok(t.hd === undefined || (Number.isInteger(t.hd) && t.hd >= 0 && t.hd < 360));
     assert.ok(["cercanias", "ld"].includes(t.net));
     assert.equal(typeof t.id, "string");
     assert.ok(Number.isFinite(t.lat) && Number.isFinite(t.lon));
@@ -230,4 +232,39 @@ test("alerts: Spanish translation wins over the first one", () => {
     descriptionText: { translation: [{ text: "hello", language: "en" }, { text: "hola", language: "es" }] },
   } }] }, NOW);
   assert.equal(out[0].text, "hola");
+});
+
+// hd: bearing from the train to the stop of the trip's first stopTimeUpdate (the NEXT stop).
+const veh = (trip, lat, lon) => ({ entity: [{ id: "1", vehicle: { trip: { tripId: trip }, vehicle: { id: "V1" }, position: { latitude: lat, longitude: lon } } }] });
+const tu = (trip, stopId) => ({ entity: [{ id: "1", tripUpdate: { trip: { tripId: trip }, stopTimeUpdate: [{ stopId }] } }] });
+const one = (pos, trips) => trainsFrom(pos, { entity: [] }, trips, { entity: [] }).trains[0];
+
+test("trains: hd points at the next stop (valid stop, whole degrees, 0 = north, clockwise)", () => {
+  const [lon, lat] = STOPS["50704"];
+  assert.equal(one(veh("T1", lat - 0.02, lon), tu("T1", "50704")).hd, 0); // stop is due north
+  const e = one(veh("T1", lat, lon - 0.02), tu("T1", "50704")).hd;
+  assert.ok(e >= 89 && e <= 91, `east, got ${e}`);
+  const s = one(veh("T1", lat + 0.02, lon), tu("T1", "50704")).hd;
+  assert.equal(s, 180);
+  const w = one(veh("T1", lat, lon + 0.02), tu("T1", "50704")).hd;
+  assert.ok(w >= 269 && w <= 271, `west, got ${w}`);
+});
+
+test("trains: stopId 00000 or an unknown stop gives no hd", () => {
+  const [lon, lat] = STOPS["50704"];
+  assert.ok(!("hd" in one(veh("T1", lat - 0.02, lon), tu("T1", "00000"))));
+  assert.ok(!("hd" in one(veh("T1", lat - 0.02, lon), tu("T1", "zzz"))));
+  assert.ok(!("hd" in one(veh("T1", lat - 0.02, lon), tu("T1", "__proto__"))));
+});
+
+test("trains: no trip_update for the tripId gives no hd", () => {
+  const [lon, lat] = STOPS["50704"];
+  assert.ok(!("hd" in one(veh("T1", lat - 0.02, lon), tu("OTHER", "50704"))));
+  assert.ok(!("hd" in one(veh("T1", lat - 0.02, lon), { entity: [] })));
+});
+
+test("trains: a stop under 50 m from the train gives no hd, over 50 m does", () => {
+  const [lon, lat] = STOPS["50704"];
+  assert.ok(!("hd" in one(veh("T1", lat - 0.0003, lon), tu("T1", "50704")))); // ~33 m
+  assert.equal(one(veh("T1", lat - 0.0006, lon), tu("T1", "50704")).hd, 0); // ~67 m
 });

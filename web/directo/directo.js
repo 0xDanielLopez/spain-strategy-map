@@ -23,7 +23,9 @@ const dataURL = (p) => { const u = new URL(p, SELF); if (DATA_V) u.searchParams.
 const TRAIN_EVERY = 30000;
 const PLANE_EVERY = 60000, /* the relay refreshes every 6 min: polling faster only spends Worker requests */ PL_MAX_EXTRAP = 480, /* spec said 3 min, raised on purpose: the relay refreshes adsb.lol every 6 min (cron + KV, 04-12) and a snapshot reaches the page up to ~7 min old, plus one 60 s poll: below 8 min planes would freeze at the end of every cycle */ KT = 0.514444, RADAR_MS = 45;
 const RAD = Math.PI / 180;
-// Renfe sends no heading, so a train's arrow points from where it was to where it is now. Measured 04-12 on two relay
+// Renfe sends no heading, so a train's arrow points from where it was to where it is now (the observed heading). Until it
+// has moved, the relay's hd (bearing to the train's next stop, 95 % within 60 degrees of the real one in Cercanias, measured
+// 05-12) gives a provisional heading, replaced as soon as there is real movement. Measured 04-12 on two relay
 // snapshots: Cercanias report 0 m or 50 m and more, Larga distancia jitters up to about 50 m, hence 60 m. Renfe refreshes
 // positions in bursts (12 snapshots 04-12: steps of 3-8 km between snapshots 21 s apart are real), so only a step over
 // 20 km is a bad fix; after 3 min without a snapshot (hidden tab) the old point is dropped.
@@ -63,21 +65,35 @@ export function makeGeo(simple, projDoc) {
 
 // ---- parsing (pure)
 // Heading of a train, Flightradar style: from the point it last moved from (anchor) to the new report. A train that has not
-// moved 60 m yet keeps its last heading (a stopped train still shows where it was going); no heading yet = a dot.
+// moved 60 m yet keeps its last observed heading (a stopped train still shows where it was going). With no observed heading
+// yet, hdRot (the relay's bearing to the next stop, in box units) is used and marked provisional (it.prov); no hdRot either = a dot.
 // The angle is taken in map box units, so it follows the projection.
-export function trainHeading(it, prev, t, x, y, up) {
+export function trainHeading(it, prev, t, x, y, up, hdRot) {
   const fresh = (a) => ({ lat: t.lat, lon: t.lon, x, y, at: a });
-  it.rot = prev ? prev.rot : 0; it.hasB = prev ? prev.hasB : false;
+  it.rot = prev ? prev.rot : 0; it.hasB = !!prev && prev.hasB && !prev.prov; it.prov = false; // a provisional heading is never carried over: hd is read again each time
   const an = prev && prev.an;
-  if (!an || !isNum(up) || !isNum(prev.at) || up - prev.at > TR_GAP_MS) { it.an = fresh(up); it.at = up; return it; }
-  it.at = up; it.an = an;
-  if (up <= an.at) return it; // same snapshot again
-  const m = Math.hypot((t.lon - an.lon) * 111320 * Math.cos(t.lat * RAD), (t.lat - an.lat) * 111320);
-  if (m < TR_MOVE_M) return it;
-  const dx = x - an.x, dy = y - an.y;
-  if (m > TR_JUMP_M || !(Math.hypot(dx, dy) > 0)) { it.hasB = false; it.an = fresh(up); return it; } // a jump: start again
-  it.rot = Math.atan2(dx, -dy); it.hasB = true; it.an = fresh(up);
+  const observe = () => {
+    if (!an || !isNum(up) || !isNum(prev.at) || up - prev.at > TR_GAP_MS) { it.an = fresh(up); it.at = up; return; }
+    it.at = up; it.an = an;
+    if (up <= an.at) return; // same snapshot again
+    const m = Math.hypot((t.lon - an.lon) * 111320 * Math.cos(t.lat * RAD), (t.lat - an.lat) * 111320);
+    if (m < TR_MOVE_M) return;
+    const dx = x - an.x, dy = y - an.y;
+    if (m > TR_JUMP_M || !(Math.hypot(dx, dy) > 0)) { it.hasB = false; it.an = fresh(up); return; } // a jump: start again
+    it.rot = Math.atan2(dx, -dy); it.hasB = true; it.an = fresh(up);
+  };
+  observe();
+  if (!it.hasB && isNum(hdRot)) { it.rot = hdRot; it.hasB = true; it.prov = true; }
   return it;
+}
+// Heading in box units of a train whose relay hd (degrees, 0 = north, clockwise) is known: a short projected step from the train,
+// checked against the opposite step so a step that crosses into (or out of) the Canarias inset is dropped. Null when unusable.
+function hdRotation(geo, t, x, y) {
+  if (!isNum(t.hd) || t.hd < 0 || t.hd >= 360) return null;
+  const stepM = 3000, br = t.hd * RAD, kx = 111320 * Math.cos(t.lat * RAD);
+  const at = (sg) => { const [x1, y1] = geo.toBox(t.lon + sg * stepM * Math.sin(br) / kx, t.lat + sg * stepM * Math.cos(br) / 111320); return [x1 - x, y1 - y]; };
+  const [dx, dy] = at(1), [bx, by] = at(-1), dl = Math.hypot(dx, dy), bl = Math.hypot(bx, by);
+  return isNum(dx) && isNum(dy) && isNum(bx) && isNum(by) && dl > 0 && Math.abs(dl - bl) <= 0.1 * dl ? Math.atan2(dx, -dy) : null;
 }
 export function parseTrains(d, geo, prevMap, tp) {
   if (!d || !Array.isArray(d.trains)) throw new Error('bad payload');
@@ -89,7 +105,7 @@ export function parseTrains(d, geo, prevMap, tp) {
     // glide from where the dot is now
     const it = { k: 't', id: 't:' + key, key, net: t.net, label: t.label, trip: t.trip, delay: t.delay, status: t.status, tx: x, ty: y, tp, x: prev ? prev.x : x, y: prev ? prev.y : y, dc: dcls(t.delay), line: m ? m[1] : null, num: m ? m[2] : (t.label || '').replace(/-PLATF.*$/, '') || t.trip || null, muni: undefined };
     it.x0 = it.x; it.y0 = it.y;
-    trainHeading(it, prev, t, x, y, up);
+    trainHeading(it, prev, t, x, y, up, hdRotation(geo, t, x, y));
     out.push(it); map.set(key, it);
   }
   const c = d.cancelled;

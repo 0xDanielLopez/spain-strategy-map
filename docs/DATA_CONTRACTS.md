@@ -1159,7 +1159,7 @@ while the layer is on and the tab is visible, one request at a time, and keeps t
 
 * `GET /trains` -> `{"updated": ISO string, "source": "Renfe (CC BY 4.0)", "stale": bool, "trains": [{"id": string,
   "net": "cercanias"|"ld", "lat": number, "lon": number, "trip": string|null, "label": string|null,
-  "delay": seconds int|null, "status": string|null}]}`. Delay colour: <= 60 s green, 1-5 min amber, > 5 min red,
+  "delay": seconds int|null, "status": string|null, "hd"?: int 0-359}]}` (hd = bearing in degrees, 0 = north, clockwise, from the train to its next stop; absent when unknown or under 50 m). Delay colour: <= 60 s green, 1-5 min amber, > 5 min red,
   `null` grey (never shown as 0).
 * `GET /flights` -> `{"updated": ISO string, "source": "adsb.lol (ODbL 1.0)", "stale": bool, "flights": [{"id": callsign,
   "type": ICAO type|null, "lat": number, "lon": number, "alt_ft": int|null (null on the ground), "gs_kt": number|null,

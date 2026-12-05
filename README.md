@@ -231,7 +231,7 @@ la muestreo cada 1 km dentro de cada hexágono. Algunas clases no significan lo 
 
 ## En directo
 
-El mapa puede dibujar encima los trenes de Renfe y los vuelos comerciales que hay ahora mismo sobre España. Los trenes salen con su retraso cuando Renfe lo publica (si no lo publica, no pongo nada, nunca un 0). Los vuelos son solo de aerolíneas, con su indicativo de vuelo, tipo de avión, altitud, velocidad y rumbo. No muestro matrículas, identificadores del transpondedor ni aviones militares.
+El mapa puede dibujar encima los trenes de Renfe y los vuelos comerciales que hay ahora mismo sobre España. Los trenes salen con su retraso cuando Renfe lo publica (si no lo publica, no pongo nada, nunca un 0). Renfe no da el rumbo: la flecha de cada tren apunta de donde estaba a donde está ahora; hasta que se ha movido, apunta a su próxima parada, que sale del mismo dato de Renfe (acierta en torno al 95 % de las veces en Cercanías). Los vuelos son solo de aerolíneas, con su indicativo de vuelo, tipo de avión, altitud, velocidad y rumbo. No muestro matrículas, identificadores del transpondedor ni aviones militares.
 
 Ahora mismo están activos los trenes y el tiempo. adsb.lol cuenta las peticiones sin clave por dirección IP (500 al día) y los Workers comparten las suyas, así que el relé recibe 429. He pedido una clave gratuita (1.000 peticiones al día); con ella el relé consulta 4 círculos cada 6 minutos (960 al día) y la guarda como secreto del Worker (`wrangler secret put ADSB_LOL_KEY`), nunca en el repositorio. Hasta entonces la capa de vuelos está apagada en `web/js/ext/live/config.js`.
 
@@ -249,7 +249,7 @@ El mapa muestra la atribución de cada capa activa: "Trenes: Renfe (CC BY 4.0)" 
 
 **Por qué hay un relé.** Ni Renfe ni adsb.lol envían cabeceras CORS, así que el navegador no puede pedirles los datos directamente. Un Cloudflare Worker sin dependencias (`live/worker/`) los descarga, los reduce al formato que usa el mapa y los devuelve con CORS solo para los orígenes de `ALLOWED_ORIGINS`:
 
-- `GET /trains`: `{"updated", "source", "stale", "trains": [{"id", "net", "lat", "lon", "trip", "label", "delay", "status"}]}`
+- `GET /trains`: `{"updated", "source", "stale", "trains": [{"id", "net", "lat", "lon", "trip", "label", "delay", "status", "hd"?}]}`
 - `GET /flights`: `{"updated", "source", "stale", "flights": [{"id", "type", "lat", "lon", "alt_ft", "gs_kt", "track"}]}`
 - `GET /weather`: `{"updated", "source", "stale", "cities": {"<id de ciudad>": {"ine", "name", "elaborado", "days": [{"date", "sky", "sky_text", "tmax", "tmin", "rain_prob", "wind_dir", "wind_kmh"}]}}, "warnings": [{"title", "level", "area", "link"}], "warnings_total"}`
 
