@@ -1329,6 +1329,7 @@ function renderBar() {
   $('bar').innerHTML = mainBtns + `<button class="chip${other ? ' on' : ''}" id="more" aria-expanded="false">${other ? IND_BY[cur].icon + ' ' + SHORT[cur] : 'Más datos'} ▾</button>`;
 }
 function renderLegend() {
+  $('legend').classList.remove('lg-a');
   $('legend').classList.toggle('el', !!((EL.on && elReady() || PS.on && PS.data || TE.on && TE.data) && !SC.on && !HS.on));
   if (TE.on && TE.data && !SC.on && !HS.on) { $('legend').innerHTML = teLegendHTML(); return; }
   if (PS.on && PS.data && !SC.on && !HS.on) { $('legend').innerHTML = psLegendHTML(); return; }
@@ -1336,7 +1337,18 @@ function renderLegend() {
   const key = SC.on ? SC.key : st.key, b = SC.on ? SC.b : breaks(key), f = (v) => fmtS(v, key);
   const labs = b.min != null ? [key === 'mayor_pay' ? '0 € (sin sueldo)' : f(b.min), `< ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA] : [`< ${f(b[0])}`, `${f(b[0])} a ${f(b[1])}`, `${f(b[1])} a ${f(b[2])}`, `${f(b[2])} a ${f(b[3])}`, `≥ ${f(b[3])}`, NA];
   const unit = key === 'density' ? ' hab./km²' : key === 'household' ? ' personas' : key === 'age_mean' ? ' años' : unitTail(key);
+  if (!SC.on && !HS.on) { $('legend').classList.add('lg-a'); $('legend').innerHTML = bandLegend(key, b); return; }
   $('legend').innerHTML = labs.map((t, k) => `<li><i style="background:${palette[k]}"></i>${esc(t)}${k === 4 ? esc(unit) : ''}</li>`).join('');
+}
+// Legend A: each of the five bands names the lowest and highest value shown on the map for the municipalities inside it (same fmt() as the card),
+// so no value on the map falls outside its label. The bands come from bucketOf(), the rule that paints the map; an empty band says so.
+function bandLegend(key, b) {
+  const v = values(key), bs = [0, 1, 2, 3, 4].map(() => ({ n: 0, lo: Infinity, hi: -Infinity })), nb = (t) => t.replace(/ (?=€|%|años|hab\.|personas|por )/g, '\u00a0');
+  for (let i = 0; i < N; i++) { if (Number.isNaN(v[i])) continue; const o = bs[bucketOf(v[i], b)]; o.n++; if (v[i] < o.lo) o.lo = v[i]; if (v[i] > o.hi) o.hi = v[i]; }
+  return bs.map((o, k) => {
+    const x = fmt(o.lo, key), y = fmt(o.hi, key), t = !o.n ? 'sin municipios' : nb(x === y ? x : `de ${x} a ${y}`) + unitTail(key);
+    return `<li${o.n ? '' : ' class="emp"'}><i style="background:${palette[k]}"></i>${esc(t)}</li>`;
+  }).join('') + `<li><i style="background:${palette[5]}"></i>${esc(NA)}</li>`;
 }
 function renderNat() {
   if (SC.on) { const d = SC.d, k = SC.key, i = SC.ki; $('nat').innerHTML = `<span><b>${esc(d.name)}</b> · ${NF0.format(d.raw.sections.length)} secciones censales</span><span>${esc(SHORT[k])}: <b>${esc(fmt(d.raw.city[i], k) + unitTail(k))}</b> · municipio</span>`; return; }

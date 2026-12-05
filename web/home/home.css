@@ -348,6 +348,8 @@ body.sc .pill,body.sc .wchip,body.sc #wnote{display:none!important}
 #note .fu-sw{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}#note .fu-sw i{width:12px;height:8px;border-radius:2px;display:block}#note b{color:var(--ink)}
 
 .pm-badge{display:inline-block;margin-left:2px;background:#b42318;color:#fff;border-radius:999px;padding:1px 8px;font:600 11px/1.5 var(--head)}.pm-sp{display:block;margin-top:6px}.pm-sp path{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}.pm-sp circle{fill:var(--accent)}.pm-sp.bad path{stroke:#b42318}.pm-sp.bad circle{fill:#b42318}.pm-sp line{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2;opacity:.7}.track.bad i{background:#b42318}
+/* Legend A (indicators): one label per band, min to max of its municipalities; wraps like the elections legend, each label stays on one line */
+.legend.lg-a{flex-wrap:wrap;justify-content:center;row-gap:3px;column-gap:10px;border-radius:14px;max-width:100%}.legend.lg-a li{white-space:nowrap}.legend.lg-a .emp{opacity:.55;font-style:italic}
 /* Municipales (elecciones): legend, municipality block, side panel */
 .legend.el{flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:3px;column-gap:10px;border-radius:14px;max-width:100%}
 .el-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 1px;vertical-align:-1px;border:1px solid rgba(22,33,31,.25)}
