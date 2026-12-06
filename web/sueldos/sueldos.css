@@ -4,7 +4,8 @@
 .hchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .kpis .k-v small{font:400 13px var(--text);color:var(--muted)}
 /* group colours */
-:root{--g-gobierno:#0b4f49;--g-cargos_autonomicos:#3f958a;--g-funcionarios:#7fbfb5;--g-policia:#cc7a22;--g-justicia:#8a4a0b;--g-salario_sector:#5b6b68;--g-alcaldes:#2e3b38}
+:root{--so-h1:#d9d4c7;--so-h2:#eceae3;--so-off:#eceae3;--so-label:#6b7773;--so-sh:rgba(22,33,31,.05);--g-gobierno:#0b4f49;--g-cargos_autonomicos:#3f958a;--g-funcionarios:#7fbfb5;--g-policia:#cc7a22;--g-justicia:#8a4a0b;--g-salario_sector:#5b6b68;--g-alcaldes:#2e3b38}
+html[data-theme="dark"]{--so-h1:#3a3f44;--so-h2:#262b2f;--so-off:#262b2f;--so-label:#9aa3a0;--so-sh:rgba(0,0,0,.3)}
 .gdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
 /* range / ranking rows */
 .rk-list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -17,8 +18,8 @@
 .rk-r .vl{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.rk-r .vl small{display:block;font-weight:400;color:var(--muted);font-size:12px;white-space:normal}
 .rk-r .tg{font-size:12px;color:var(--muted)}
 .track.rg i{position:absolute;top:0;min-width:5px}
-.track.rg u{z-index:2;box-shadow:0 0 0 1px #fff}.track.rg u.m2{background:var(--b);width:3px}
-.track.suelo i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
+.track.rg u{z-index:2;box-shadow:0 0 0 1px var(--halo)}.track.rg u.m2{background:var(--b);width:3px}
+.track.suelo i{background-image:repeating-linear-gradient(135deg,var(--edge-2) 0 3px,transparent 3px 6px)}
 .legline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:12px}
 .legline span{display:inline-flex;align-items:center;gap:6px}
 .legline i{display:inline-block;width:18px;height:10px;border-radius:3px}
@@ -26,11 +27,11 @@
 .legline u.m2{background:var(--b);width:3px}
 /* stacked bars */
 .track.stk{display:flex}.track.stk i{border-radius:0;flex:none}
-.s1{background:#0b4f49}.s2{background:#3f958a}.s3{background:#cc7a22}.s0{background:repeating-linear-gradient(135deg,#d9d4c7 0 3px,#eceae3 3px 6px)}
+.s1{background:var(--seq-5)}.s2{background:var(--seq-4)}.s3{background:var(--a4)}.s0{background:repeating-linear-gradient(135deg,var(--so-h1) 0 3px,var(--so-h2) 3px 6px)}
 .leg2{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:2px 0 10px}.leg2 i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px}
 /* cards with tables */
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
-.fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px rgba(22,33,31,.05);min-width:0}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px var(--so-sh);min-width:0}
 .fcard h3{font:700 19px/1.2 var(--head);letter-spacing:-.01em;margin-bottom:4px}
 .fcard .cap{margin-bottom:10px;font-size:13px}
 .fcard .vsrc{font-size:12px;color:var(--muted);margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
@@ -61,7 +62,7 @@ details.dt{margin-top:10px}details.dt summary{cursor:pointer;min-height:40px;dis
 html,body{overflow-x:hidden}
 }
 @media (max-width:760px){.hm{display:none}}.split{margin:8px 0 6px}.split i{height:100%}
-.track.stk i.s1{background:#0b4f49}.track.stk i.s2{background:#3f958a}.track.stk i.s3{background:#cc7a22}.track.stk i.s0{background:repeating-linear-gradient(135deg,#d9d4c7 0 3px,#eceae3 3px 6px)}
+.track.stk i.s1{background:var(--seq-5)}.track.stk i.s2{background:var(--seq-4)}.track.stk i.s3{background:var(--a4)}.track.stk i.s0{background:repeating-linear-gradient(135deg,var(--so-h1) 0 3px,var(--so-h2) 3px 6px)}
 .track.stk i{border-radius:0}
 .cmeta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
 .card .big2{font:700 34px/1.1 var(--head);letter-spacing:-.01em}
@@ -78,3 +79,12 @@ html,body{overflow-x:hidden}
 
 .loading{padding-top:32px;padding-bottom:32px}
 .errmsg{padding:32px 16px;color:var(--ink)}
+/* The sidebar takes 248 px from 1100 px up: the compact layouts of the table rows and the cards last until 1439 px. */
+@media (min-width:1101px) and (max-width:1439px){
+.rk-h,.rk-r{grid-template-columns:30px minmax(140px,1fr) minmax(160px,1.6fr) 130px}.rk-h>:nth-child(5),.rk-r>:nth-child(5){display:none}
+.rk-h.tr,.rk-r.tr{grid-template-columns:minmax(160px,1fr) minmax(160px,1.6fr) 110px 110px 80px}.rk-r.tr>:nth-child(5),.rk-h.tr>:nth-child(5){display:block}
+.v3{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1100px) and (max-width:1439px){.kpis .k-v{font-size:24px}}
+/* Legend of the map: next to the sidebar the box is narrower than its 7 items, so they wrap in a band under the map (the map gives up 40 px), never over the islands. */
+@media (min-width:1100px) and (max-width:1599px){#mapbox .svgwrap{inset:0 0 84px 0}#legend1{left:12px;right:12px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;overflow-x:visible;gap:4px 12px;border-radius:14px}}

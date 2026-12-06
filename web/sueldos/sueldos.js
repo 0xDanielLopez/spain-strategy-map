@@ -2,6 +2,7 @@
 // Data: data/simple.json (shapes + municipalities, mayor_pay / mayor_ded) and data/sueldos.json (groups, notes, aggregates). Both carry the data version of the page
 // (sueldos.js?v=N&d=D -> data/x.json?v=D), the same D the map page uses, so the browser cache is shared.
 // Guard: the mayor's pay is per town hall; ISPA publishes no names and none is added here.
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -12,7 +13,16 @@ const eur = (n) => grp(n) + ' €';
 const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
 let SI, S, M, G, SRC, AL, ROWS, IDX, PATHS, withData, BRK, LAB, TR, topN, nz;
-const PAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], NODATA = '#d6d2c8';
+// Colours of the drawing: read from the CSS variables of the theme (page css + shell) at paint time, see readTheme().
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+let PAL, NODATA; const TH = {};
+function readTheme() {
+  PAL = [1, 2, 3, 4, 5].map((n, i) => cssVar('--seq-' + n, ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'][i]));
+  NODATA = cssVar('--nodata', '#d6d2c8');
+  Object.assign(TH, { inset: cssVar('--inset', '#aeb8b4'), label: cssVar('--so-label', '#6b7773'), ink: cssVar('--ink', '#16211f'), edge2: cssVar('--edge-2', 'rgba(255,255,255,.55)'), off: cssVar('--so-off', '#eceae3') });
+}
+readTheme();
+const FONT13 = '600 13px Geist,"Segoe UI",system-ui,sans-serif';
 // Grey municipalities on the map: the ones ISPA lists as not remitted, any other without data, and Ceuta and Melilla.
 function greyNote() {
   const grey = ROWS.filter((r) => r[3] == null && r[0] !== '51001' && r[0] !== '52001').length, nr = AL.n_sin_remitir, other = grey - nr;
@@ -83,9 +93,9 @@ function page() {
 <p class="note">${esc(AL.nota)} ${greyNote()}</p></div></section>
 <section class="blk alt" id="tramos" aria-labelledby="h-t"><div class="wrap">${bh('2 · Por tamaño', 'Lo cobrado frente al tope legal, según habitantes', 'h-t', srcLine(['ispa', 'boe_sueldos']))}
 <p class="cap">Cada fila compara la mediana real de los alcaldes de ese tramo (ISPA, 2024) con el tope legal (BOE, 2023). ${esc(AL.tope_nota)} Los tramos se calculan aquí con la población del mapa, que puede diferir de la cifra oficial en municipios cerca del límite.</p>
-<div class="legline"><span><i style="background:#b7dcd5"></i>Tope legal</span><span><i style="background:#0b4f49"></i>Mediana cobrada</span><span><u></u>Máximo cobrado</span></div>
+<div class="legline"><span><i style="background:var(--seq-2)"></i>Tope legal</span><span><i style="background:var(--seq-5)"></i>Mediana cobrada</span><span><u></u>Máximo cobrado</span></div>
 <div class="rk-list"><div class="rk-h tr"><span>Tramo</span><span>De 0 a 120.000 €</span><span style="text-align:right">Mediana</span><span style="text-align:right">Tope legal</span><span style="text-align:right">Con dato</span></div>
-${TR.map((r) => `<div class="rk-r tr"><span class="nm">${esc(r.n)}<small>${r.nn ? grp(r.z) + ' con 0 €' : 'sin dato'}${r.ded ? ' · tope: ' + r.ded : ''}</small></span><div class="track rg"><i style="left:0;width:${r.tope / 1200}%;background:#b7dcd5"></i>${r.med != null ? `<i style="left:0;width:${Math.max(0.6, r.med / 1200)}%;background:#0b4f49"></i><u style="left:${r.mx / 1200}%"></u>` : ''}</div><span class="vl" data-l="Mediana">${r.med != null ? eur(r.med) : 'sin dato'}</span><span class="vl" data-l="Tope legal">${r.tlo !== r.tope ? grp(r.tlo) + ' a ' + eur(r.tope) : eur(r.tope)}</span><span class="vl" data-l="Con dato">${grp(r.nn)}</span></div>`).join('')}</div></div></section>
+${TR.map((r) => `<div class="rk-r tr"><span class="nm">${esc(r.n)}<small>${r.nn ? grp(r.z) + ' con 0 €' : 'sin dato'}${r.ded ? ' · tope: ' + r.ded : ''}</small></span><div class="track rg"><i style="left:0;width:${r.tope / 1200}%;background:var(--seq-2)"></i>${r.med != null ? `<i style="left:0;width:${Math.max(0.6, r.med / 1200)}%;background:var(--seq-5)"></i><u style="left:${r.mx / 1200}%"></u>` : ''}</div><span class="vl" data-l="Mediana">${r.med != null ? eur(r.med) : 'sin dato'}</span><span class="vl" data-l="Tope legal">${r.tlo !== r.tope ? grp(r.tlo) + ' a ' + eur(r.tope) : eur(r.tope)}</span><span class="vl" data-l="Con dato">${grp(r.nn)}</span></div>`).join('')}</div></div></section>
 <section class="blk" id="nacional" aria-labelledby="h-n"><div class="wrap">${bh('3 · Otros sueldos', 'Lo que cobran el Gobierno, las autonomías, la policía y la justicia', 'h-n', srcLine(['hacienda_sepg', 'gencat_mossos', 'ispa', 'ine_salarios']))}
 <div class="views v3">
 ${mini('Gobierno de España', kv(gov.map((f) => [f.cargo, eur(f.importe)])), srcLine(['hacienda_sepg']))}
@@ -99,19 +109,19 @@ ${mini('Salario medio por sector', kv(SS.map((f) => [f.cargo.length > 34 ? f.car
 
 // ---- canvas map (same drawing as the report: shapes in a 1000x919 box, Canarias already placed, Ceuta and Melilla enlarged in insets)
 const bbOf = (code) => { const n = (M.munis[code] || '').match(/-?\d+(?:\.\d+)?/g) || [], xs = n.filter((_, j) => j % 2 === 0).map(Number), ys = n.filter((_, j) => j % 2 === 1).map(Number); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
-const fillOf = (i) => { const v = ROWS[i][3]; if (v == null) return NODATA; if (ST.filt && ROWS[i][4] !== ST.filt) return '#eceae3'; return PAL[cls(v)]; };
+const fillOf = (i) => { const v = ROWS[i][3]; if (v == null) return NODATA; if (ST.filt && ROWS[i][4] !== ST.filt) return TH.off; return PAL[cls(v)]; };
 const cv = () => $('cv');
 function layout() { const r = $('map1').getBoundingClientRect(); GG.w = Math.max(1, r.width); GG.h = Math.max(1, r.height); GG.dpr = Math.min(devicePixelRatio || 1, 2); cv().width = Math.round(GG.w * GG.dpr); cv().height = Math.round(GG.h * GG.dpr); GG.s = Math.min(GG.w / M.w, GG.h / M.h); GG.ox = (GG.w - M.w * GG.s) / 2; GG.oy = (GG.h - M.h * GG.s) / 2; }
 function draw() {
   if (!GG.w) layout(); const ctx = cv().getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv().width, cv().height);
   ctx.setTransform(GG.dpr * GG.s, 0, 0, GG.dpr * GG.s, GG.dpr * GG.ox, GG.dpr * GG.oy);
-  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
-  ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText('Canarias', 568, 730);
+  ctx.lineWidth = 0.12; ctx.strokeStyle = TH.edge2;
   PATHS.forEach((p, i) => { if (!p) return; ctx.fillStyle = fillOf(i); ctx.fill(p); ctx.stroke(p); });
-  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
+  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText(ins.name, bx + 10, by + 18);
     ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.fillStyle = fillOf(i); ctx.fill(PATHS[i]); ctx.restore(); });
-  if (ST.sel) { const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * GG.s); ctx.stroke(PATHS[i]); ctx.restore(); } }
+  if (ST.sel) { const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = TH.ink; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * GG.s); ctx.stroke(PATHS[i]); ctx.restore(); } }
 }
 let pick = null;
 function buildPick() { const c = document.createElement('canvas'); c.width = Math.round(GG.w); c.height = Math.round(GG.h); const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false; ctx.setTransform(GG.s, 0, 0, GG.s, GG.ox, GG.oy); const col = (i) => `rgb(${(i + 1) & 255},${((i + 1) >> 8) & 255},${(i + 1) >> 16})`;
@@ -128,7 +138,7 @@ function legend() { $('legend1').innerHTML = '<span><b>Sueldo del alcalde</b></s
 
 // ---- state in the hash: #m=<INE code>. Plain anchors (#mapa, #tramos...) leave the selection alone.
 const hashCode = () => { const m = new URLSearchParams(location.hash.replace(/^#/, '')).get('m'); return m && IDX[m] != null ? m : null; };
-function apply(c) { ST.sel = c; card(); draw(); }
+function apply(c) { ST.sel = c; shell.setMunicipality(c); card(); draw(); }
 function select(c) {
   if (c === ST.sel) return;
   try { history.pushState(null, '', c ? '#m=' + c : location.pathname + location.search); } catch (_) { /* file:// or blocked: state stays in memory */ }
@@ -157,6 +167,7 @@ function wire() {
   cv().addEventListener('click', (e) => select(pickAt(...loc(e))));
   $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) select(b.dataset.c); if (e.target.id === 'clr') select(null); });
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; ST.filt = b.dataset.f; document.querySelectorAll('#chips .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); });
+  addEventListener('themechange', () => { readTheme(); draw(); legend(); }); // the theme button of the sidebar (shell/shell.js)
   addEventListener('popstate', onNav);
   addEventListener('hashchange', onNav);
 }
@@ -169,7 +180,9 @@ async function start() {
     prepare(); page(); footer();
     PATHS = ROWS.map((r) => (M.munis[r[0]] ? new Path2D(M.munis[r[0]]) : null));
     INSETS.forEach((ins) => { const [x0, y0, x1, y1] = bbOf(ins.code), [bx, by, bw, bh_] = ins.box; ins.t = { tx: bx + bw / 2 - ((x0 + x1) / 2) * KIN, ty: by + 10 + (bh_ - 10) / 2 - ((y0 + y1) / 2) * KIN }; });
-    ST.sel = hashCode();
+    ST.sel = hashCode(); shell.setMunicipality(ST.sel);
+    shell.setRows(SI.munis.rows, Object.fromEntries(SI.provinces.map((p) => [p.code, p.name])));
+    shell.onPick((c) => { if (IDX[c] != null) select(c); });
     layout(); legend(); card(); draw(); wire();
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la página de sueldos (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
   window.sueldos = { select, state: ST, get ready() { return !!ROWS; } };

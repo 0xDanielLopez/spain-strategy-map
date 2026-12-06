@@ -95,5 +95,22 @@ class SueldosPageTest(unittest.TestCase):
         foot = JS.split("Lo que no está en los datos")[1]
         self.assertIn("<b>Guardia Civil y Policía Nacional.</b>", foot)
 
+    def test_dark_theme_hooks(self):
+        # The canvas colours come from CSS variables and are repainted when the shell toggles the theme.
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("readTheme()", JS)
+        draw = JS.split("function draw()")[1].split("let pick")[0]
+        self.assertNotRegex(draw, r"#[0-9a-fA-F]{3,6}\b|rgba?\(")
+        self.assertNotRegex(JS.split("function readTheme")[0].split("const cssVar")[0], r"const PAL = \[")
+        self.assertNotIn("background:#", JS.split("function page()")[1].split("// ---- canvas map")[0])
+        self.assertIn('html[data-theme="dark"]', CSS)
+        self.assertNotIn("#fff", CSS)
+
+    def test_search_of_the_shell_selects_on_the_map(self):
+        self.assertIn("shell.onPick(", JS)
+        self.assertIn("shell.setRows(", JS)
+        self.assertIn("shell.setMunicipality(", JS)
+        self.assertIn("../shell/shell.js?v=1", JS)
+
 if __name__ == "__main__":
     unittest.main()
