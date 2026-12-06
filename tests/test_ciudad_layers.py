@@ -114,3 +114,19 @@ class BarrioAccentTest(unittest.TestCase):
         self.assertEqual(accented("LEONES"), "LEONES")
         self.assertEqual(accented("ENCARNACIÓN-REGINA"), "ENCARNACIÓN-REGINA")
         self.assertEqual(accented("VILLEGAS"), "VILLEGAS")
+
+
+class CiudadDarkThemeTest(unittest.TestCase):
+    """The page paints from the theme variables and repaints on themechange; no light-only literal in the paint code."""
+
+    JS = (Path(__file__).resolve().parents[1] / "web" / "ciudad" / "ciudad.js").read_text(encoding="utf-8")
+
+    def test_listens_to_themechange_and_reads_variables(self):
+        self.assertIn("addEventListener('themechange'", self.JS)
+        for v in ("--seq-", "--a'", "--nodata"):
+            self.assertIn(v, self.JS)
+
+    def test_no_literal_palette_outside_the_fallbacks(self):
+        body = self.JS.replace(self.JS[self.JS.index("function readTheme"):self.JS.index("readTheme();")], "")
+        self.assertNotIn("'#e6f2ef'", body)
+        self.assertNotIn("NODATA = '#", body)

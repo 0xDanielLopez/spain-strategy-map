@@ -147,3 +147,13 @@ svg .ciu-barrio{fill:none;stroke:#16211f;stroke-opacity:.75;stroke-width:.02;str
 .ciu-note{margin-top:6px}.card .ciu-note+.xbtn{margin-top:10px}
 .ciu-bline{font-size:14px;margin-top:12px}
 .ciu .card .kv li{padding:5px 0}
+
+/* dark theme and shell: only dark-scoped rules; the light look stays as it was */
+html[data-theme="dark"] .ciu .kpis li{background:var(--surface-2)}
+html[data-theme="dark"] .ciu .kpis.small li{background:var(--surface)}
+html[data-theme="dark"] .ciu .back{background:var(--surface)}
+html[data-theme="dark"] .ciu .vbtn{box-shadow:0 2px 8px var(--shadow)}
+html[data-theme="dark"] .ciu .chips{box-shadow:0 2px 8px var(--shadow)}
+/* the content is 248 px narrower next to the sidebar: the card goes under the map until there is room */
+@media (min-width:1100px) and (max-width:1599px){body.ciu-city .mapgrid{grid-template-columns:1fr}body.ciu-city .card{max-height:none}body.ciu-city .dtable th:nth-child(n+5),body.ciu-city .dtable td:nth-child(n+5){display:none}body.ciu-city .dtable .vcol{width:auto}}
+@media (min-width:1100px) and (max-width:1279px){body.ciu-city .kpis:not(.small) .k-v{font-size:22px}body.ciu-city .kpis:not(.small) li{padding:10px 12px}}

@@ -2,6 +2,7 @@
    Los ficheros de datos llevan la versión de datos de la página (ciudad.js?v=N&d=D -> data/x.json?v=D), igual que la portada. */
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
+import { shell } from '../shell/shell.js?v=1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NF = (d) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' });
@@ -12,7 +13,15 @@ const UNITS = / (€|%|años|personas|hab\.\/km²)$/;
 const SHORT = { income: 'Renta', age_mean: 'Edad media', elderly: 'Mayores de 65', household: 'Hogar', foreign: 'Extranjeros', poverty: 'Pobreza', density: 'Densidad', tourist: 'Vivienda turística' };
 const FMT = { income: (v) => N0.format(v) + ' €', age_mean: (v) => N1.format(v) + ' años', elderly: (v) => N1.format(v) + ' %', household: (v) => N1.format(v) + ' personas', foreign: (v) => N1.format(v) + ' %', poverty: (v) => N1.format(v) + ' %', density: (v) => N0.format(v) + ' hab./km²', tourist: (v) => N1.format(v) + ' %' };
 const ORDER = ['income', 'age_mean', 'elderly', 'household', 'foreign', 'poverty', 'density', 'tourist'];
-const TEAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], AMB = ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'], NODATA = '#d6d2c8';
+// Palette from the theme (shell/shell.css): read from the CSS variables now and on every theme change.
+const cssVar = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+let TEAL, AMB, NODATA;
+function readTheme() {
+  TEAL = [1, 2, 3, 4, 5].map((n, i) => cssVar('--seq-' + n, ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'][i]));
+  AMB = [1, 2, 3, 4, 5].map((n, i) => cssVar('--a' + n, ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'][i]));
+  NODATA = cssVar('--nodata', '#d6d2c8');
+}
+readTheme();
 // a few district labels sit on top of each other at city scale: nudge them (box units), per city
 const LABEL_OFF = { '41091': { '01': [0.3, 0.3], '06': [-0.45, -0.12] } };
 const st = { key: 'income', sel: null /* {t:'d'|'s', id} */, lane: true, park: true, barrios: false };
@@ -86,6 +95,8 @@ function init() {
   buildMaps();
   applyHash(true);
   renderAll();
+  shell.setMunicipality(CODE);
+  addEventListener('themechange', () => { readTheme(); renderAll(); }); // the theme button of the sidebar (shell/shell.js)
   credits();
   $('loading').hidden = true; $('report').hidden = false;
   addEventListener('hashchange', () => { const hc = new URLSearchParams(location.hash.replace(/^#/, '')).get('c'); if (!hc) return; if (getCode() !== CODE) location.reload(); else { applyHash(false); renderAll(); } });
@@ -295,7 +306,7 @@ function barsHTML(k) {
 /* ---------- distritos ---------- */
 function renderDistricts() {
   const k = st.key, a = Object.values(DIST).filter((d) => isNum(d['v_' + k])).sort((x, y) => y['v_' + k] - x['v_' + k]), mx = a[0]['v_' + k], cv = CITY[k], cur = dsel();
-  $('cap-dist').textContent = SHORT[k] + ': valor de cada distrito (' + (k === 'tourist' ? 'viviendas turísticas entre viviendas totales de sus secciones con viviendas turísticas' : 'media ponderada por habitantes de sus secciones') + '). La marca negra es el valor de la ciudad. Pulsa una fila para verla en los mapas.';
+  $('cap-dist').textContent = SHORT[k] + ': valor de cada distrito (' + (k === 'tourist' ? 'viviendas turísticas entre viviendas totales de sus secciones con viviendas turísticas' : 'media ponderada por habitantes de sus secciones') + '). La marca es el valor de la ciudad. Pulsa una fila para verla en los mapas.';
   $('src-dist').textContent = 'Cálculo propio sobre ' + (k === 'tourist' ? srcOf('ine_viv_turisticas').source + ', ' + periodText(CI.meta.dates.tourist) : S.keys[KEYIDX[k]].source) + ', y carril bici y aparcabicis de ' + srcOf('ide_sevilla_carril_bici').source + '. Licencias en Fuentes.';
   const head = `<thead><tr><th scope="col" class="rk"><span class="sr">Puesto</span></th><th scope="col">Distrito</th><th scope="col" class="vcol">${esc(SHORT[k])}</th><th scope="col" class="num">Habitantes</th><th scope="col" class="num">Carril bici</th><th scope="col" class="num">Aros de aparcabicis</th></tr></thead>`;
   const body = a.map((d, i) => `<tr data-d="${d.id}" class="${cur === d.id ? 'on' : ''}"><td class="rk">${i + 1}</td><th scope="row"><button class="dbtn" type="button" data-d="${d.id}" aria-pressed="${cur === d.id}">${esc(d.name)}</button></th><td class="vcol"><span class="vv"><span class="track${k === 'tourist' ? ' am' : ''}"><i style="width:${(d['v_' + k] / mx * 100).toFixed(1)}%"></i><u style="left:${Math.min(99, cv / mx * 100).toFixed(1)}%"></u></span><b>${esc(fv(k, d['v_' + k]))}</b></span></td><td class="num">${N0.format(d.pop)}</td><td class="num">${N1.format(d.km)} km</td><td class="num">${N0.format(d.hoops)}</td></tr>`).join('');
