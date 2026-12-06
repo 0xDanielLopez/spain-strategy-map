@@ -247,6 +247,7 @@ Ahora mismo están activos los trenes y el tiempo. adsb.lol cuenta las peticione
 | Posiciones ADS-B de aviones | [adsb.lol](https://adsb.lol/) | ODbL 1.0 |
 | Predicción municipal de hoy y mañana y avisos meteorológicos | [AEMET](https://www.aemet.es/) | Reutilización con cita, ver [nota legal](https://www.aemet.es/es/nota_legal) |
 | Terremotos de los últimos 10 días (relé `/quakes`, capa "Terremotos (10 días)" del mapa) | [Instituto Geográfico Nacional](https://www.ign.es/web/ign/portal/ultimos-terremotos) | Licencia del IGN compatible con CC BY 4.0, ver [aviso legal](https://www.ign.es/ign/layoutIn/avisolegal.do) |
+| Alertas de desastres de los últimos 30 días cerca de España (relé `/gdacs`, aún sin capa en el mapa) | [GDACS](https://www.gdacs.org/) (Comisión Europea JRC + ONU OCHA) | Sin licencia propia en GDACS: aviso de uso "as is", solo indicativo ([términos](https://www.gdacs.org/About/termofuse.aspx)); su pie remite al [aviso legal de la Comisión](https://commission.europa.eu/legal-notice_en#copyright-notice), CC BY 4.0 con cita |
 
 El mapa muestra la atribución de cada capa activa: "Trenes: Renfe (CC BY 4.0)" y, cuando vuelvan los vuelos, "Vuelos: adsb.lol (ODbL)".
 

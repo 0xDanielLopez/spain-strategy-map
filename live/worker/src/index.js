@@ -3,6 +3,7 @@ import { parseForecast, parseWarnings } from "./weather.js";
 import { CITIES } from "./cities.js";
 import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
 import { parseQuakes, QUAKES_URL, QUAKES_SOURCE, QUAKES_LICENCE } from "./quakes.js";
+import { parseGdacs, GDACS_URL, GDACS_SOURCE } from "./gdacs.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
 const TIMEOUT_MS = 8000;
@@ -133,7 +134,25 @@ async function buildQuakes() {
   }
 }
 
+// GDACS official API, events near Spain of the last 30 days (GeoJSON, no key). Cache API only, never KV.
+async function buildGdacs() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(GDACS_URL, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const events = parseGdacs(await res.text());
+    return { source: GDACS_SOURCE, updated: new Date().toISOString(), stale: false, events };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const ROUTES = {
+  "/gdacs": {
+    fresh: 600, // 10 min
+    build: buildGdacs,
+  },
   "/quakes": {
     fresh: 300, // 5 min; the IGN edge sends s-maxage=120 but was seen serving a copy 56 min old, so "updated" is when the relay read it, not when the IGN last changed
     build: buildQuakes,

@@ -1269,6 +1269,39 @@ geographic data and derivatives are used under a licence "compatible con CC-BY 4
 * Tests: `live/worker/test/quakes.test.mjs` and `quakes_fail.test.mjs` with `live/worker/test/fixtures/quakes_ign_10dias.html`
   (the real table header and 16 rows of 05-12-2026, byte for byte).
 
+### Disaster alerts (GDACS): `GET /gdacs`
+
+Relay route for a future map layer (no page reads it yet). Source: the official GDACS API (Global Disaster Alert and
+Coordination System, European Commission JRC + UN OCHA), endpoint
+`https://www.gdacs.org/gdacsapi/api/Events/geteventlist/eventsbyarea?days=30&geometryArea=<WKT polygon>` (documented in the
+API's Swagger, `gdacs.org/gdacsapi/swagger`; GeoJSON, no key). The polygon is the box lon -19..5, lat 26.5..45, so the
+server already returns only events whose geometry meets it. The `MAP` list is not used: it needs one event type per call
+and returned nothing for `WF` on the day of the capture; `events4app` is capped at 100 events, almost all fires elsewhere.
+Terms: GDACS's own page (`gdacs.org/About/termofuse.aspx`) is a disclaimer ("as is", indicative only, not a substitute for
+official alerts) and gives no reuse sentence; its footer points to the European Commission legal notice
+(`commission.europa.eu/legal-notice_en`), which licenses EU-owned content under CC BY 4.0 ("reuse is allowed, provided
+appropriate credit is given and changes are indicated"). The layer must credit GDACS and show the disclaimer's point:
+indicative information, not an official alert.
+
+* `GET /gdacs` -> `{"source": "GDACS", "updated": ISO string (when the relay read GDACS), "stale": bool, "events": [{"id", "type", "level", "name", "from", "to", "lat", "lon", "url"}]}`.
+  `id` = `<type>-<eventid>` (`FL-1104287`), `type` one of `EQ TC FL VO DR WF`, `level` `green`/`orange`/`red` (the
+  event's `alertlevel`, lower case), `name` the GDACS event name (whitespace collapsed, cut at 120 characters with `...`;
+  multi-country droughts carry a long list), `from`/`to` UTC `YYYY-MM-DDTHH:MM:SSZ` (GDACS prints UTC without a zone; `to`
+  is `null` if empty), `lat`/`lon` 3 decimals (the Point; the centre of the bbox if the geometry is not a point), `url`
+  the GDACS report page. No other GDACS text is passed through.
+* Filter (`live/worker/src/gdacs.js`): the point is inside lon -19..5, lat 26.5..45 (peninsula, Baleares, Canarias, Ceuta,
+  Melilla and the near sea; it also holds Portugal and part of Morocco), OR the event's `country` list or
+  `affectedcountries` names Spain (a multi-country drought is kept although its point is in Austria). Events with an
+  unknown type or level, no valid start date, no point or no report URL are skipped one by one; a body that is not a
+  GeoJSON FeatureCollection is an error, an empty collection is a valid answer.
+* Window: the source returns events of the last 30 days, ended ones included; a client that shows only current alerts
+  compares `to` with now.
+* Cache: the Cache API of the Worker, 10 min fresh and 6 h last good copy (no KV). If GDACS fails, times out (8 s) or
+  answers something that is not a FeatureCollection, the last good copy is served with `"stale": true` and the header
+  `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`.
+* Tests: `live/worker/test/gdacs.test.mjs` and `gdacs_fail.test.mjs` with
+  `live/worker/test/fixtures/gdacs_eventsbyarea_30d.json` (the real answer of 06-12-2026, byte for byte, 5 events).
+
 ### projection.json
 
 Built by `pipeline/build/projection.py` (REQUIRES `_world`). Every constant `web/js/geo/projection.js` needs to
