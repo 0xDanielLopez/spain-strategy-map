@@ -40,6 +40,16 @@ class GastoPageTest(unittest.TestCase):
         for a in anchors:
             self.assertIn(f'id="{a}"', JS + HTML, f"nav anchor #{a} has no target")
 
+    def test_dark_theme_hooks(self):
+        self.assertIn('<body class="sh">', HTML)
+        self.assertIn("shell/shell.css", HTML)
+        # no canvas or light-only paint in the JS: the only hex literals are the category colours of the areas
+        self.assertEqual(len(re.findall(r"AREA_COL = \{[^}]*\}", JS)), 1)
+        rest = set(re.findall(r"#[0-9a-fA-F]{6}\b", re.sub(r"AREA_COL = \{[^}]*\}", "", JS)))
+        self.assertLessEqual(rest, {"#5f6b68"})  # neutral fallback of areaCol, reads on both themes
+        self.assertNotIn("#eef1ef", CSS)
+        self.assertIn("var(--track)", CSS)
+
     def test_reads_only_gasto_json(self):
         links = set(re.findall(r"""['"`]((?:\.\./)?data/[A-Za-z0-9_/.-]+\.json)""", JS))
         self.assertEqual(links, {"../data/gasto.json"})

@@ -29,7 +29,7 @@ button.gbar{cursor:pointer}button.gbar:hover,button.gbar[aria-expanded="true"]{b
 .gbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .inc{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;overflow-wrap:anywhere}
 /* barra apilada por area */
-.stackbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:#eef1ef;border:1px solid var(--line)}
+.stackbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--track);border:1px solid var(--line)}
 .stackbar i{display:block;height:100%;min-width:2px;border-right:2px solid #fff}.stackbar i:last-child{border-right:0}
 /* puente de cifras */
 .bridge{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:16px 0}
@@ -40,11 +40,11 @@ button.gbar{cursor:pointer}button.gbar:hover,button.gbar[aria-expanded="true"]{b
 .bridge .ba{align-self:center;color:var(--muted);font-size:18px}
 .bridge ul{margin-top:8px}.bridge li{font-size:13px;color:var(--muted);padding:5px 0;border-bottom:1px solid var(--line)}.bridge li b{color:var(--ink);font-weight:600}.bridge li a{overflow-wrap:anywhere}
 /* grandes proyectos */
-.ptab{min-width:980px}.ptab td.pn{font-weight:600;min-width:220px}.ptab td.pf{min-width:200px;font-size:12px}
+.ptab{min-width:0}.ptab td.pn{font-weight:600;min-width:130px}.ptab td.pf{min-width:110px;font-size:12px}.ptab td.num{white-space:normal;min-width:90px}
 .ptab small{display:block;color:var(--muted);font-weight:400;font-size:12px}
 .ptab td a{overflow-wrap:anywhere}
 .pnota{font-size:13px;color:var(--muted);margin-top:10px;max-width:900px}
-@media (max-width:1100px){.gbar{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
+@media (max-width:1360px){.gbar,.gbar.mini{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
 @media (max-width:760px){
 .wrap{padding:0 16px}h1{font-size:32px}.src{text-align:left}.tnav{display:none}.top{padding:0 16px}
 .gbar,.gbar.mini{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "bar p";gap:6px 10px}
@@ -77,12 +77,12 @@ button.gbar{cursor:pointer}button.gbar:hover,button.gbar[aria-expanded="true"]{b
 .gbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .gcols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.8fr) 150px 90px;gap:12px;padding:8px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
 .gcols span:nth-child(3),.gcols span:nth-child(4){text-align:right}
-@media (max-width:1100px){.gcols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
+@media (max-width:1360px){.gcols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 120px 70px;gap:8px}}
 @media (max-width:760px){.gcols{display:none}}
 
 /* puente del Centenario: escalera de importes, fechas y lo que no consta */
 .cent .cmeta{margin:0 0 14px;font-size:14px;max-width:900px}.cent h3{font:600 15px var(--head);margin:20px 0 8px}
-.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:var(--bg);color:var(--muted)}.tag.t-calculo{background:#eef1ef}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:var(--bg);color:var(--muted)}.tag.t-calculo{background:var(--surface-2)}
 .esc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px 16px}
 .er{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(0,2fr) 150px;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.er:last-child{border-bottom:0}
 .er .el{font-size:14px;font-weight:600}.er .el small{display:block;font-weight:400;color:var(--muted);font-size:12px}
