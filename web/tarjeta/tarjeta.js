@@ -3,6 +3,10 @@
 // Data: data/simple.json (shapes, municipalities, indicators, nation, provinces). Version of the data = the page's own d= (tarjeta.js?v=N&d=D -> data/simple.json?v=D),
 // the same D the map page uses, so the browser cache is shared. Only aggregates per municipality; no data about people.
 import { buildSearchIndex, bestMatch } from '../simple/search.js?v=1';
+import { shell } from '../shell/shell.js?v=1';
+// Theme: the CARD (the canvas that is downloaded and its on-screen preview) keeps its light design in both themes, so the shared image never
+// depends on the theme of whoever made it. That is why the colours below are fixed on purpose and are not read from CSS variables.
+// Everything around the card (panel, buttons, table, page) follows the theme through the CSS variables of the shell.
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -33,6 +37,8 @@ function prepare() {
   SI.indicators.forEach((i) => { if (KEYS.includes(i.key)) IND[i.key] = i; });
   NAT = {}; KEYS.forEach((k) => (NAT[k] = SI.nation[k] ? SI.nation[k].value : null));
   POP_TOTAL = ROWS.reduce((a, r) => a + r[4], 0);
+  shell.setRows(ROWS, Object.fromEntries(SI.provinces.map((p) => [p.code, p.name])));
+  shell.onPick((c) => goTo(c));
   SIDX = buildSearchIndex(ROWS); byOpt = {}; ROWS.forEach((r) => (byOpt[optName(r).toLowerCase()] = r[0]));
 }
 const optName = (r) => `${r[1]} (${M.prov[r[2]].name})`;
@@ -164,7 +170,7 @@ function footer() {
 
 function render() {
   const i = info(code), figs = PREF.map((k) => figData(code, k));
-  q.value = optName(ROWS[IDX[code]]); $('url').textContent = 'https://' + cardUrl(code);
+  shell.setMunicipality(code); q.value = optName(ROWS[IDX[code]]); $('url').textContent = 'https://' + cardUrl(code);
   document.title = 'Tarjeta de ' + i.name + ' | España, municipio a municipio';
   draw(i, figs);
   if (!SILQ[code]) { const c = code; silReady(c).then((R) => { if (R && code === c) draw(info(c), PREF.map((k) => figData(c, k))); }); } // the real outline arrives: draw the card again
@@ -178,7 +184,10 @@ function onSearch() {
   const v = q.value.trim().toLowerCase(); let c = byOpt[v];
   if (!c && v) c = bestMatch(ROWS, SIDX, v);
   if (!c) { msg.textContent = 'No encuentro ese municipio. Elige uno de la lista.'; return; }
-  msg.textContent = ''; if (c === code) { render(); return; }
+  msg.textContent = ''; goTo(c);
+}
+function goTo(c) {
+  if (IDX[c] == null) return; msg.textContent = ''; if (c === code) { render(); return; }
   code = c; render(); try { history.pushState(null, '', '#m=' + c); } catch (_) { /* file:// or blocked */ }
 }
 const blob = () => new Promise((res) => cv.toBlob(res, 'image/png'));

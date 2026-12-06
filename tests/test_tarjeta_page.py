@@ -82,6 +82,22 @@ class TarjetaPageTest(unittest.TestCase):
             self.assertIsNone(re.search(pat, HTML + JS, re.I if pat != r"\bCiv\b" else 0), pat)
         self.assertNotIn("\u2014", text)
 
+    def test_dark_theme_and_shell(self):
+        self.assertIn('<body class="sh">', HTML)
+        self.assertIn("import { shell } from '../shell/shell.js?v=1'", JS)
+        self.assertIn("shell.setRows(ROWS", JS)
+        self.assertIn("shell.onPick(", JS)
+        self.assertIn("shell.setMunicipality(code)", JS)
+        # the card (canvas and its preview) keeps its light design in both themes, on purpose and said in the code
+        self.assertIn("keeps its light design in both themes", JS)
+        self.assertIn("keeps its light design in both themes", CSS)
+        self.assertIn("background:#fff", CSS)
+        # everything around the card follows the theme: no light-only literal in the page CSS apart from the card background
+        rest = CSS.replace("background:#fff}", "")
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b", re.sub(r"/\*.*?\*/", "", rest, flags=re.S)))
+        self.assertIn("var(--on-accent)", CSS)
+        self.assertIn("html[data-theme=\"dark\"]", CSS)
+
     def test_plain_anchors_keep_selection(self):
         self.assertIn("has('m')", JS)
 

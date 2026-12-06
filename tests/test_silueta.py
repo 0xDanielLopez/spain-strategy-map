@@ -116,7 +116,7 @@ class CardReadsThem(unittest.TestCase):
         self.assertGreaterEqual(self.JS.count("await silReady(code)"), 2)  # download and share
 
     def test_script_version_bumped(self):
-        self.assertIn("tarjeta/tarjeta.js?v=6&d=", self.HTML)
+        self.assertIn("tarjeta/tarjeta.js?v=7&d=", self.HTML)
 
 
 if __name__ == "__main__":
