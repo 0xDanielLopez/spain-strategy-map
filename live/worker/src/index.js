@@ -4,6 +4,7 @@ import { CITIES } from "./cities.js";
 import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
 import { parseQuakes, QUAKES_URL, QUAKES_SOURCE, QUAKES_LICENCE } from "./quakes.js";
 import { parseGdacs, GDACS_URL, GDACS_SOURCE } from "./gdacs.js";
+import { parseTraffic, TRAFFIC_URL, TRAFFIC_SOURCE } from "./traffic.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
 const TIMEOUT_MS = 8000;
@@ -148,7 +149,25 @@ async function buildGdacs() {
   }
 }
 
+// DGT road incidents (DATEX II v3.7 XML, no key). Cache API only, never KV.
+async function buildTraffic() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(TRAFFIC_URL, { headers: { "User-Agent": UA, Accept: "application/xml" }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const incidents = parseTraffic(await res.text());
+    return { source: TRAFFIC_SOURCE, updated: new Date().toISOString(), stale: false, incidents };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const ROUTES = {
+  "/traffic": {
+    fresh: 120, // the source refreshes every minute
+    build: buildTraffic,
+  },
   "/gdacs": {
     fresh: 600, // 10 min
     build: buildGdacs,

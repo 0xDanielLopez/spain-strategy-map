@@ -1307,6 +1307,56 @@ indicative information, not an official alert.
 * Tests: `live/worker/test/gdacs.test.mjs` and `gdacs_fail.test.mjs` with
   `live/worker/test/fixtures/gdacs_eventsbyarea_30d.json` (the real answer of 06-12-2026, byte for byte, 5 events).
 
+### Road incidents (DGT): `GET /traffic`
+
+Relay route for a future map layer (no page reads it yet). Source: the active road incidents of the DGT (Dirección General
+de Tráfico) on its National Access Point, `https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml`: DATEX II
+v3.7, DGT Spanish profile, no key, gzip (about 108 KB, 3.2 MB raw), refreshed every minute. The state network except
+Catalunya and Euskadi (the NAP describes the publication so), plus some regional sources the DGT relays (`JCYL`, ...).
+The v36 URL redirects and the infocar URL answered 502 on the day of the capture.
+Terms: the NAP page of the dataset (`nap.dgt.es/dataset/incidencias-dgt-datex2-v3-7`) says "Licencia: Creative Commons
+Attribution" (CC BY) and "Tipo de Licencia: Licence and Free of charge", and its "Términos de Uso" field links to
+`www.dgt.es/contenido/aviso-legal/`. That legal notice has no reuse clause for open data; it only says that "La reproducción,
+distribución, comercialización o transformación no autorizadas de dichas obras, a no ser que sea para uso personal y privado,
+constituye una infracción de los derechos de propiedad intelectual de la Dirección General de Tráfico". The layer credits
+"Fuente: DGT" (attribution, CC BY) and does not suggest that the DGT endorses the project. The two texts do not match
+exactly: the CC BY label on the NAP is the only grant, and an owner confirmation (`nap@dgt.es`) is still open.
+
+* `GET /traffic` -> `{"source": "DGT", "updated": ISO string (when the relay read the DGT), "stale": bool, "incidents": [{"id", "kind", "what", "road", "km", "dir", "level", "from", "to", "lat", "lon"}]}`.
+  One item per `situationRecord`. `id` the record id (unique; a second record with the same id is dropped), `kind` one of
+  `obras accidente retencion meteo cierre otro`, `what` a short Spanish label from a fixed table (never free text),
+  `road` the road code (`A-4`, `LR-115`; `null` if absent or not a plain code), `km` the kilometre point of the first
+  point, 1 decimal (`null` if absent), `dir` Spanish compass word (`norte`, `noreste`, ... from `tpegDirection`) or
+  `"ambos sentidos"` when the direction is unknown and the road direction is `both`, else `null`, `level` the DATEX
+  severity (`overallSeverity`, else `severity`: `lowest low medium high highest`) or `null`, `from`/`to` UTC
+  `YYYY-MM-DDTHH:MM:SSZ` (`overallStartTime`/`overallEndTime`; `to` is `null` when the DGT gives no end), `lat`/`lon` 4
+  decimals.
+* Point: for a segment (`SingleRoadLinearLocation`) the `from` end, with the km of that end; for a point location the point.
+  Only points inside lon -19..5, lat 26.5..45 are kept (Canarias and Baleares included).
+* Kind table (`live/worker/src/traffic.js`), first match wins:
+  1. management type `roadClosed`, `carriagewayClosures` or `intermittentShortTermClosures` -> `cierre`
+  2. record type `AbnormalTraffic` (congestion, queues, slow traffic) -> `retencion`
+  3. cause `accident` -> `accidente`
+  4. cause `roadMaintenance` (road works) -> `obras`
+  5. record type `PoorEnvironmentConditions` or cause `poorEnvironment` -> `meteo`
+  6. the rest (stuck vehicles, objects on the road, rockfalls, damaged surface, speed limits, ...) -> `otro`
+  A lane closure alone (`laneClosures`) is not a `cierre`: it is `obras` if the cause is road works, else `otro`, with the
+  label "Carril cerrado". `what` examples: "Obras", "Carril cerrado", "Circulación alterna", "Carretera cortada",
+  "Calzada cortada", "Accidente", "Retención", "Tráfico lento", "Niebla", "Nieve", "Hielo", "Vehículo detenido",
+  "Desprendimientos", "Objeto en la calzada", "Firme dañado", "Incidencia" (unknown).
+* Several records of one situation at the same point are all kept; the client decides what to draw.
+* No personal data and no free text: comments, `roadDestination`, municipality and the like are not passed through.
+* Parser: linear, one regex per record, no DOM. A body that is not a complete DATEX II payload (no `<d2:payload>` or no
+  closing tag), or that has records in another namespace, is an error; a damaged record (no valid point or start time) is
+  skipped on its own; a payload without records is a valid answer.
+* Cache: the Cache API of the Worker, 2 min fresh and 6 h last good copy (no KV). If the DGT fails, times out (8 s) or
+  answers something that is not a DATEX II payload, the last good copy is served with `"stale": true` and the header
+  `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`.
+* Size: the full file of 06-12-2026 (762 records, all kept) gives about 143 KB of JSON.
+* Tests: `live/worker/test/traffic.test.mjs` and `traffic_fail.test.mjs` with
+  `live/worker/test/fixtures/dgt_datex2_v37_excerpt.xml` (a verbatim excerpt of the real answer of 06-12-2026: the real
+  header, 30 whole situations, 45 records, the real closing tag).
+
 ### projection.json
 
 Built by `pipeline/build/projection.py` (REQUIRES `_world`). Every constant `web/js/geo/projection.js` needs to
