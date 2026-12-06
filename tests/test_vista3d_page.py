@@ -107,6 +107,17 @@ class Vista3dPageTest(unittest.TestCase):
         self.assertRegex(JS, r"E\.owner\[i\] === -2 && G\.X\[i\] >= insB\.x0")
         self.assertRegex(JS, r"const hgt = \(i\) => \(E\.water\[i\] === 0 && !underInset\(i\)")
 
+    def test_dark_theme_hook(self):
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("function readTheme()", JS)
+        self.assertIn('html[data-theme="dark"]{--v3-ground', CSS)
+        self.assertIn('class="sh"', HTML.replace("<body class=\"sh\"", 'class="sh"'))
+        # no light-only literal left in the paint code (the colour values live in readTheme and the data ramps)
+        paint = JS.split("readTheme();", 1)[1]
+        for lit in ("rgba(255,255,255", "rgba(22,33,31", "'#16211f'", "'#4c5b57'", "'#6b7773'", "'#7d8a86'", "MUTED", "[169, 199, 217]", "[236, 234, 228]"):
+            self.assertNotIn(lit, paint, lit)
+
+
 
 if __name__ == "__main__":
     unittest.main()

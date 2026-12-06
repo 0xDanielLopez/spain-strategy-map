@@ -21,7 +21,16 @@ function ramp(stops) {
   const S = stops.map(([v, h]) => [v, hex2(h)]);
   return (v) => { if (v <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) return mix(S[i - 1][1], S[i][1], (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0])); return S[S.length - 1][1]; };
 }
-const MUTED = [216, 214, 207];
+/* Theme colours: read from CSS variables (vista3d.css, light values = the old literals) and repainted on 'themechange' (shell/shell.js). */
+const cssVar = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+const TH = {};
+function readTheme() {
+  Object.assign(TH, { ink: cssVar('--v3-ink', '#16211f'), sub: cssVar('--v3-sub', '#4c5b57'), sub2: cssVar('--v3-sub2', '#6b7773'), panel: cssVar('--v3-panel', 'rgba(255,255,255,.93)'), panelLine: cssVar('--v3-panel-line', 'rgba(22,33,31,.16)'),
+    compass: cssVar('--v3-compass', 'rgba(255,255,255,.9)'), compassLine: cssVar('--v3-compass-line', 'rgba(22,33,31,.25)'), dash: cssVar('--v3-dash', '#7d8a86'), border: cssVar('--v3-border', 'rgba(22,33,31,.75)'),
+    muted: hex2(cssVar('--v3-foreign', '#d8d6cf')), coast: hex2(cssVar('--v3-coast', '#a9c7d9')), lake: hex2(cssVar('--v3-lake', '#78a8cd')), fade: hex2(cssVar('--v3-fade', '#eceae4')), other: hex2(cssVar('--v3-other', '#c8c8c3')),
+    r: [1, 2, 3, 4, 5].map((n, i) => cssVar('--v3-r' + n, ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'][i])) });
+}
+readTheme();
 
 /* ---------- malla hexagonal (igual que web/js/hex.js: punta arriba, filas impares desplazadas) ---------- */
 function makeGrid(g) {
@@ -64,9 +73,9 @@ function View3D(o) {
   }
   function compass(ctx) {
     const cx = W - 34, cy = 34, dx = P.sn, dy = -P.cs * P.sT, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
-    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = 'rgba(22,33,31,.25)'; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, 6.2832); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#16211f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - ux * 8, cy - uy * 8); ctx.lineTo(cx + ux * 12, cy + uy * 12); ctx.stroke();
-    ctx.fillStyle = '#16211f'; ctx.beginPath(); ctx.arc(cx + ux * 12, cy + uy * 12, 3, 0, 6.2832); ctx.fill(); ctx.font = '700 11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', cx + ux * 19 - ux * 0, cy + uy * 19); ctx.restore();
+    ctx.save(); ctx.fillStyle = TH.compass; ctx.strokeStyle = TH.compassLine; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = TH.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - ux * 8, cy - uy * 8); ctx.lineTo(cx + ux * 12, cy + uy * 12); ctx.stroke();
+    ctx.fillStyle = TH.ink; ctx.beginPath(); ctx.arc(cx + ux * 12, cy + uy * 12, 3, 0, 6.2832); ctx.fill(); ctx.font = '700 11px Geist,"Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', cx + ux * 19 - ux * 0, cy + uy * 19); ctx.restore();
   }
   const redraw = () => { if (!raf) raf = requestAnimationFrame(render); };
   const changed = () => { if (o.onCam) o.onCam(cam); redraw(); };
@@ -97,6 +106,7 @@ function View3D(o) {
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const [mx, my] = loc(e); zoomAt(Math.exp(-e.deltaY * 0.0015), mx, my); }, { passive: false });
   layout(); redraw();
   new ResizeObserver(() => { layout(); redraw(); }).observe(el);
+  addEventListener('themechange', () => { readTheme(); redraw(); }); // the theme button of the sidebar (shell/shell.js)
   return { cam, redraw, yawTo, zoomBy: (k) => zoomAt(k, W / 2, H / 2), setTilt: (t) => { cam.tilt = t; changed(); }, reset: () => { cam.zoom = 1; cam.px = 0; cam.py = 0; cam.tilt = o.tilt == null ? 55 : o.tilt; yawTo(o.yaw == null ? 0 : o.yaw); changed(); }, canvas: cv };
 }
 
@@ -125,8 +135,8 @@ function hexLayer(G, L) {
       }
       ctx.fillStyle = ctx.strokeStyle = rgbs(c, 1); ctx.beginPath(); for (let k = 0; k < 6; k++) (k ? ctx.lineTo(bx + rx[k], ty + ry[k]) : ctx.moveTo(bx + rx[k], ty + ry[k])); ctx.closePath(); ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke();
       const e = L.edge ? L.edge(i) : 0;
-      if (e) { ctx.strokeStyle = 'rgba(22,33,31,.75)'; ctx.lineWidth = Math.max(1, S * 0.12 / (G.R / 0.15 > 5 ? 1 : 1)); for (let d = 0; d < 6; d++) if (e & (1 << d)) { const k2 = (d + 1) % 6; ctx.beginPath(); ctx.moveTo(bx + rx[d], ty + ry[d]); ctx.lineTo(bx + rx[k2], ty + ry[k2]); ctx.stroke(); } }
-      if (i === sel) { ctx.strokeStyle = '#16211f'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 6; k++) (k ? ctx.lineTo(bx + rx[k], ty + ry[k]) : ctx.moveTo(bx + rx[k], ty + ry[k])); ctx.closePath(); ctx.stroke(); }
+      if (e) { ctx.strokeStyle = TH.border; ctx.lineWidth = Math.max(1, S * 0.12 / (G.R / 0.15 > 5 ? 1 : 1)); for (let d = 0; d < 6; d++) if (e & (1 << d)) { const k2 = (d + 1) % 6; ctx.beginPath(); ctx.moveTo(bx + rx[d], ty + ry[d]); ctx.lineTo(bx + rx[k2], ty + ry[k2]); ctx.stroke(); } }
+      if (i === sel) { ctx.strokeStyle = TH.ink; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 6; k++) (k ? ctx.lineTo(bx + rx[k], ty + ry[k]) : ctx.moveTo(bx + rx[k], ty + ry[k])); ctx.closePath(); ctx.stroke(); }
     }
   }
   function pick(mx, my) { let best = null; const r2 = rpx * rpx; for (let q = drawn.length - 1; q >= 0; q--) { const i = drawn[q], dx = mx - sx[i], dy = (my - sy[i]) / (lastP ? Math.max(0.5, lastP.sT) : 1); if (dx * dx + dy * dy <= r2 && (!L.pickable || L.pickable(i))) { best = i; break; } } return best; }
@@ -137,19 +147,19 @@ function hexLayer(G, L) {
    legendBars(ctx, P, {zUnit: altura mundo de 1 unidad real, zLabel, gUnit: distancia mundo, gLabel, ramp: [{c,l}], title, extra}) */
 function legendBars(ctx, P, o) {
   const pad = 10, hZ = Math.max(4, P.S * P.cT * o.zUnit), bh_ = Math.min(hZ, 110), rampW = o.ramp ? 150 : 0, hasG = o.gUnit != null, wG = hasG ? Math.max(8, P.S * o.gUnit) : 0;
-  ctx.save(); ctx.font = '700 12px "Segoe UI",system-ui,sans-serif'; const wT = ctx.measureText(o.title).width; ctx.font = '12px "Segoe UI",system-ui,sans-serif';
+  ctx.save(); ctx.font = '700 12px Geist,"Segoe UI",system-ui,sans-serif'; const wT = ctx.measureText(o.title).width; ctx.font = '12px Geist,"Segoe UI",system-ui,sans-serif';
   const wZ = ctx.measureText(o.zLabel + (hZ > 110 ? ' (barra recortada)' : '')).width + 24, wGl = hasG ? wG + 8 + ctx.measureText(o.gLabel).width : 0;
-  ctx.font = '11px "Segoe UI",system-ui,sans-serif'; const wE = o.extra ? ctx.measureText(o.extra).width : 0;
+  ctx.font = '11px Geist,"Segoe UI",system-ui,sans-serif'; const wE = o.extra ? ctx.measureText(o.extra).width : 0;
   const boxW = Math.min(P.W - 24, Math.max(rampW, wT, wZ, wGl, wE) + 2 * pad), boxH = 28 + (o.ramp ? 36 : 0) + bh_ + 16 + (hasG ? 22 : 0) + (o.extra ? 18 : 0), x = 10, y = P.H - boxH - 10;
-  ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.strokeStyle = 'rgba(22,33,31,.16)'; ctx.beginPath(); ctx.roundRect(x, y, boxW, boxH, 10); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#16211f'; ctx.font = '700 12px "Segoe UI",system-ui,sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.title, x + pad, y + 18);
+  ctx.fillStyle = TH.panel; ctx.strokeStyle = TH.panelLine; ctx.beginPath(); ctx.roundRect(x, y, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = TH.ink; ctx.font = '700 12px Geist,"Segoe UI",system-ui,sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.title, x + pad, y + 18);
   let yy = y + 26;
-  if (o.ramp) { const w = (rampW - 4) / o.ramp.length; o.ramp.forEach((r, i) => { ctx.fillStyle = r.c; ctx.fillRect(x + pad + i * w, yy, w, 12); }); ctx.fillStyle = '#4c5b57'; ctx.font = '11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(o.ramp[0].l, x + pad, yy + 25); ctx.textAlign = 'right'; ctx.fillText(o.ramp[o.ramp.length - 1].l, x + pad + rampW - 4, yy + 25); ctx.textAlign = 'left'; yy += 36; }
-  ctx.fillStyle = '#16211f'; ctx.fillRect(x + pad, yy + 4, 5, bh_); ctx.fillRect(x + pad - 3, yy + 4, 11, 2); ctx.fillRect(x + pad - 3, yy + 2 + bh_, 11, 2);
-  ctx.font = '12px "Segoe UI",system-ui,sans-serif'; ctx.fillText(o.zLabel + (hZ > 110 ? ' (barra recortada)' : ''), x + pad + 16, yy + 4 + bh_ / 2 + 4);
+  if (o.ramp) { const w = (rampW - 4) / o.ramp.length; o.ramp.forEach((r, i) => { ctx.fillStyle = r.c; ctx.fillRect(x + pad + i * w, yy, w, 12); }); ctx.fillStyle = TH.sub; ctx.font = '11px Geist,"Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(o.ramp[0].l, x + pad, yy + 25); ctx.textAlign = 'right'; ctx.fillText(o.ramp[o.ramp.length - 1].l, x + pad + rampW - 4, yy + 25); ctx.textAlign = 'left'; yy += 36; }
+  ctx.fillStyle = TH.ink; ctx.fillRect(x + pad, yy + 4, 5, bh_); ctx.fillRect(x + pad - 3, yy + 4, 11, 2); ctx.fillRect(x + pad - 3, yy + 2 + bh_, 11, 2);
+  ctx.font = '12px Geist,"Segoe UI",system-ui,sans-serif'; ctx.fillText(o.zLabel + (hZ > 110 ? ' (barra recortada)' : ''), x + pad + 16, yy + 4 + bh_ / 2 + 4);
   yy += bh_ + 14;
   if (hasG) { yy += 6; ctx.fillRect(x + pad, yy, wG, 3); ctx.fillRect(x + pad, yy - 3, 2, 9); ctx.fillRect(x + pad + wG - 2, yy - 3, 2, 9); ctx.fillText(o.gLabel, x + pad + wG + 8, yy + 4); yy += 8; }
-  if (o.extra) { ctx.fillStyle = '#6b7773'; ctx.font = '11px "Segoe UI",system-ui,sans-serif'; ctx.fillText(o.extra, x + pad, yy + 12); }
+  if (o.extra) { ctx.fillStyle = TH.sub2; ctx.font = '11px Geist,"Segoe UI",system-ui,sans-serif'; ctx.fillText(o.extra, x + pad, yy + 12); }
   ctx.restore();
 }
 
@@ -183,7 +193,6 @@ function buildRelieve(E, host) {
   const STATE = (o) => (o >= 0 && E.states[o] ? E.states[o].name : o === -2 ? 'Fuera de España (tierra vecina)' : 'Mar');
   const isLand = (i) => E.water[i] === 0, mine = (i) => isLand(i) && E.owner[i] >= 0;
   const ALT = ramp([[0, '#8fb069'], [300, '#c3cf83'], [700, '#dcc77c'], [1200, '#bf9460'], [2000, '#8e6b52'], [2700, '#f3f1ec']]);
-  const COAST = [169, 199, 217], LAKE = [120, 168, 205];
   let nLand = 0, nMine = 0, maxE = -1e9, maxEmax = -1e9;
   for (let i = 0; i < N; i++) { if (isLand(i)) nLand++; if (mine(i)) { nMine++; if (E.elev[i] > maxE) maxE = E.elev[i]; if (E.elev_max[i] > maxEmax) maxEmax = E.elev_max[i]; } }
   const AREA = 1.5 * Math.sqrt(3) * E.grid.radius * E.grid.radius;
@@ -209,25 +218,25 @@ ${camBar('bar-r', `<label>Exageración <select id="exa" aria-label="Exageración
 <div class="twocol"><div class="fcard"><h3>Qué se dibuja</h3>${kv([['Celdas en total', grp(N)], ['Celdas de tierra', grp(nLand) + ' (' + grp(nMine) + ' de España)'], ['Radio del hexágono', E.grid.radius + ' km'], ['Superficie del hexágono', dec(AREA, 0) + ' km²'], ['Altura', 'altitud media de la celda × exageración']])}</div>
 <div class="fcard"><h3>Lo que no hay</h3><p class="cap">Nada de valles, ríos ni pueblos: a 10 km un valle estrecho desaparece dentro de la media. La altura de la maqueta se compara con la de otros hexágonos, no con el terreno real. Fuente de altitud: NOAA ETOPO1 (resolución de 1 minuto de arco, unos 1,8 km).</p></div></div></div></section>`;
   const col = (i) => {
-    const w = E.water[i]; if (w === 1) return null; if (w === 2) return COAST; if (w === 3) return LAKE;
+    const w = E.water[i]; if (w === 1) return null; if (w === 2) return TH.coast; if (w === 3) return TH.lake;
     const foreign = E.owner[i] === -2;
-    const c = ST.color === 'alt' ? ALT(Math.max(0, E.elev[i])) : (COVER[E.cover[i]] && COVER[E.cover[i]].color ? hex2(COVER[E.cover[i]].color) : [200, 200, 195]);
-    return foreign ? mix(c, MUTED, 0.6) : c;
+    const c = ST.color === 'alt' ? ALT(Math.max(0, E.elev[i])) : (COVER[E.cover[i]] && COVER[E.cover[i]].color ? hex2(COVER[E.cover[i]].color) : TH.other);
+    return foreign ? mix(c, TH.muted, 0.6) : c;
   };
   // Morocco hexagons (owner -2) under the Canarias inset stay at ground level (0 m): the inset sits on that strip.
   const insB = E.insets[0], underInset = (i) => E.owner[i] === -2 && G.X[i] >= insB.x0 && G.X[i] <= insB.x1 && G.Y[i] >= insB.y0 && G.Y[i] <= insB.y1;
   const hgt = (i) => (E.water[i] === 0 && !underInset(i) ? (Math.max(0, E.elev[i]) / 1000) * ST.exa : 0);
   const layer = hexLayer(G, { h: hgt, col, sel: () => ST.sel });
-  const legendRamp = [0, 500, 1000, 1500, 2000, 2500].map((v) => ({ c: rgbs(ALT(v)), l: v === 0 ? '0 m' : v === 2500 ? '2.500 m' : '' }));
+  const legendRamp = () => [0, 500, 1000, 1500, 2000, 2500].map((v) => ({ c: rgbs(ALT(v)), l: v === 0 ? '0 m' : v === 2500 ? '2.500 m' : '' }));
   let sync;
   const view = View3D({ el: host.querySelector('#v3-r'), scene: { gw: E.width, gh: E.height, gz: 2.4 * 40 }, label: 'Relieve de España en prismas hexagonales', yaw: 0, tilt: 55,
     onCam: (c) => sync && sync(c),
     draw(ctx, P) {
       const ins = E.insets[0], a = P.pt(ins.x0, ins.y0, 0).slice(), b = P.pt(ins.x1, ins.y0, 0).slice(), c = P.pt(ins.x1, ins.y1, 0).slice(), d = P.pt(ins.x0, ins.y1, 0).slice();
-      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#7d8a86'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = '#4c5b57'; ctx.font = '600 12px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', Math.min(a[0], b[0], c[0], d[0]) + 6, Math.min(a[1], b[1], c[1], d[1]) + 14);
+      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = TH.dash; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = TH.sub; ctx.font = '600 12px Geist,"Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', Math.min(a[0], b[0], c[0], d[0]) + 6, Math.min(a[1], b[1], c[1], d[1]) + 14);
       layer.draw(ctx, P);
-      legendBars(ctx, P, { title: ST.color === 'alt' ? 'Altitud media de la celda' : 'Cobertura del suelo (WorldCover)', ramp: ST.color === 'alt' ? legendRamp : null, zUnit: ST.exa, zLabel: '1.000 m de altitud, exagerada × ' + ST.exa, gUnit: 100, gLabel: '100 km en el suelo' });
+      legendBars(ctx, P, { title: ST.color === 'alt' ? 'Altitud media de la celda' : 'Cobertura del suelo (WorldCover)', ramp: ST.color === 'alt' ? legendRamp() : null, zUnit: ST.exa, zLabel: '1.000 m de altitud, exagerada × ' + ST.exa, gUnit: 100, gLabel: '100 km en el suelo' });
     },
     pick: (mx, my) => layer.pick(mx, my),
     tip: (i) => `<b>${esc(STATE(E.owner[i]))}</b><span>${E.water[i] === 0 ? 'altitud media ' + grp(E.elev[i]) + ' m' : E.water[i] === 3 ? 'lago' : 'costa (agua)'}</span>`,
@@ -254,9 +263,8 @@ function buildSevilla(E, host) {
   const inCity = (i) => E.owner[i] >= 0, land = (i) => E.water[i] === 0;
   const DNAME = (o) => (o >= 0 && E.states[o] ? E.states[o].name : o === -2 ? 'Fuera del término municipal' : 'Agua');
   const POP = (i) => E.pop[i] || 0, DEV = (i) => E.developed[i] || 0;
-  const RAMP = ramp([[0, '#e6f2ef'], [600, '#b7dcd5'], [1500, '#7fbfb5'], [2400, '#3f958a'], [3200, '#0b4f49']]);
-  const RAMP_D = ramp([[0, '#e6f2ef'], [25, '#b7dcd5'], [55, '#7fbfb5'], [80, '#3f958a'], [100, '#0b4f49']]);
-  const LAKE = [120, 168, 205];
+  const RAMP = (v) => ramp([[0, TH.r[0]], [600, TH.r[1]], [1500, TH.r[2]], [2400, TH.r[3]], [3200, TH.r[4]]])(v);
+  const RAMP_D = (v) => ramp([[0, TH.r[0]], [25, TH.r[1]], [55, TH.r[2]], [80, TH.r[3]], [100, TH.r[4]]])(v);
   let nPop = 0, sumPop = 0, maxPop = 0;
   const BYD = E.states.map((s, k) => ({ k, name: s.name, n: 0, pop: 0, dev: 0, cells: 0 }));
   for (let i = 0; i < N; i++) { if (E.pop[i] != null) { nPop++; sumPop += E.pop[i]; if (E.pop[i] > maxPop) maxPop = E.pop[i]; } if (inCity(i)) { const b = BYD[E.owner[i]]; b.cells++; if (E.pop[i] != null) { b.n++; b.pop += E.pop[i]; } } }
@@ -275,7 +283,7 @@ function buildSevilla(E, host) {
 <p class="honest">No son edificios: cada hexágono de 150 m sube según su población estimada. La estimación reparte la población de cada sección censal entre sus hexágonos según el suelo construido (WorldCover).</p>
 ${camBar('bar-s', `<label>Altura <select id="met" aria-label="Qué mide la altura"><option value="pop">Población estimada</option><option value="dev">% de suelo construido</option></select></label><label>Color <select id="col-s" aria-label="Color"><option value="val">Según la altura</option><option value="cov">Cobertura del suelo</option></select></label>`)}
 <div class="mapgrid"><div class="v3box" id="v3-s"></div><aside class="card" id="card-s" aria-live="polite"></aside></div>
-<p class="note">Los trazos oscuros son los límites de los ${E.states.length} distritos. Los hexágonos azules son agua (río, dársenas, canales). La tierra fuera del término se dibuja plana y en tono apagado.</p></div></section>
+<p class="note">Los trazos son los límites de los ${E.states.length} distritos. Los hexágonos azules son agua (río, dársenas, canales). La tierra fuera del término se dibuja plana y en tono apagado.</p></div></section>
 <section class="blk alt" id="tabla-s"><div class="wrap">${bh('2 · Por distrito', 'Población estimada por distrito', 'h-d', SRC)}
 <p class="cap">Suma de la población estimada de los hexágonos de cada distrito (total ${grp(sumPop)}, la del ${esc(SC.census_year)}). Pulsa una fila para resaltarlo en la vista.</p>
 <div class="tw"><table class="dtab" id="dtab"><thead><tr><th>Distrito</th><th class="num">Habitantes estimados</th><th class="num">Hexágonos con población</th><th class="num">Media por hexágono</th><th class="bar">Reparto</th></tr></thead><tbody>${BYD.map((b) => `<tr class="clk" data-d="${b.k}" tabindex="0"><td>${esc(b.name)}</td><td class="num">${grp(b.pop)}</td><td class="num">${grp(b.n)}</td><td class="num">${grp(b.pop / b.n)}</td><td class="bar"><div class="track"><i style="width:${Math.max(1, b.pop / maxD * 100)}%"></i></div></td></tr>`).join('')}</tbody></table></div></div></section>
@@ -284,11 +292,11 @@ ${camBar('bar-s', `<label>Altura <select id="met" aria-label="Qué mide la altur
 <div class="fcard"><h3>Lo que no hay</h3><p class="cap">${esc(SC.note)} No hay edificios ni alturas de construcción: dibujar los edificios reales necesitaría la cartografía del Catastro (INSPIRE), que no se usa aquí. La altitud del suelo tampoco se usa: toda la tierra se dibuja llana.</p></div></div></div></section>`;
   const hgt = (i) => { if (!inCity(i) || !land(i)) return 0; return ST.metric === 'pop' ? (POP(i) / 1000) * KM.pop : DEV(i) * KM.dev; };
   const col = (i) => {
-    if (E.water[i] !== 0) return E.water[i] === 3 ? LAKE : [169, 199, 217];
-    const cv = COVER[E.cover[i]], cc = cv && cv.color ? hex2(cv.color) : [200, 200, 195];
-    if (!inCity(i)) return mix(cc, MUTED, 0.7);
+    if (E.water[i] !== 0) return E.water[i] === 3 ? TH.lake : TH.coast;
+    const cv = COVER[E.cover[i]], cc = cv && cv.color ? hex2(cv.color) : TH.other;
+    if (!inCity(i)) return mix(cc, TH.muted, 0.7);
     let c = ST.color === 'cov' ? cc : ST.metric === 'pop' ? RAMP(POP(i)) : RAMP_D(DEV(i));
-    if (ST.dist != null && E.owner[i] !== ST.dist) c = mix(c, [236, 234, 228], 0.7);
+    if (ST.dist != null && E.owner[i] !== ST.dist) c = mix(c, TH.fade, 0.7);
     return c;
   };
   const layer = hexLayer(G, { h: hgt, col, edge: (i) => EDG[i], sel: () => ST.sel });

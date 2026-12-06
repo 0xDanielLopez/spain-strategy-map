@@ -1,17 +1,22 @@
-/* Vista 3D: only what this page adds on top of ciudad/ciudad.css and informe/informe.css (loaded first). */
+/* Vista 3D: only what this page adds on top of ciudad/ciudad.css and informe/informe.css (loaded first).
+   Page variables: light = the old literals, dark = the shell dark palette. vista3d.js reads them with getComputedStyle and repaints on 'themechange'. */
+:root{--v3-ground:#dfe7e8;--v3-hint:rgba(255,255,255,.85);--v3-swatch-line:rgba(22,33,31,.2);--v3-ink:#16211f;--v3-sub:#4c5b57;--v3-sub2:#6b7773;--v3-panel:rgba(255,255,255,.93);--v3-panel-line:rgba(22,33,31,.16);--v3-compass:rgba(255,255,255,.9);--v3-compass-line:rgba(22,33,31,.25);--v3-dash:#7d8a86;--v3-border:rgba(22,33,31,.75);
+--v3-foreign:#d8d6cf;--v3-coast:#a9c7d9;--v3-lake:#78a8cd;--v3-fade:#eceae4;--v3-other:#c8c8c3;--v3-r1:#e6f2ef;--v3-r2:#b7dcd5;--v3-r3:#7fbfb5;--v3-r4:#3f958a;--v3-r5:#0b4f49}
+html[data-theme="dark"]{--v3-ground:#0c1416;--v3-hint:rgba(24,27,30,.85);--v3-swatch-line:rgba(255,255,255,.25);--v3-ink:#e9ece8;--v3-sub:#b4bdba;--v3-sub2:#9aa3a0;--v3-panel:rgba(24,27,30,.93);--v3-panel-line:rgba(233,236,232,.18);--v3-compass:rgba(24,27,30,.9);--v3-compass-line:rgba(233,236,232,.3);--v3-dash:#7d8a86;--v3-border:rgba(233,236,232,.75);
+--v3-foreign:#2a3033;--v3-coast:#1d3a4a;--v3-lake:#2e5a72;--v3-fade:#2a3033;--v3-other:#3a3f44;--v3-r1:#163a36;--v3-r2:#1f5f57;--v3-r3:#2b8a7d;--v3-r4:#45b3a2;--v3-r5:#8fe0d2}
 .v3bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
 .v3bar .chips{margin-bottom:0}
 .v3bar label{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .v3bar select{min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;max-width:100%}
 .v3bar input[type=range]{width:120px;accent-color:var(--accent)}
 .v3bar .xbtn{margin-top:0}
-.v3box{position:relative;height:min(74vh,760px);min-height:440px;background:#dfe7e8;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.v3box{position:relative;height:min(74vh,760px);min-height:440px;background:var(--v3-ground);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .v3box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 .v3box canvas.drag{cursor:grabbing}
 .v3box .tip{max-width:240px}
-.v3hint{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);border-radius:999px;padding:2px 10px;pointer-events:none}
+.v3hint{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--muted);background:var(--v3-hint);border-radius:999px;padding:2px 10px;pointer-events:none}
 .honest{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 10px 10px 0;font-size:14px;margin:0 0 14px;max-width:960px}
-.card .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(22,33,31,.2);margin-right:6px;vertical-align:-1px}
+.card .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--v3-swatch-line);margin-right:6px;vertical-align:-1px}
 .dtab{width:100%;border-collapse:collapse;font-size:14px}
 .dtab th{font-weight:600;color:var(--muted);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);padding:6px 8px}
 .dtab td{padding:7px 8px;border-bottom:1px solid var(--line)}
@@ -31,3 +36,12 @@
 .v3tabs{padding-top:14px}
 .v3tabs .chips{margin-bottom:0}
 @media (max-width:760px){.v3tabs{padding-top:10px}}
+
+/* The content is 248 px narrower with the sidebar: stack the card under the view until there is room for both */
+@media (min-width:1100px) and (max-width:1439px){
+  .v3box{height:min(70vh,640px)}
+  #p-relieve .mapgrid,#p-sevilla .mapgrid{grid-template-columns:minmax(0,1fr)}
+  #p-relieve .card,#p-sevilla .card{max-height:none}
+}
+.v3bar{min-width:0}
+#p-relieve .bh .src,#p-sevilla .bh .src{max-width:none;text-align:left;flex:1 1 100%}
