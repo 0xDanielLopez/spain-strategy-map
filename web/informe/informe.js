@@ -19,7 +19,17 @@ const elGC = (id) => EL_GC[id] || '#8C8C8C';
 const SHORT = { income: 'Renta', age_mean: 'Edad', growth: 'Crecimiento', density: 'Densidad', tourist: 'Viviendas turísticas', foreign: 'Extranjeros', unemployment: 'Paro registrado', poverty: 'Pobreza', elderly: 'Mayores de 65', higher_education: 'Estudios superiores', gini: 'Desigualdad (Gini)', household: 'Tamaño del hogar', non_primary: 'Viviendas no principales', born_abroad: 'Nacidos fuera', immigration: 'Llegadas del extranjero', crime_rate: 'Infracciones penales', turnout_2023: 'Participación 2023', rent_change: 'Subida del alquiler', single_households: 'Hogares de una persona', under18: 'Menores de 18', interior_balance: 'Saldo migratorio', census_unemployment: 'Paro del Censo', pensions_income: 'Renta de pensiones', companies: 'Empresas', mayor_pay: 'Sueldo del alcalde' };
 const MAIN = ['income', 'age_mean', 'growth', 'density', 'tourist', 'foreign'];
 const AMBER = ['tourist', 'unemployment', 'poverty', 'gini'];
-const TEAL = ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'], AMB = ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'], NODATA = '#d6d2c8';
+// Map colours come from the theme (shell/shell.css: dark by default, light on request): read from the CSS variables now and on every theme change.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+let TEAL, AMB, NODATA; const TH = {};
+function readTheme() {
+  TEAL = [1, 2, 3, 4, 5].map((n, i) => cssVar('--seq-' + n, ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'][i]));
+  AMB = [1, 2, 3, 4, 5].map((n, i) => cssVar('--a' + n, ['#fbf0dd', '#f3d29c', '#e8a85a', '#cc7a22', '#8a4a0b'][i]));
+  NODATA = cssVar('--nodata', '#d6d2c8');
+  Object.assign(TH, { inset: cssVar('--inset', '#aeb8b4'), label: cssVar('--muted', '#6b7773'), ink: cssVar('--ink', '#16211f'), edge: cssVar('--edge', 'rgba(255,255,255,.8)'), edge2: cssVar('--edge-2', 'rgba(255,255,255,.55)') });
+}
+readTheme();
+const FONT13 = '600 13px Geist,"Segoe UI",system-ui,sans-serif';
 const KPI_SUB = { population: 'Censo anual, 2026', municipalities: '17 comunidades, Ceuta y Melilla', income: 'neta por persona, 2024', age_mean: 'Atlas de renta, 2024', elderly: 'de la población, 2024', unemployment: 'de 15 a 64 años, octubre de 2026' };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const dateEs = (s) => { const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return a ? `${+a[3]} de ${MESES[+a[2] - 1]} de ${a[1]}` : String(s || ''); };
@@ -128,12 +138,12 @@ function drawInsets(ctx, fillOf, frames) { // frames: draw the dashed frame and 
     const i = IDX[ins.code], p = PATHS[i], t = p && insetT(ins); if (!t) return;
     const [bx, by, bw, bh] = ins.box;
     if (frames) {
-      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText(ins.name, bx + 10, by + 18);
     }
     ctx.save(); ctx.translate(t.tx, t.ty); ctx.scale(t.k, t.k);
     const f = fillOf(i); if (f) { ctx.globalAlpha = f.alpha ?? 1; ctx.fillStyle = f.fill; ctx.fill(p); }
-    if (frames) { ctx.globalAlpha = 1; ctx.lineWidth = (st.sel === ins.code ? 1.8 : 0.6) / (t.k * G.s); ctx.strokeStyle = st.sel === ins.code ? '#16211f' : 'rgba(255,255,255,.8)'; ctx.stroke(p); }
+    if (frames) { ctx.globalAlpha = 1; ctx.lineWidth = (st.sel === ins.code ? 1.8 : 0.6) / (t.k * G.s); ctx.strokeStyle = st.sel === ins.code ? TH.ink : TH.edge; ctx.stroke(p); }
     ctx.restore();
   });
 }
@@ -151,10 +161,10 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
   ctx.setTransform(G.dpr * G.s, 0, 0, G.dpr * G.s, G.dpr * G.ox, G.dpr * G.oy);
   // Canarias inset frame (the shapes already come placed in this box)
-  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5;
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
-  ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText('Canarias', 568, 730);
+  ctx.lineWidth = 0.12; ctx.strokeStyle = TH.edge2;
   ROWS.forEach((r, i) => {
     const p = PATHS[i]; if (!p) return;
     const v = val(r, k);
@@ -165,7 +175,7 @@ function draw() {
   ctx.globalAlpha = 1;
   drawInsets(ctx, (i) => { const v = val(ROWS[i], k); return { fill: isNum(v) ? P[quint(k, v)] : NODATA, alpha: st.cc && val(ROWS[i], 'ccaa') !== st.cc ? 0.18 : 1 }; }, true);
   ctx.globalAlpha = 1;
-  if (st.sel != null) { const p = PATHS[IDX[st.sel]]; if (p) { ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / G.s; ctx.stroke(p); } }
+  if (st.sel != null) { const p = PATHS[IDX[st.sel]]; if (p) { ctx.strokeStyle = TH.ink; ctx.lineWidth = 1.8 / G.s; ctx.stroke(p); } }
 }
 const IDX = {};
 function legend() {
@@ -201,6 +211,7 @@ function mapInit() {
   const c = cv(), tip = $('tip'), box = $('mapbox');
   let raf = 0, tw = innerWidth;
   new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { layout(); draw(); }); }).observe($('map1'));
+  addEventListener('themechange', () => { readTheme(); draw(); legend(); }); // the theme button of the sidebar (shell/shell.js)
   const local = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   c.addEventListener('mousemove', (e) => {
     const [x, y] = local(e), code = pickAt(x, y);

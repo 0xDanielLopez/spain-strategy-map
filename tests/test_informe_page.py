@@ -89,7 +89,7 @@ class InformePageTest(unittest.TestCase):
         css = (WEB / "informe" / "informe.css").read_text(encoding="utf-8")
         self.assertIn("@media (max-width:760px){.kfull .kpis:not(.small) .k-s{display:block", css)
         for page in (INDEX, (WEB / "sueldos.html").read_text(encoding="utf-8")):
-            self.assertIn('<body class="kfull">', page)
+            self.assertRegex(page, r"<body class=\"kfull( sh)?\">")
 
     def test_canonical_and_og_url(self):
         self.assertIn(f'<link rel="canonical" href="{SITE}">', INDEX)

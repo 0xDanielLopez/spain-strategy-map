@@ -109,3 +109,10 @@
 /* Portada and Sueldos on phones (body.kfull): the lede stays hidden (ciudad.css) and the KPI subtitles show whole, with unit and year, never cut. */
 @media (max-width:760px){.kfull .kpis:not(.small) .k-s{display:block;font-size:12px;line-height:1.35;overflow:visible}}
 @media (max-width:760px){#mapa[data-wait] #src-mapa{width:100%;min-height:52px}} /* on phones the source line wraps to 3 lines (52 px) at 390 px wide: reserve them so the chips do not move when it fills */
+/* Más vistas (portada): columns that fill themselves, with Elecciones across the top (variant A of the 05-12 mock-ups), so the cards
+   no longer stretch to the tallest one of their row and leave ~230 px holes; one column on a phone. */
+.views{display:block;columns:3 300px;column-gap:16px}
+.vc,.vc.w{break-inside:avoid;margin:0 0 16px;grid-column:auto}
+.vc.w{column-span:all}
+.vc .vsrc{margin-top:0}
+.lk-city a.go{gap:8px}

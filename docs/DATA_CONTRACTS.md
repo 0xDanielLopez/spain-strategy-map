@@ -1554,6 +1554,21 @@ Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; read
 - The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.
 
 
+### buscar.json (municipality search index)
+
+Builder `pipeline/build/buscar.py` (`uv run python -m pipeline build buscar`; reads `simple.json` only, so it needs no download). Purpose: the search box of the
+sidebar. The browser loads it lazily, on the first focus of the box, so the front page does not pay for it. Deterministic, a projection of `simple.json` and nothing new.
+
+```jsonc
+{ "provinces": {"01": "Araba/Álava", "41": "Sevilla"},
+  "rows": [["01001", "Alegría-Dulantzi", "01", "16", 2981], ["41091", "Sevilla", "41", "01", 700002]] }
+```
+
+- `provinces` = `simple.json` `provinces`, code -> name. `rows` = the first FIVE columns of `simple.json` `munis.rows`, same order: `[code, name, province_code, ccaa_code, population]`.
+  Codes are strings; population is an integer or `null`. The search ranks by `rows[i][4]`, so the five columns do not change.
+- `check` (FAIL level): the same number of rows and the same codes in the same order as `simple.json`; each row equals the first 5 columns of its `simple.json` row; every province code is in `provinces`;
+  41091 is "Sevilla" with a population over 600000.
+
 ### safety.json
 
 ```jsonc
