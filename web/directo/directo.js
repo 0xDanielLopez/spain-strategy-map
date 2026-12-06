@@ -42,6 +42,17 @@ const PL_LEG = [['#6b7280', 'suelo'], ['#e4572e', '< 10.000'], ['#e9b000', '10.0
 const AIRLINES = { RYR: 'Ryanair', VLG: 'Vueling', IBE: 'Iberia', IBS: 'Iberia Express', AEA: 'Air Europa', ANE: 'Air Nostrum', EZY: 'easyJet', EJU: 'easyJet Europe', EZS: 'easyJet Switzerland', TAP: 'TAP Air Portugal', TVF: 'Transavia France', TRA: 'Transavia', EWG: 'Eurowings', BAW: 'British Airways', DLH: 'Lufthansa', AFR: 'Air France', KLM: 'KLM', SWR: 'Swiss', UAE: 'Emirates', QTR: 'Qatar Airways', THY: 'Turkish Airlines', BEL: 'Brussels Airlines', WZZ: 'Wizz Air', NAX: 'Norwegian', NOZ: 'Norwegian', VOE: 'Volotea', BCS: 'European Air Transport', IBB: 'Binter Canarias', NTR: 'Binter Canarias', AUI: 'Ukraine International', ITY: 'ITA Airways', AZA: 'ITA Airways', SAS: 'SAS', FIN: 'Finnair', AUA: 'Austrian', LOT: 'LOT Polish', TOM: 'TUI Airways', TUI: 'TUI fly', JAF: 'TUI fly Belgium', EXS: 'Jet2', DAL: 'Delta', AAL: 'American Airlines', UAL: 'United', ELY: 'El Al', RAM: 'Royal Air Maroc', DAH: 'Air Algérie', MSR: 'EgyptAir', ETD: 'Etihad', UPS: 'UPS', FDX: 'FedEx', GEC: 'Lufthansa Cargo', PVG: 'Privilege Style', SWT: 'Swiftair', WFL: 'Fly Air Europa', ABR: 'ASL Airlines', LGL: 'Luxair', EIN: 'Aer Lingus', CFE: 'BA CityFlyer', VIR: 'Virgin Atlantic', CLX: 'Cargolux', ENT: 'Enter Air', LDM: 'Laudamotion', BTI: 'airBaltic', TAR: 'Tunisair', ICE: 'Icelandair', HVN: 'Vietnam Airlines', SXS: 'SunExpress', PGT: 'Pegasus', CPA: 'Cathay Pacific' };
 // the relay lets any ICAO operator callsign through; business-jet operators are not airline flights
 const BIZJET = new Set(['NJE', 'EJM', 'LXJ', 'VJT', 'XAJ', 'TVJ', 'GJT', 'FPG']);
+// Canvas colours come from the theme (shell/shell.css: dark by default, light on request): read from the CSS variables now and on every theme change.
+// The light values live in directo.css and are the fallbacks here.
+const cssVar = (n, fb) => (typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue(n).trim()) || fb;
+const TH = {};
+function readTheme() {
+  Object.assign(TH, {
+    land: cssVar('--rd-land', '#dde3df'), line: cssVar('--rd-line', 'rgba(255,255,255,.7)'), line2: cssVar('--rd-line-2', '#fff'),
+    frame: cssVar('--rd-frame', '#aeb8b4'), label: cssVar('--rd-label', '#6b7773'), ink: cssVar('--ink', '#16211f'), halo: cssVar('--halo', '#fff'),
+    dc: DC.map((d, i) => cssVar('--dc' + i, d)), pl: PL_LEG.map((p, i) => cssVar('--pl' + i, p[0])),
+  });
+}
 const PLANE_D = 'M0 -.5C.06 -.5 .09 -.3 .09 -.18L.5 .08L.5 .17L.09 .06L.07 .3L.2 .4L.2 .47L0 .42L-.2 .47L-.2 .4L-.07 .3L-.09 .06L-.5 .17L-.5 .08L-.09 -.18C-.09 -.3 -.06 -.5 0 -.5Z';
 const DC = ['#0f766e', '#d9a400', '#d9480f', '#8f1d1d', '#8a8f8c'], DCL = ['a su hora', '1 a 5 min', '5 a 15 min', 'más de 15 min', 'sin dato o dudoso'];
 const NETN = { cercanias: 'Cercanías', ld: 'Larga distancia' };
@@ -170,11 +181,11 @@ const HM = (ms) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', m
 const kv = (k, v) => `<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`;
 const row = (name, val, max, color) => `<div class="brow"><span>${name}</span><b>${grp(val)}</b><div class="track"><i style="width:${val ? Math.max(1, (val / max) * 100) : 0}%;background:${color}"></i></div></div>`;
 const NODATA = 'sin datos ahora';
-const planeSvg = (c) => `<svg viewBox="-.55 -.55 1.1 1.1" aria-hidden="true"><path d="${PLANE_D}" fill="${c}" stroke="#fff" stroke-width=".06"/></svg>`;
+const planeSvg = (c) => `<svg viewBox="-.55 -.55 1.1 1.1" aria-hidden="true"><path d="${PLANE_D}" style="fill:${c};stroke:var(--halo)" stroke-width=".06"/></svg>`;
 const CHEV = (oy) => `M0 ${oy - 1.2}L.9 ${oy + .8}L0 ${oy + .3}L-.9 ${oy + .8}Z`;
-const trainSvg = (n) => `<svg viewBox="-1.1 -2.05 2.2 3.55" aria-hidden="true"><path d="${n === 2 ? CHEV(.55) + CHEV(-.65) : CHEV(0)}" fill="#16211f" stroke="#fff" stroke-width=".18" stroke-linejoin="round"/></svg>`;
-const legendTrains = () => `<div class="g"><em>Tren: retraso</em>${DCL.map((n, i) => `<span><i class="c" style="background:${DC[i]}"></i>${esc(n)}</span>`).join('')}</div><div class="g"><em>Red y sentido</em><span>${trainSvg(1)}Cercanías</span><span>${trainSvg(2)}Larga distancia</span><span><i class="c" style="background:#16211f"></i>aún sin sentido</span></div>`;
-const legendPlanes = () => `<div class="g"><em>Avión: altitud</em>${PL_LEG.map(([c, n]) => `<span>${planeSvg(c)}${esc(n)}</span>`).join('')}</div>`;
+const trainSvg = (n) => `<svg viewBox="-1.1 -2.05 2.2 3.55" aria-hidden="true"><path d="${n === 2 ? CHEV(.55) + CHEV(-.65) : CHEV(0)}" style="fill:var(--ink);stroke:var(--halo)" stroke-width=".18" stroke-linejoin="round"/></svg>`;
+const legendTrains = () => `<div class="g"><em>Tren: retraso</em>${DCL.map((n, i) => `<span><i class="c" style="background:var(--dc${i})"></i>${esc(n)}</span>`).join('')}</div><div class="g"><em>Red y sentido</em><span>${trainSvg(1)}Cercanías</span><span>${trainSvg(2)}Larga distancia</span><span><i class="c" style="background:var(--ink)"></i>aún sin sentido</span></div>`;
+const legendPlanes = () => `<div class="g"><em>Avión: altitud</em>${PL_LEG.map(([, n], i) => `<span>${planeSvg('var(--pl' + i + ')')}${esc(n)}</span>`).join('')}</div>`;
 
 function init() {
   const $ = (id) => document.getElementById(id);
@@ -196,6 +207,7 @@ function init() {
   const phone = () => S.w < 520;
 
   // ---- sprites: one small canvas per colour/shape (trains) and per colour and 10 degrees of heading (planes), blitted per frame
+  readTheme();
   const SPR = { dpr: 0, m: new Map() };
   const PLANE = typeof Path2D === 'function' ? new Path2D(PLANE_D) : null;
   function sprite(key, size, paint) {
@@ -209,28 +221,28 @@ function init() {
   const trainSprite = (it, ph) => {
     const hb = !!it.hasB, ai = hb ? angIdx(it.rot) : 0;
     return sprite('t' + it.net + it.dc + ph + (hb ? '_' + ai : '_n'), ph ? 20 : 24, (g) => {
-      g.fillStyle = DC[it.dc]; g.strokeStyle = '#fff'; g.lineWidth = 1.1;
+      g.fillStyle = TH.dc[it.dc]; g.strokeStyle = TH.halo; g.lineWidth = 1.1;
       if (!hb) { g.beginPath(); g.arc(0, 0, ph ? 3.6 : 4.4, 0, 7); g.fill(); g.stroke(); return; }
       g.rotate(ai / ANG * 6.2832); const s = ph ? 4.8 : 6;
       const chev = (oy) => { g.beginPath(); g.moveTo(0, oy - s * 1.2); g.lineTo(s * .9, oy + s * .8); g.lineTo(0, oy + s * .3); g.lineTo(-s * .9, oy + s * .8); g.closePath(); g.fill(); g.stroke(); };
       if (it.net === 'ld') { chev(s * .55); chev(-s * .65); } else chev(0);
     });
   };
-  const planeSprite = (it, ph) => sprite('p' + it.b + '_' + angIdx(it.rot) + ph, 26, (g) => { const sz = ph ? 11 : 14; g.rotate(angIdx(it.rot) / ANG * 6.2832); g.scale(sz, sz); g.fillStyle = PL_LEG[it.b][0]; g.lineWidth = 0.09; g.strokeStyle = '#fff'; g.fill(PLANE); g.stroke(PLANE); });
+  const planeSprite = (it, ph) => sprite('p' + it.b + '_' + angIdx(it.rot) + ph, 26, (g) => { const sz = ph ? 11 : 14; g.rotate(angIdx(it.rot) / ANG * 6.2832); g.scale(sz, sz); g.fillStyle = TH.pl[it.b]; g.lineWidth = 0.09; g.strokeStyle = TH.halo; g.fill(PLANE); g.stroke(PLANE); });
 
   function layout() {
     const r = host.getBoundingClientRect(); S.w = Math.max(1, r.width); S.h = Math.max(1, r.height); S.dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = Math.round(S.w * S.dpr); cv.height = Math.round(S.h * S.dpr);
     S.s = Math.min(S.w / VIEW[2], S.h / VIEW[3]); S.ox = (S.w - VIEW[2] * S.s) / 2 - VIEW[0] * S.s; S.oy = (S.h - VIEW[3] * S.s) / 2 - VIEW[1] * S.s; base = null;
   }
-  function frame(c, x, y, w, h, name) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#aeb8b4'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, w, h, 8); c.stroke(); c.restore(); c.fillStyle = '#6b7773'; c.font = '600 13px "Segoe UI",system-ui,sans-serif'; c.fillText(name, x + 10, y + 18); }
+  function frame(c, x, y, w, h, name) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = TH.frame; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, w, h, 8); c.stroke(); c.restore(); c.fillStyle = TH.label; c.font = '600 13px Geist,"Segoe UI",system-ui,sans-serif'; c.fillText(name, x + 10, y + 18); }
   function paintBase() {
     base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const c = base.getContext('2d');
     c.setTransform(S.dpr * S.s, 0, 0, S.dpr * S.s, S.dpr * S.ox, S.dpr * S.oy);
-    c.lineWidth = 0.12; c.strokeStyle = 'rgba(255,255,255,.7)'; c.fillStyle = '#dde3df';
+    c.lineWidth = 0.12; c.strokeStyle = TH.line; c.fillStyle = TH.land;
     for (const k of CODES) { c.fill(PATHS[k]); c.stroke(PATHS[k]); }
     frame(c, ...CANF, 'Canarias');
-    INSETS.forEach((ins) => { if (!ins.bb) return; frame(c, ...ins.box, ins.name); c.save(); c.translate(ins.t.tx, ins.t.ty); c.scale(KIN, KIN); c.fillStyle = '#dde3df'; c.fill(PATHS[ins.code]); c.lineWidth = 0.1; c.strokeStyle = '#fff'; c.stroke(PATHS[ins.code]); c.restore(); });
+    INSETS.forEach((ins) => { if (!ins.bb) return; frame(c, ...ins.box, ins.name); c.save(); c.translate(ins.t.tx, ins.t.ty); c.scale(KIN, KIN); c.fillStyle = TH.land; c.fill(PATHS[ins.code]); c.lineWidth = 0.1; c.strokeStyle = TH.line2; c.stroke(PATHS[ins.code]); c.restore(); });
   }
   // Ceuta and Melilla are drawn again, enlarged, in their own frames: items inside their real outline are shown in both places
   const posOf = (it) => { const r = [[sx(it.x), sy(it.y)]]; for (const ins of INSETS) { const b = ins.bb; if (b && it.x >= b[0] - 6 && it.x <= b[2] + 6 && it.y >= b[1] - 6 && it.y <= b[3] + 6) r.push([sx(ins.t.tx + KIN * it.x), sy(ins.t.ty + KIN * it.y)]); } return r; };
@@ -242,7 +254,7 @@ function init() {
     if (S.t) for (const it of trains()) { stepTrain(it, now, still); const sp = trainSprite(it, ph); for (const [x, y] of posOf(it)) blit(sp, x, y); }
     if (S.p) for (const it of planes()) { stepPlane(it, now, still); const sp = planeSprite(it, ph); for (const [x, y] of posOf(it)) blit(sp, x, y); }
     c.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    if (S.sel && vis(S.sel)) { const [x, y] = posOf(S.sel)[0]; c.strokeStyle = '#16211f'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 13 : 9, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 15 : 11, 0, 7); c.stroke(); }
+    if (S.sel && vis(S.sel)) { const [x, y] = posOf(S.sel)[0]; c.strokeStyle = TH.ink; c.lineWidth = 2; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 13 : 9, 0, 7); c.stroke(); c.strokeStyle = TH.halo; c.lineWidth = 1; c.beginPath(); c.arc(x, y, S.sel.k === 'p' || S.sel.hasB ? 15 : 11, 0, 7); c.stroke(); }
   }
   // one animation loop (about 20 fps), stopped while the tab is hidden
   function loop(ts) {
@@ -335,8 +347,8 @@ function init() {
   };
   const setCifras = () => {
     const ps = planeStats(P.data), ts = trainStats(T.data), none = `<p class="cap">${NODATA[0].toUpperCase() + NODATA.slice(1)}.</p>`;
-    $('c-alt').innerHTML = ps ? (() => { const m = Math.max(1, ...ps.byBand); return `<p class="cap">Los ${grp(ps.n)} aviones del mapa, por tramos de altitud en pies.</p>` + ps.byBand.map((n, i) => row(`<i class="sw" style="background:${PL_LEG[i][0]}"></i>${esc(PL_LEG[i][1])}`, n, m, PL_LEG[i][0])).join(''); })() : none;
-    $('c-del').innerHTML = ts ? (() => { const m = Math.max(1, ...ts.byDc); return `<p class="cap">Cada tren según el retraso que trae el dato. ${ts.dud ? plural(ts.dud, 'tren', 'trenes') + ' con 12 h o más de retraso se toman como dato dudoso.' : ''}</p>` + ts.byDc.map((n, i) => row(`<i class="sw" style="background:${DC[i]}"></i>${esc(DCL[i])}`, n, m, DC[i])).join(''); })() : none;
+    $('c-alt').innerHTML = ps ? (() => { const m = Math.max(1, ...ps.byBand); return `<p class="cap">Los ${grp(ps.n)} aviones del mapa, por tramos de altitud en pies.</p>` + ps.byBand.map((n, i) => row(`<i class="sw" style="background:var(--pl${i})"></i>${esc(PL_LEG[i][1])}`, n, m, 'var(--pl' + i + ')')).join(''); })() : none;
+    $('c-del').innerHTML = ts ? (() => { const m = Math.max(1, ...ts.byDc); return `<p class="cap">Cada tren según el retraso que trae el dato. ${ts.dud ? plural(ts.dud, 'tren', 'trenes') + ' con 12 h o más de retraso se toman como dato dudoso.' : ''}</p>` + ts.byDc.map((n, i) => row(`<i class="sw" style="background:var(--dc${i})"></i>${esc(DCL[i])}`, n, m, 'var(--dc' + i + ')')).join(''); })() : none;
     $('c-typ').innerHTML = ps ? (() => { const top = ps.types.slice(0, 6), m = top.length ? top[0][1] : 1; return `<p class="cap">Tipo que declara cada avión; ${grp(ps.noType)} no lo traen.</p>` + top.map(([n, c]) => row(esc(n), c, m, '#3a86ff')).join(''); })() : none;
     $('omit-off').innerHTML = ps && ps.off ? `<b>Aviones fuera del mapa.</b> ${plural(ps.off, 'avión', 'aviones')} del dato quedan fuera del encuadre.` : '<b>Aviones fuera del mapa.</b> Los que quedan fuera del encuadre no se cuentan.';
     $('omit-dud').innerHTML = `<b>Retrasos de 12 h o más.</b> Se toman como dato dudoso: se pintan en gris y no entran en los recuentos de retraso.${ts && ts.dud ? ' Ahora hay ' + plural(ts.dud, 'tren', 'trenes') + '.' : ''}`;
@@ -375,6 +387,8 @@ function init() {
   });
 
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); S[b.dataset.l] = on; if (S.sel && !vis(S.sel)) { S.sel = null; S.selId = null; clearHash(); } lg(); renderCard(); draw(); });
+  // the theme button of the sidebar (shell/shell.js): repaint the cached base layer, the sprites and the loop frame
+  addEventListener('themechange', () => { readTheme(); base = null; SPR.m.clear(); if (S.ready) draw(); });
   new ResizeObserver(() => { if (!S.ready) return; layout(); draw(); }).observe(host);
 
   // ---- boot: municipal shapes and projection, then both polls

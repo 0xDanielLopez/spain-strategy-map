@@ -1,6 +1,15 @@
 /* En directo: only what this page adds on top of ciudad/ciudad.css and informe/informe.css (loaded first). */
+/* Radar colours: light values as they always were; the dark ones are for the shell's dark theme. directo.js reads them at paint time. */
+:root{--rd-land:#dde3df;--rd-line:rgba(255,255,255,.7);--rd-line-2:#fff;--rd-frame:#aeb8b4;--rd-label:#6b7773;
+--dc0:#0f766e;--dc1:#d9a400;--dc2:#d9480f;--dc3:#8f1d1d;--dc4:#8a8f8c;
+--pl0:#6b7280;--pl1:#e4572e;--pl2:#e9b000;--pl3:#3a86ff;--pl4:#7b2cbf;
+--warn-bg:#fff4e5;--warn-line:#e9b000;--warn-ink:#6b4a00;--fcard-shadow:rgba(22,33,31,.05)}
+html[data-theme="dark"]{--rd-land:#262c2e;--rd-line:rgba(16,18,20,.8);--rd-line-2:#101214;--rd-frame:#4d5753;--rd-label:#9aa3a0;
+--dc0:#2cc4b0;--dc1:#f0c020;--dc2:#f0803c;--dc3:#ee6a6a;--dc4:#9aa3a0;
+--pl0:#8b93a0;--pl1:#ff7a57;--pl2:#f5c518;--pl3:#5aa0ff;--pl4:#b583f0;
+--warn-bg:#2d2412;--warn-line:#a8801c;--warn-ink:#f1d89a;--fcard-shadow:rgba(0,0,0,.35)}
 .kpis .k-v small{font:400 13px var(--text);color:var(--muted)}
-.warn{background:#fff4e5;border:1px solid #e9b000;color:#6b4a00;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .warn[hidden]{display:none}
 .rmap{position:relative;background:var(--sea);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;aspect-ratio:1090/940;width:100%}
 .rmap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation}
@@ -26,7 +35,7 @@
 .dl .nm{font-weight:600;line-height:1.25;min-width:0}.dl .nm small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .dl b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
-.fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px rgba(22,33,31,.05);min-width:0}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px var(--fcard-shadow);min-width:0}
 .fcard h3{font:700 19px/1.2 var(--head);letter-spacing:-.01em;margin-bottom:4px}
 .fcard .cap{margin-bottom:10px;font-size:13px}
 .fcard .vsrc{font-size:12px;color:var(--muted);margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
@@ -41,3 +50,5 @@
 .cgrid{grid-template-columns:minmax(0,1fr)}
 .rleg{font-size:12px}
 }
+/* the shell takes 248 px on desktop: the radar and its card stack up to 1360 px so the map keeps its size */
+@media (min-width:1100px) and (max-width:1359px){.mapgrid{grid-template-columns:minmax(0,1fr)}.mapgrid .card{max-height:none}}

@@ -41,6 +41,32 @@ def _const(src: str, name: str) -> str:
     return m.group(0)
 
 
+class DirectoThemeTest(unittest.TestCase):
+    """Dark theme (shell/shell.css): the radar paints from CSS variables and repaints, with its cached layers, on themechange."""
+
+    def test_listens_to_themechange_and_drops_the_caches(self):
+        m = re.search(r"addEventListener\('themechange',(.*?)\);\n", JS, re.S)
+        self.assertIsNotNone(m, "directo.js must listen to themechange")
+        body = m.group(1)
+        for part in ("readTheme()", "base = null", "SPR.m.clear()", "draw()"):
+            self.assertIn(part, body)
+
+    def test_no_light_only_literal_in_the_paint_code(self):
+        a = JS.index("function init()")
+        paint = JS[a:]
+        for lit in ("'#fff'", "'#16211f'", "'#dde3df'", "'#aeb8b4'", "'#6b7773'", "rgba(255,255,255", 'fill="#16211f"', 'stroke="#fff"'):
+            self.assertNotIn(lit, paint, f"light-only colour left in the paint code: {lit}")
+        for lit in ('"#16211f"', "background:#16211f", 'stroke="#fff"'):
+            self.assertNotIn(lit, JS)
+
+    def test_category_colours_have_a_dark_value(self):
+        dark = CSS[CSS.index('html[data-theme="dark"]'):]
+        for v in [f"--dc{i}" for i in range(5)] + [f"--pl{i}" for i in range(5)] + ["--rd-land", "--rd-line", "--rd-frame", "--rd-label", "--warn-bg"]:
+            self.assertIn(v + ":", CSS.split('html[data-theme="dark"]')[0], v + " light value")
+            self.assertIn(v + ":", dark, v + " dark value")
+        self.assertNotIn("#fff4e5", CSS.split("}", 3)[-1], "the warning box colours go through variables")
+
+
 class DirectoPageTest(unittest.TestCase):
     def test_files_exist_and_links_resolve(self):
         for r in re.findall(r'\b(?:href|src)="([^"]+)"', HTML):
@@ -65,8 +91,11 @@ class DirectoPageTest(unittest.TestCase):
 
     def test_head_and_header_like_the_city_page(self):
         city = (WEB / "ciudad.html").read_text(encoding="utf-8")
-        for tag in ('<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<meta name="color-scheme" content="light">', '<meta name="theme-color" content="#0f766e">'):
+        for tag in ('<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">'):
             self.assertIn(tag, city)
+            self.assertIn(tag, HTML)
+        # the shell (tools/shell.py) owns the colour scheme and the theme colour of this page
+        for tag in ('<meta name="color-scheme" content="dark light">', '<meta name="theme-color" content="#101214" id="sh-tcolor">', '<body class="ciu sh">'):
             self.assertIn(tag, HTML)
         self.assertIn('<header class="top">', HTML)
         self.assertRegex(HTML, r'<a class="word" href="\./">')
