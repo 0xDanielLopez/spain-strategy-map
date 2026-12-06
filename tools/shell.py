@@ -8,8 +8,9 @@ and rewrites only them, so a page can be migrated one at a time:
   <!-- shell:bar:start --> ... <!-- shell:bar:end -->      page name and the phone buttons, at the end of <header class="top">
 It also adds the class "sh" to <body>. mapa.html keeps its own shell (tests/test_shell.py checks that its navigation is the same).
 
-    python tools/shell.py           # write the blocks into every migrated page
-    python tools/shell.py --check   # exit 1 if a migrated page is not what this tool writes
+    python tools/shell.py                      # rewrite the blocks of every page that already has them
+    python tools/shell.py --page sueldos.html  # migrate one more page (PAGES has its settings)
+    python tools/shell.py --check              # exit 1 if a migrated page is not what this tool writes
 """
 
 from __future__ import annotations
@@ -61,8 +62,22 @@ NAV = [
 FOOT = [("Fuentes", "database", "index.html#fuentes"), ("Portada", "house", "./")]
 
 # Migrated pages: active navigation item and the "Ver también" links. nohash: the page never takes #m= (index.html).
+# search "page": the page owns its search box (ids q / q-list, wired by the page script); the sidebar only gives it its place.
 PAGES = {
     "index.html": {"active": None, "here": ("Portada", "house"), "also": ["map-full", "muni", "cmp", "gasto-es"], "nohash": True},
+    "municipio.html": {"active": "muni", "also": ["map", "cmp", "card", "sueldos", "gasto-es"], "search": "page"},
+    "ciudad.html": {"active": "city", "also": ["gasto", "3d", "muni-sev", "map-sev"]},
+    "comparar.html": {"active": "cmp", "also": ["muni", "card", "map"]},
+    "tarjeta.html": {"active": "card", "also": ["muni", "cmp", "map"]},
+    "gasto-espana.html": {"active": "gasto-es", "also": ["gasto", "sueldos", "transp", "muni"]},
+    "gasto.html": {"active": "gasto", "also": ["gasto-es", "city", "muni-sev"]},
+    "sueldos.html": {"active": "sueldos", "also": ["gasto-es", "transp", "muni"]},
+    "servicios.html": {"active": "serv", "also": ["live", "map-ly", "muni"]},
+    "directo.html": {"active": "live", "also": ["serv", "map"]},
+    "historia.html": {"active": "hist", "also": ["pers", "elec", "terr"]},
+    "personajes.html": {"active": "pers", "also": ["hist", "terr", "muni"]},
+    "terrorismo.html": {"active": "terr", "also": ["hist", "pers", "muni"]},
+    "vista3d.html": {"active": "3d", "also": ["city", "map"]},
 }
 
 MARK = "<!-- shell:%s:%s -->"
@@ -109,11 +124,12 @@ def side_block(page: str) -> str:
     out.append('<div class="sh-top"><a class="sh-word" href="./">España, municipio a municipio</a>'
                f'<button type="button" class="sh-ib" id="sh-theme" aria-label="Cambiar el tema" title="Cambiar el tema">{icon("sun", "sh-ic sh-sun")}{icon("moon", "sh-ic sh-moon")}</button>'
                f'<button type="button" class="sh-ib" id="sh-close" aria-label="Cerrar el menú">{icon("x")}</button></div>')
+    q, ql, extra = ("q", "q-list", " suggest") if cfg.get("search") == "page" else ("sh-q", "sh-q-list", "")
     out.append(f'<div class="sh-search" role="search">{icon("search", "sh-ic sh-qi")}'
-               '<input id="sh-q" type="search" placeholder="Busca tu municipio" autocomplete="off" spellcheck="false" aria-label="Busca tu municipio" '
-               'aria-keyshortcuts="Control+K /" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sh-q-list">'
-               '<kbd aria-hidden="true">/</kbd><ul class="sh-list" id="sh-q-list" role="listbox" aria-label="Municipios encontrados" hidden></ul>'
-               '<div class="sh-sr" id="sh-live" aria-live="polite"></div></div>')
+               f'<input id="{q}" type="search" placeholder="Busca tu municipio" autocomplete="off" spellcheck="false" aria-label="Busca tu municipio" '
+               f'aria-keyshortcuts="Control+K /" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{ql}">'
+               f'<kbd aria-hidden="true">/</kbd><ul class="sh-list{extra}" id="{ql}" role="listbox" aria-label="Municipios encontrados" hidden></ul>'
+               + ('' if cfg.get("search") == "page" else '<div class="sh-sr" id="sh-live" aria-live="polite"></div>') + '</div>')
     out.append('<nav class="sh-onpage" id="sh-onpage" aria-label="En esta página"></nav>')
     if cfg.get("also"):
         out.append('<nav class="sh-also" aria-labelledby="sh-also-h"><h5 id="sh-also-h">Ver también</h5>'
@@ -196,10 +212,19 @@ def render(page: str, text: str) -> str:
     return re.sub(r"<body([^>]*)>", body, text, count=1)
 
 
+def migrated() -> list[str]:
+    """The pages that already carry the shell (a page joins with --page)."""
+    return [p for p in PAGES if (WEB / p).is_file() and MARK % ("side", "start") in (WEB / p).read_text(encoding="utf-8")]
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv
+    add = [a for i, a in enumerate(argv) if i and argv[i - 1] == "--page"]
+    for a in add:
+        if a not in PAGES:
+            raise SystemExit(f"{a}: not in PAGES")
     bad = []
-    for page in PAGES:
+    for page in sorted(set(migrated()) | set(add)):
         p = WEB / page
         old = p.read_text(encoding="utf-8")
         new = render(page, old)

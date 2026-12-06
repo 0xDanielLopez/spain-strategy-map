@@ -27,8 +27,8 @@ def nav_of(html: str, start: str, end: str) -> list[tuple[str, str]]:
 
 class ShellTest(unittest.TestCase):
     def test_pages_are_in_step_with_the_generator(self):
-        self.assertIn("index.html", shell.PAGES)
-        for page in shell.PAGES:
+        self.assertIn("index.html", shell.migrated())
+        for page in shell.migrated():
             html = (WEB / page).read_text(encoding="utf-8")
             with self.subTest(page=page):
                 self.assertEqual(shell.render(page, html), html, "run python tools/shell.py")
@@ -38,7 +38,7 @@ class ShellTest(unittest.TestCase):
                 self.assertRegex(html, r'<body[^>]*class="[^"]*\bsh\b')
 
     def test_no_duplicate_ids(self):
-        for page in shell.PAGES:
+        for page in shell.migrated():
             ids = re.findall(r'\bid="([^"]+)"', (WEB / page).read_text(encoding="utf-8"))
             self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [], page)
 
@@ -46,13 +46,13 @@ class ShellTest(unittest.TestCase):
         mapa = (WEB / "mapa.html").read_text(encoding="utf-8")
         want = [(lab, ("mapa.html" + h) if h.startswith("#") else h) for lab, h in nav_of(mapa, '<nav class="snav"', "</nav>")]
         self.assertGreaterEqual(len(want), 17)
-        for page in shell.PAGES:
+        for page in shell.migrated():
             html = (WEB / page).read_text(encoding="utf-8")
             got = nav_of(html, '<nav class="sh-nav"', "</nav>")
             self.assertEqual(got, want, page)
 
     def test_links_point_to_pages_that_exist(self):
-        for page in shell.PAGES:
+        for page in shell.migrated():
             html = (WEB / page).read_text(encoding="utf-8")
             side = html[html.index("<!-- shell:side:start -->"):html.index("<!-- shell:side:end -->")]
             for h in re.findall(r'<a [^>]*href="([^"#?]*)', side):
@@ -71,12 +71,12 @@ class ShellTest(unittest.TestCase):
 
     def test_icons_are_in_the_sprite(self):
         sprite = (WEB / "icons/lucide-sprite.svg").read_text(encoding="utf-8")
-        for page in shell.PAGES:
+        for page in shell.migrated():
             for i in set(re.findall(r"lucide-sprite\.svg\?v=\d+#(i-[a-z0-9-]+)", (WEB / page).read_text(encoding="utf-8"))):
                 self.assertIn('id="%s"' % i, sprite, page)
 
     def test_theme_script_runs_before_the_page_paints_and_shell_css_comes_last(self):
-        for page in shell.PAGES:
+        for page in shell.migrated():
             html = (WEB / page).read_text(encoding="utf-8")
             with self.subTest(page=page):
                 self.assertLess(html.index('localStorage.getItem("theme")'), html.index('rel="stylesheet"'))

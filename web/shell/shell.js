@@ -101,7 +101,8 @@ function choose(k) {
   inp.value = r[1]; render(''); closeNav(false); inp.blur();
   if (S.pick) S.pick(code, r); else location.href = FICHA + encodeURIComponent(code);
 }
-function focusSearch() { const inp = $('sh-q'); if (!inp) return; if (navMQ.matches) openNav(inp); else { inp.focus(); inp.select(); } }
+const searchBox = () => document.querySelector('#sh-side .sh-search input');
+function focusSearch() { const inp = searchBox(); if (!inp) return; if (navMQ.matches) openNav(inp); else { inp.focus(); inp.select(); } }
 
 /* "Ver también" and every sidebar link with a municipality form: data-mhref="page.html#m={m}" */
 function setMunicipality(code) {
@@ -118,7 +119,7 @@ function init() {
   applyTheme(theme(), false);
   $('sh-theme')?.addEventListener('click', () => applyTheme(theme() === 'dark' ? 'light' : 'dark', true));
   $('sh-menu')?.addEventListener('click', () => (isOpen() ? closeNav() : openNav()));
-  $('sh-msearch')?.addEventListener('click', () => openNav($('sh-q') || undefined));
+  $('sh-msearch')?.addEventListener('click', () => openNav(searchBox() || undefined));
   $('sh-close')?.addEventListener('click', () => closeNav());
   $('sh-scrim')?.addEventListener('click', () => closeNav());
   side.addEventListener('click', (e) => { if (e.target.closest('a.sh-a:not([data-i])')) closeNav(false); });
