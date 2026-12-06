@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-CSS_V = 1  # ?v= of shell/shell.css
+CSS_V = 2  # ?v= of shell/shell.css
 JS_V = 1  # ?v= of shell/shell.js (a page that imports it must use the same)
 ICONS_V = 5  # ?v= of icons/lucide-sprite.svg, the same as mapa.html
 FONT = "fonts/geist/Geist-Variable.woff2?v=1"

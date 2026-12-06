@@ -61,7 +61,7 @@ body.sh .top .tnav::-webkit-scrollbar{display:none}
 body.sh .top .tnav a{display:inline-flex}
 .sh-here{order:-1;display:flex;align-items:center;gap:8px;font:600 14px/1 var(--head);color:var(--ink);white-space:nowrap;padding-right:16px;border-right:1px solid var(--line);height:28px}
 .sh-here .sh-ic{color:var(--accent)}
-body.sh .band .kpis:not(.small){grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+body.sh .band .kpis:not(.small){grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 }
 @media (min-width:1100px) and (max-height:900px){.sh-side{gap:8px;padding-top:10px}.sh-nav{gap:5px}.sh-side h5{margin-bottom:2px}.sh-side a.sh-a{min-height:26px}.sh-foot{padding-top:6px}.sh-code{margin-top:4px}}
 

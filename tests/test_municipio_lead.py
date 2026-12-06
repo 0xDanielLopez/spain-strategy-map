@@ -35,7 +35,7 @@ class MunicipioLeadTest(unittest.TestCase):
         self.assertIn("io.observe(root.querySelector('.lower'))", JS)
 
     def test_script_version_bumped(self):
-        self.assertIn("simple/simple.js?v=35&", HTML)
+        self.assertIn("simple/simple.js?v=36&", HTML)
 
 
 if __name__ == "__main__":

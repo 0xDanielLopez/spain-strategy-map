@@ -2,6 +2,7 @@
 // State lives in location.hash: i = indicator, m = municipality code, y = year, h = highlighted municipality.
 
 // data files carry the data version of the page (simple.js?v=N&d=D -> data/x.json?v=D; the front page uses the same D so the cache is shared), so a cached older file never meets newer code
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 import { FACT_FILES, nuclearHTML, hospHTML, pmpHTML, dvHTML, cpHTML, muniElecHTML } from '../home/facts.js?v=2'; // the same builders as the front-page panel
@@ -159,7 +160,7 @@ function createMap(wrap, opt) {
     const s = scale(); gB.lineJoin = 'round';
     const groups = m.palette.map(() => []);
     for (let i = 0; i < N; i++) if (PATHS[i] && visible(i)) groups[m.colors[i]].push(i);
-    const edge = view.k >= 3 ? 'rgba(255,255,255,.75)' : null;
+    const edge = view.k >= 3 ? css('--mp-edge', 'rgba(255,255,255,.75)') : null;
     groups.forEach((list, k) => {
       gB.fillStyle = m.palette[k]; gB.strokeStyle = edge || m.palette[k];
       gB.lineWidth = edge ? 0.5 / s : 0.6 / s;
@@ -173,16 +174,16 @@ function createMap(wrap, opt) {
   }
 
   function outline(i, w, color) {
-    const s = scale();
+    const s = scale(), halo = css('--halo', '#fff');
     gT.lineJoin = 'round';
-    gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = '#fff'; gT.stroke(PATHS[i]);
+    gT.lineWidth = (w + 2.5) / s; gT.strokeStyle = halo; gT.stroke(PATHS[i]);
     gT.lineWidth = w / s; gT.strokeStyle = color; gT.stroke(PATHS[i]);
     const o = i * 4, sw = (BBOX[o + 2] - BBOX[o]) * s, sh = (BBOX[o + 3] - BBOX[o + 1]) * s;
     if (Math.max(sw, sh) < 12) {
       const c = CENT[CODES[i]];
       if (c) {
         gT.beginPath(); gT.arc(c[0], c[1], 9 / s, 0, 6.2832);
-        gT.lineWidth = 3.5 / s; gT.strokeStyle = '#fff'; gT.stroke();
+        gT.lineWidth = 3.5 / s; gT.strokeStyle = halo; gT.stroke();
         gT.lineWidth = 2 / s; gT.strokeStyle = color; gT.stroke();
       }
     }
@@ -191,12 +192,12 @@ function createMap(wrap, opt) {
     const c = CENT[CODES[i]]; if (!c) return;
     const [px, py] = toScreen(c[0], c[1]);
     gT.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const accent = css('--accent', '#0f766e'), u = Math.max(1.3, Math.min(2, W / 260));
+    const accent = css('--accent', '#0f766e'), halo = css('--halo', '#fff'), u = Math.max(1.3, Math.min(2, W / 260));
     gT.save(); gT.translate(px, py); gT.beginPath();
     gT.moveTo(0, 0); gT.bezierCurveTo(-5 * u, -8 * u, -9 * u, -12 * u, -9 * u, -18 * u);
     gT.arc(0, -18 * u, 9 * u, Math.PI, 0); gT.bezierCurveTo(9 * u, -12 * u, 5 * u, -8 * u, 0, 0); gT.closePath();
-    gT.fillStyle = accent; gT.fill(); gT.lineWidth = 2; gT.strokeStyle = '#fff'; gT.stroke();
-    gT.beginPath(); gT.arc(0, -18 * u, 3.4 * u, 0, 6.2832); gT.fillStyle = '#fff'; gT.fill();
+    gT.fillStyle = accent; gT.fill(); gT.lineWidth = 2; gT.strokeStyle = halo; gT.stroke();
+    gT.beginPath(); gT.arc(0, -18 * u, 3.4 * u, 0, 6.2832); gT.fillStyle = halo; gT.fill();
     gT.restore();
   }
   function drawTop() {
@@ -398,7 +399,7 @@ function setupSearch() {
     if (active >= 0) input.setAttribute('aria-activedescendant', 'q-opt' + active); else input.removeAttribute('aria-activedescendant');
   }
   function close() { results = []; active = -1; list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
-  function choose(i) { close(); input.value = ''; input.blur(); go({ m: CODES[i], i: state.key }); }
+  function choose(i) { close(); input.value = ''; input.blur(); if (document.body.classList.contains('sh-open')) document.getElementById('sh-close')?.click(); go({ m: CODES[i], i: state.key }); }
   input.addEventListener('input', () => { results = search(input.value); active = results.length ? 0 : -1; paint(); });
   input.addEventListener('focus', () => { if (input.value) { results = search(input.value); active = results.length ? 0 : -1; paint(); } });
   input.addEventListener('keydown', (e) => {
@@ -409,7 +410,7 @@ function setupSearch() {
     else if (e.key === 'Escape') { close(); }
   });
   list.addEventListener('pointerdown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); choose(+li.dataset.i); } });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.search')) close(); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.sh-search')) close(); });
 }
 
 /* ---------- routing ---------- */
@@ -441,6 +442,7 @@ function route() {
   if (current) { current.destroy(); current = null; }
   if (h.i && IND_BY[h.i]) state.key = h.i;
   leadKey = h.i && IND_BY[h.i] ? h.i : null; // an explicit valid i opens the card on that indicator
+  shell.setMunicipality(h.m && IDX[h.m] != null ? h.m : null);
   const wl = document.getElementById('wordlink');
   if (wl) wl.setAttribute('href', 'mapa.html' + homeHash(h.m && IDX[h.m] != null ? h.m : null));
   const root = document.getElementById('app');
@@ -790,7 +792,9 @@ function showCard(root, code) {
   });
   const colors = new Uint8Array(N); // 0 = every other place, 1 = same province
   sameProv.forEach((i) => (colors[i] = 1));
-  map.setColors(colors, [css('--line', '#dfe5e2'), css('--prov', '#a9bdb8')]);
+  const paintMap = () => { map.setColors(colors, [css('--line', '#dfe5e2'), css('--prov', '#a9bdb8')]); };
+  paintMap();
+  addEventListener('themechange', paintMap);
   map.setSelected(i0, true);
   $('copy').addEventListener('click', () => {
     const done = (ok) => {
@@ -800,7 +804,7 @@ function showCard(root, code) {
     };
     try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)); } catch (_) { done(false); }
   });
-  return { fillMore, fillSeries, destroy() { dead = true; if (io) io.disconnect(); map.destroy(); } };
+  return { fillMore, fillSeries, destroy() { dead = true; removeEventListener('themechange', paintMap); if (io) io.disconnect(); map.destroy(); } };
 }
 
 // the shared data files of the fact blocks, loaded together with the shared ?v=<d> so they come from the cache of the front page

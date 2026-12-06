@@ -1,4 +1,4 @@
-:root{--bg:#f7f8f6;--surface:#ffffff;--ink:#16211f;--muted:#5b6b68;--line:#dfe5e2;--accent:#0f766e;--accent-soft:#d6efeb;--seq-1:#e6f2ef;--seq-2:#b7dcd5;--seq-3:#7fbfb5;--seq-4:#3f958a;--seq-5:#0b4f49;--b:#b45309;--nodata:#d6d2c8;--prov:#a9bdb8;
+:root{--bg:#f7f8f6;--surface:#ffffff;--ink:#16211f;--muted:#5b6b68;--line:#dfe5e2;--accent:#0f766e;--accent-soft:#d6efeb;--seq-1:#e6f2ef;--seq-2:#b7dcd5;--seq-3:#7fbfb5;--seq-4:#3f958a;--seq-5:#0b4f49;--b:#b45309;--nodata:#d6d2c8;--prov:#a9bdb8;--mp-edge:rgba(255,255,255,.75);
   --head:"Space Grotesk","Segoe UI",system-ui,sans-serif;--text:Inter,"Segoe UI",system-ui,sans-serif;color-scheme:light}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -14,17 +14,8 @@ a{color:var(--accent)}
 .muted{color:var(--muted)}
 .loading{padding:60px 0;text-align:center;color:var(--muted)}
 
-/* header */
-.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
-.top-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:10px 20px;align-items:center}
+/* the old header is now the shell strip (shell/shell.css); the search box lives in the sidebar and its list reuses .suggest */
 .word{font:700 19px/1.2 var(--head);color:var(--ink);text-decoration:none;letter-spacing:-.01em}
-.other{grid-column:3;grid-row:1;font-size:14px;color:var(--muted);text-decoration:none;min-height:40px;display:inline-flex;align-items:center;padding:0 4px}
-.other:hover{color:var(--accent);text-decoration:underline}
-.search{position:relative;grid-column:2;grid-row:1;max-width:460px;width:100%;justify-self:end}
-.search-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
-#q{width:100%;height:44px;padding:0 14px 0 40px;border:2px solid var(--accent);border-radius:12px;background:var(--surface);font-size:16px}
-#q::placeholder{color:var(--muted)}
-#q::-webkit-search-cancel-button{display:none}
 .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(22,33,31,.14);z-index:60}
 .suggest[hidden]{display:none}
 .suggest li{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;padding:8px 14px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -134,10 +125,6 @@ a{color:var(--accent)}
   .lower{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .top-in{grid-template-columns:1fr auto;gap:6px 10px;padding:8px 16px}
-  .word{font-size:17px}
-  .other{grid-column:2;grid-row:1}
-  .search{grid-column:1 / -1;grid-row:2;max-width:none}
   .eyebrow{margin-bottom:2px}
   .name{font-size:30px}
   .row{grid-template-columns:minmax(0,38%) minmax(0,1fr) auto;gap:8px;font-size:13px}
@@ -180,3 +167,11 @@ p.ch-n{margin-top:0}
 .ch-dates span{font-size:12px;color:var(--muted)}
 .ch-dates b{font-size:14px;overflow-wrap:anywhere}
 @media (max-width:640px){.ch-strip{padding:14px}.ch-dates{grid-template-columns:1fr 1fr}}
+
+/* dark theme: the map edge on the canvas (the other colours come from the shell tokens) */
+html[data-theme="dark"]{--mp-edge:rgba(16,18,20,.75)}
+/* the sidebar takes 248 px from 1100 px: the three columns wait until there is room for them */
+@media (min-width:1100px) and (max-width:1279px){
+  .measures{grid-template-columns:minmax(0,1fr)}
+  .lower{grid-template-columns:minmax(0,1fr)}
+}

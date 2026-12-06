@@ -271,7 +271,7 @@ function ccaaTable() {
     box.innerHTML = `<p class="cc-note">Este indicador no se publica por comunidad autónoma, así que no hay tabla. España: ${esc(fmt(k, NAT[k]))}.</p>`;
     return;
   }
-  $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca negra es la ${natWord(k)} (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
+  $('cap-ccaa').textContent = `${ind.label}${ind.year && !/\d{4}/.test(ind.label) ? ', ' + ind.year : ''}. ${mtxt} La marca es la ${natWord(k)} (${fmt(k, NAT[k])}). Cambia el indicador con los botones del mapa.`;
   const max = Math.max(...rows.map((c) => c.v), NAT[k] || 0) * 1.05, min = Math.min(0, ...rows.map((c) => c.v));
   const span = max - min || 1, w = (v) => Math.max(1, ((v - min) / span) * 100);
   box.innerHTML = `<div class="dh"><span>#</span><span>Comunidad</span><span>${esc(short(k))}</span><span class="num">Habitantes</span><span class="num">Municipios</span></div>` + rows.concat(nod).map((c, i) => `<button type="button" class="dr" data-c="${c.code}" aria-pressed="${st.cc === c.code}"><span class="rk">${isNum(c.v) ? i + 1 : ''}</span><span class="nm">${esc(c.name)}</span><span class="vv"><span class="track${AMBER.includes(k) ? ' am' : ''}">${isNum(c.v) ? `<i style="width:${w(c.v)}%"></i>` : ''}${isNum(NAT[k]) ? `<u style="left:${w(NAT[k])}%"></u>` : ''}</span><b>${esc(fmt(k, c.v))}</b></span><span class="num">${N0.format(c.population)}</span><span class="num">${N0.format(c.municipalities)}</span></button>`).join('');

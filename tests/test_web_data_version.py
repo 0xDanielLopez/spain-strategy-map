@@ -48,7 +48,7 @@ class DataVersionTest(unittest.TestCase):
         m = re.search(r'<link rel="preload" href="data/simple\.json\?v=(\d+)" as="fetch" crossorigin>', idx)
         self.assertIsNotNone(m)
         self.assertEqual(m.group(1), d)
-        self.assertNotIn("preload", (WEB / "municipio.html").read_text(encoding="utf-8"))
+        self.assertNotIn('rel="preload" href="data/', (WEB / "municipio.html").read_text(encoding="utf-8"))  # no data preload (the shell font preload is fine)
 
 
 if __name__ == "__main__":
