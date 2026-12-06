@@ -42,8 +42,8 @@ const VBW = 1060, VBX = -50, VBY = -45, VBH_T = 905, VBH_S = 835;
 function defsSvg() {
   const cols = [...new Set(Object.values(H.linajes).concat(['#9aa0a6']))];
   const base = H.cortes[H.cortes.length - 1].entidades.filter((e) => e.linaje === 'portugal' || e.linaje === 'otros').map((e) => `<path d="${e.d}"/>`).join('');
-  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="land" fill="#e8e4d8" stroke="#e8e4d8" stroke-width=".6" stroke-linejoin="round"><path d="${L.d}"/>${base}</g>`
-    + cols.map((c) => `<pattern id="hp-${hex(c)}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff"/><rect width="3.2" height="8" fill="${c}"/></pattern>`).join('') + '</defs></svg>';
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="land" class="hland" stroke-width=".6" stroke-linejoin="round"><path d="${L.d}"/>${base}</g>`
+    + cols.map((c) => `<pattern id="hp-${hex(c)}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hgap" width="8" height="8"/><rect width="3.2" height="8" fill="${c}"/></pattern>`).join('') + '</defs></svg>';
 }
 function lp(e) { // label point: centroid of the biggest ring of the entity
   if (e._lp !== undefined) return e._lp; let best = null;
@@ -59,7 +59,7 @@ function insetSvg(fs, k) {
   // real position rings + magnified copies (Ceuta and Melilla x k): the real shapes of the municipal limits
   const box = (m, fx, fy, fw, fh, x0, y0, w, h, kk) => {
     const tx = fx + (fw - w * kk) / 2 - x0 * kk, ty = fy + (fh - h * kk) / 2 - y0 * kk;
-    return `<rect class="inset" x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="6" fill="none" stroke="#aeb8b4" stroke-width="1.5" stroke-dasharray="5 4"/><g transform="translate(${tx} ${ty}) scale(${kk})"><path d="${m.d}" fill="${spain}" stroke="#fff" stroke-width="${(1 / kk).toFixed(3)}"/></g>`
+    return `<rect class="inset" x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="6" stroke-width="1.5" stroke-dasharray="5 4"/><g transform="translate(${tx} ${ty}) scale(${kk})"><path class="hsp" d="${m.d}" fill="${spain}" stroke-width="${(1 / kk).toFixed(3)}"/></g>`
       + `<text class="cn" x="${fx + 6}" y="${fy - 6}" font-size="${fs * 1.05}" stroke-width="${fs * 0.3}">${esc(m.name)}</text>`;
   };
   const bc = C.bb, bm = M.bb, kk = k;
@@ -75,7 +75,7 @@ function insetSvg(fs, k) {
 function mapSvg(i, o = {}) {
   const c = H.cortes[i], ins = INSET.has(c.id) || o.ins, tall = ins || o.tall, vbh = tall ? VBH_T : VBH_S, pxw = o.px || 900, fs = (o.fs || 11) * VBW / pxw;
   let s = `<svg class="hm" viewBox="${VBX} ${VBY} ${VBW} ${vbh}" role="img" aria-label="Mapa histórico de la península, corte de ${esc(c.label)}: ${esc(c.titulo)}. Límites aproximados."><use href="#land"/>`;
-  for (const e of c.entidades) { if (!e.d) continue; const k = col(e), f = (e.relleno || e.aprox) ? `url(#hp-${hex(k)})` : k; s += `<path d="${e.d}" fill="${f}" stroke="#fff" stroke-width="${o.fs ? 1.1 : 1.6}" stroke-linejoin="round"><title>${esc(nm(e))}</title></path>`; }
+  for (const e of c.entidades) { if (!e.d) continue; const k = col(e), f = (e.relleno || e.aprox) ? `url(#hp-${hex(k)})` : k; s += `<path class="hep" d="${e.d}" fill="${f}" stroke-width="${o.fs ? 1.1 : 1.6}" stroke-linejoin="round"><title>${esc(nm(e))}</title></path>`; }
   if (o.fs) {
     const pl = [], ord = c.entidades.filter((e) => e.d && lp(e)).sort((a, b) => lp(b).a - lp(a).a);
     for (const e of ord) {

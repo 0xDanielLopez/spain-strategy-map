@@ -117,7 +117,14 @@ class HistoriaLineageTapTargetTest(unittest.TestCase):
         self.assertIn("repeat(35,minmax(14px,1fr))", rule.group(1))
         self.assertIn("overflow-x:auto", rule.group(1))
         self.assertIn("min-width:0", rule.group(1))
-        self.assertIn("historia/historia.css?v=2", HTML)
+        self.assertIn("historia/historia.css?v=3", HTML)
+
+    def test_dark_theme_has_no_light_only_literal_in_paint_code(self):
+        js = (WEB / "historia" / "historia.js").read_text(encoding="utf-8")
+        for lit in ("#fff", "#e8e4d8", "#aeb8b4", "#16211f"):
+            self.assertNotIn(lit, js)
+        self.assertIn('html[data-theme="dark"]{--hi-ink', CSS)
+        self.assertIn("historia/historia.js?v=3", HTML)
 
 
 class HistoriaDataTest(unittest.TestCase):
