@@ -39,8 +39,15 @@ export function splitPols(pol, nofin) {
   return { pos, neg };
 }
 
-const AREA_COL = { '0': '#b0457a', '1': '#0f766e', '2': '#b8620f', '3': '#6b4f93', '4': '#2f6db0', '5': '#8c5a2b', '6': '#a33a3a', '7': '#4d7a1f', '8': '#5a6470', '9': '#5f6b68' };
-const PAL = ['#e9f4f1', '#aedacf', '#5fb0a3', '#26817a', '#0b4f49'], NODATA = '#bdb8ad';
+// Colours come from the theme (gasto-espana.css --xx-*, shell/shell.css): the HTML uses var(--xx-*) directly; the canvas reads them in readTheme() now and on every theme change.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+const palVar = (i) => 'var(--xx-p' + (i + 1) + ')';
+let PAL = [], NODATA = '', EDGE = '', HL = '';
+function readTheme() {
+  PAL = [1, 2, 3, 4, 5].map((n, i) => cssVar('--xx-p' + n, ['#e9f4f1', '#aedacf', '#5fb0a3', '#26817a', '#0b4f49'][i]));
+  NODATA = cssVar('--xx-nodata', '#bdb8ad'); EDGE = cssVar('--xx-edge', 'rgba(255,255,255,.9)'); HL = cssVar('--xx-hl', '#16211f');
+}
+if (typeof document !== 'undefined') readTheme();
 const DEF_POL = '23', DEF_MUNI = '41091';
 const GUARD = ['2024 · Ayuntamiento y organismos autónomos; sin las cuentas completas de las sociedades municipales.', 'Sin gasto en una política no significa que falte el servicio: puede prestarlo la diputación, una mancomunidad, un consorcio o la comunidad autónoma.', 'Es el reparto del gasto registrado: no mide calidad, eficiencia ni necesidades.'];
 const MAPGUARD = ['Los colores ordenan a la vista: en municipios pequeños una sola obra o una subvención mueve mucho el reparto.', 'Gris = sin datos en la descarga de 2024, no gasto cero.'];
@@ -73,7 +80,7 @@ function prepare() {
 
 function bars(c) {
   const m = MUNIS[c], { pos, neg } = splitPols(m.pol, m.nofin), max = pos.length ? pos[0].p : 1;
-  let h = `<div>${pos.map((r) => `<div class="pb${r.k === curPol ? ' sel' : ''}"><span class="n">${esc(polName(r.k))}<small>${esc(amt(r.v))}</small></span><span class="p">${pc1(r.p)}<small>de cada 100 €</small></span>${hbar(r.p, max, AREA_COL[areaOfPol(r.k)] || '#5f6b68')}</div>`).join('')}</div>`;
+  let h = `<div>${pos.map((r) => `<div class="pb${r.k === curPol ? ' sel' : ''}"><span class="n">${esc(polName(r.k))}<small>${esc(amt(r.v))}</small></span><span class="p">${pc1(r.p)}<small>de cada 100 €</small></span>${hbar(r.p, max, 'var(--xx-c' + (/^\d$/.test(areaOfPol(r.k)) ? areaOfPol(r.k) : '9') + ')')}</div>`).join('')}</div>`;
   if (neg.length) h += `<ul class="neg">${neg.map((r) => `<li>Ajuste negativo en ${esc(polName(r.k).toLowerCase())}: -${grp(Math.abs(r.v))} €</li>`).join('')}<li class="muted">Por estos ajustes, las barras suman algo más de 100.</li></ul>`;
   return h;
 }
@@ -127,9 +134,9 @@ function legend() {
     if (lo === null) t = hi === 0 ? '0 o menos de 0,05' : 'De 0 a ' + dec(hi, 1);
     else if (hi === null) t = dec(lo + 0.1, 1) + ' o más';
     else t = 'De ' + dec(lo + 0.1, 1) + ' a ' + dec(hi, 1);
-    rows.push(`<li><i style="background:${PAL[Math.round(k * 4 / Math.max(nb - 1, 1))]}"></i><span>${t}</span><b>${grp(binCount[k])} mun.</b></li>`);
+    rows.push(`<li><i style="background:${palVar(Math.round(k * 4 / Math.max(nb - 1, 1)))}"></i><span>${t}</span><b>${grp(binCount[k])} mun.</b></li>`);
   }
-  rows.push(`<li><i style="background:${NODATA}"></i><span>Sin datos</span><b>${grp(ALL.length - Object.keys(MUNIS).length)} mun.</b></li>`);
+  rows.push(`<li><i style="background:var(--xx-nodata)"></i><span>Sin datos</span><b>${grp(ALL.length - Object.keys(MUNIS).length)} mun.</b></li>`);
   $('lg').innerHTML = `<h3>De cada 100 € de gasto no financiero, a «${esc(polName(curPol))}»</h3><ul>${rows.join('')}</ul><p class="qn">${nb} grupos con el mismo número de municipios con dato (${grp(Object.keys(MUNIS).length)}), salvo empates.</p>`;
 }
 function size() {
@@ -146,11 +153,11 @@ function draw() {
   const byCol = {};
   ALL.forEach((c) => { const col = MUNIS[c] ? cols[cls[c]] : NODATA; (byCol[col] = byCol[col] || new Path2D()).addPath(paths[c]); });
   Object.keys(byCol).forEach((col) => { ctx.fillStyle = col; ctx.fill(byCol[col]); });
-  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.45 / S; ctx.stroke(allPath);
-  [[hov, '#16211f', 1.2], [sel, '#16211f', 2.4]].forEach(([c, col, lw]) => {
+  ctx.lineJoin = 'round'; ctx.strokeStyle = EDGE; ctx.lineWidth = 0.45 / S; ctx.stroke(allPath);
+  [[hov, HL, 1.2], [sel, HL, 2.4]].forEach(([c, col, lw]) => {
     if (!c || !paths[c]) return;
     ctx.lineWidth = lw / S; ctx.strokeStyle = col; ctx.stroke(paths[c]);
-    if (c === sel) { const b = bbox[c]; if ((b[2] - b[0]) * S < 14 && (b[3] - b[1]) * S < 14) { const ct = (SI.munis_centroid || {})[c] || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; ctx.beginPath(); ctx.arc(ct[0], ct[1], 9 / S, 0, 6.2832); ctx.lineWidth = 2.5 / S; ctx.strokeStyle = '#16211f'; ctx.stroke(); } }
+    if (c === sel) { const b = bbox[c]; if ((b[2] - b[0]) * S < 14 && (b[3] - b[1]) * S < 14) { const ct = (SI.munis_centroid || {})[c] || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; ctx.beginPath(); ctx.arc(ct[0], ct[1], 9 / S, 0, 6.2832); ctx.lineWidth = 2.5 / S; ctx.strokeStyle = HL; ctx.stroke(); } }
   });
 }
 function hit(ev) {
@@ -174,7 +181,8 @@ function writeHash(push) {
   const h = '#m=' + sel + (curPol !== DEF_POL ? '&p=' + curPol : '');
   try { if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); } catch (_) { /* file:// or blocked: state stays in memory */ }
 }
-function show(c) { sel = c; draw(); $('fi').innerHTML = ficha(c); }
+let SH = null; // the shell of the sidebar (shell/shell.js), loaded after the page is drawn
+function show(c) { sel = c; draw(); $('fi').innerHTML = ficha(c); if (SH) SH.setMunicipality(c); }
 function choose(c, fromSearch) { show(c); writeHash(true); if (!fromSearch) $('q').value = ''; }
 function setPol(k, fromHash) { curPol = k; $('pol').value = k; doClassify(); legend(); draw(); if (sel) { $('fi').innerHTML = ficha(sel); if (!fromHash) writeHash(false); } }
 function onNav() {
@@ -219,6 +227,7 @@ function wire() {
   lb.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(items.findIndex((x) => x.c === li.dataset.c)); } });
   q.addEventListener('blur', () => { items = []; act = -1; render(); });
   let rt; new ResizeObserver(() => { const w = cv.parentNode.clientWidth; if (Math.abs(w * (window.devicePixelRatio || 1) - cv.width) > 1) { clearTimeout(rt); rt = setTimeout(() => { size(); draw(); }, 30); } }).observe(cv.parentNode);
+  addEventListener('themechange', () => { readTheme(); draw(); }); // the theme button of the sidebar (shell/shell.js)
   addEventListener('popstate', onNav);
   addEventListener('hashchange', onNav);
 }
@@ -233,6 +242,10 @@ async function start() {
     curPol = hs.p || (POLCODES.includes(DEF_POL) ? DEF_POL : POLCODES[0]); $('pol').value = curPol;
     size(); doClassify(); legend(); sel = hs.m || DEF_MUNI; draw(); $('fi').innerHTML = ficha(sel); wire();
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la página del gasto (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
+  try { // the sidebar search picks a municipality as a click on the map does; it reuses the rows already loaded
+    SH = (await import('../shell/shell.js?v=1')).shell;
+    SH.setRows(SI.munis.rows, PROV); SH.onPick((code) => choose(code, true)); SH.setMunicipality(sel);
+  } catch (_) { /* without the sidebar the page still works */ }
   window.gastoEspana = { choose, setPol, get ready() { return !!MUNIS; } };
 }
 if (typeof document !== 'undefined') start();

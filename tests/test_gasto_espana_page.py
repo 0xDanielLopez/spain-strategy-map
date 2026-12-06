@@ -108,6 +108,20 @@ class GastoEspanaPageTest(unittest.TestCase):
             self.assertNotRegex(body, r"nofin|\.pc\b|\.pop\b|MUNIS\[", body)
         self.assertNotRegex(JS, r"(?i)ranking|los más (?:caros|ricos)|clasificaci")
 
+    def test_shell_and_dark_theme(self):
+        self.assertIn('<body class="sh">', HTML)
+        self.assertIn("shell/shell.css", HTML)
+        self.assertIn("import('../shell/shell.js?v=1')", JS)
+        self.assertIn("SH.onPick((code) => choose(code, true))", JS)
+        self.assertIn("SH.setRows(SI.munis.rows, PROV)", JS)
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn('html[data-theme="dark"]', CSS)
+        # no light-only literal left in the paint code: the canvas reads the theme variables
+        paint = JS[JS.index("function draw()"):JS.index("function hit(")]
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b|rgba?\(", paint), "light-only colour literal in draw()")
+        legend = JS[JS.index("function legend()"):JS.index("function size()")]
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b|rgba?\(", legend))
+
     @unittest.skipUnless(shutil.which("node"), "node not installed")
     def test_node_check(self):
         subprocess.run(["node", "--check", str(JS_PATH)], check=True)
