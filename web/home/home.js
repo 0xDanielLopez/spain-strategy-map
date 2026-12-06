@@ -1356,7 +1356,18 @@ function gdacsAt(px, py) {
   return best;
 }
 const gdDay = (t) => new Date(t).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
-const gdacsTip = (it) => `<b>${esc(GD_TYPE[it.type] || 'Alerta')}: ${esc(it.name || 'sin nombre')}</b><span>Alerta ${esc(GD_LEVEL[it.level])}${gdEnded(it) ? ' · ya terminada' : ''}</span><span>Desde ${esc(gdDay(it.t0))}${it.t1 != null ? ' hasta ' + esc(gdDay(it.t1)) : ''} (hora peninsular)</span>${GD.d && GD.d.stale ? '<span>Datos de hace un rato</span>' : ''}`;
+/* GDACS names its floods, droughts and earthquakes in English ("Flood in Portugal"); the tooltip says the place in Spanish
+   and keeps a proper name (a storm such as "LORENZO-19") as it comes */
+const GD_PAIS = { Spain: 'España', Portugal: 'Portugal', France: 'Francia', Morocco: 'Marruecos', Algeria: 'Argelia', Andorra: 'Andorra', Italy: 'Italia', Gibraltar: 'Gibraltar', Tunisia: 'Túnez', 'Western Sahara': 'Sáhara Occidental', Mauritania: 'Mauritania', 'United Kingdom': 'Reino Unido', Ireland: 'Irlanda', Belgium: 'Bélgica', Switzerland: 'Suiza', Germany: 'Alemania', Austria: 'Austria', Monaco: 'Mónaco' };
+function gdTitle(it) {
+  const type = GD_TYPE[it.type] || 'Alerta', m = /^(?:flood|drought|earthquake|forest fires?|wildfires?|tropical cyclone|volcano|volcanic eruption)s?\s+in\s+(.+)$/i.exec(it.name || '');
+  if (!m) return it.name ? `${type}: ${it.name}` : type;
+  const more = /\.\.\.$|…$/.test(m[1]), list = m[1].replace(/(\.\.\.|…)$/, '').split(/\s*,\s*/).filter(Boolean), es = list.map((c) => GD_PAIS[c]);
+  if (list.length > 3 || more) return `${type} en ${more ? 'más de ' : ''}${list.length} países`;
+  if (es.every(Boolean)) return `${type} en ${es.length > 1 ? es.slice(0, -1).join(', ') + ' y ' + es[es.length - 1] : es[0]}`;
+  return list.length > 1 ? `${type} en ${list.length} países` : type;
+}
+const gdacsTip = (it) => `<b>${esc(gdTitle(it))}</b><span>Alerta ${esc(GD_LEVEL[it.level])}${gdEnded(it) ? ' · ya terminada' : ''}</span><span>Desde ${esc(gdDay(it.t0))}${it.t1 != null ? ' hasta ' + esc(gdDay(it.t1)) : ''} (hora peninsular)</span>${GD.d && GD.d.stale ? '<span>Datos de hace un rato</span>' : ''}`;
 function gdacsAttr() {
   if (!st.layers.gdacs || SC.on) return '';
   if (GD.err) return 'Alertas GDACS: los datos no llegan ahora.';

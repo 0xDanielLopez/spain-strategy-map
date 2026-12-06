@@ -36,6 +36,12 @@ class SatelitePageTest(unittest.TestCase):
         self.assertIn("PNOA", JS)
         self.assertIn("CC BY 4.0 scne.es", JS)
         self.assertIn("© EuroGeographics para los límites administrativos", JS)
+
+    def test_credits_visible_without_the_attribution_control(self):
+        # Below 1100 px MapLibre folds its attribution behind a button, so the card note carries both notices.
+        note = re.search(r'<p class="sat-note">(.*?)</p>', HTML, re.S).group(1)
+        self.assertIn("© EuroGeographics", note)
+        self.assertIn("Ortofoto: PNOA, IGN", note)
         self.assertIn("Límites aproximados (escala 1:1 millón)", HTML)
 
     def test_theme_hook_and_shell_wiring(self):

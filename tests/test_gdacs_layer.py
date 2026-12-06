@@ -24,6 +24,14 @@ class GdacsLayerTest(unittest.TestCase):
         self.assertNotIn("setInterval(gdacs", JS)
         self.assertNotRegex(JS, r"setTimeout\(gdacsLoad")
 
+    def test_tooltip_names_the_place_in_spanish(self):
+        # GDACS writes "Flood in Portugal"; the tooltip must not show that English text
+        self.assertIn("function gdTitle(it)", JS)
+        self.assertIn("Spain: 'España'", JS)
+        self.assertIn("Portugal: 'Portugal'", JS)
+        self.assertIn("<b>${esc(gdTitle(it))}</b>", JS)
+        self.assertNotIn("${esc(it.name || 'sin nombre')}", JS)
+
     def test_only_events_inside_the_map_are_drawn(self):
         self.assertIn("proj.hidden(e.lon, e.lat)", JS)
         self.assertIn("!inMapBox(x, y)", JS)
