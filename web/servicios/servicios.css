@@ -18,16 +18,16 @@
 .tw{overflow-x:auto}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .dgrid .pane{min-width:0}
-@media (max-width:1100px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1400px){.dgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){html,body{overflow-x:hidden}}
 /* ===== Servicios: clases compartidas por las variantes a, b y c ===== */
-:root{--t-pu:#2b79a6;--t-pr:#e8833a;--t-ot:#8a8a8a;--d0:#dbe9e6;--d1:#f3d29c;--d2:#e8a85a;--d3:#cc7a22;--d4:#8a4a0b;--ring1:#b4262b;--ring2:#cc7a22}
+:root{--sv-muted:#eceae3;--sv-withh:#dcd8cc;--sv-central:#16211f;--sv-almacen:#7a7f7c;--t-pu:#2b79a6;--t-pr:#e8833a;--t-ot:#8a8a8a;--d0:#dbe9e6;--d1:#f3d29c;--d2:#e8a85a;--d3:#cc7a22;--d4:#8a4a0b;--ring1:#b4262b;--ring2:#cc7a22}
 /* leyendas con puntos y anillos (dentro de .legend o .legline) */
 .legend i.dt{border-radius:50%}
 .legend i.ring,.legline i.ring{width:16px;height:16px;border-radius:50%;background:none;border:2px dashed var(--ring1);box-shadow:none}
 .legend i.ring.r2,.legline i.ring.r2{border-color:var(--ring2)}
 .legend i.sq,.legline i.sq{border-radius:3px}
-.legline i.dt{width:11px;height:11px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px rgba(22,33,31,.25)}
+.legline i.dt{width:11px;height:11px;border-radius:50%;border:1px solid var(--halo);box-shadow:0 0 0 1px rgba(22,33,31,.25)}
 .legline i.ring{background:none;border:2px dashed var(--ring1);border-radius:50%;width:16px;height:16px}
 .legline i.ring.r2{border-color:var(--ring2)}
 /* insignias de titularidad y funcion */
@@ -101,7 +101,7 @@
 .frow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
 /* mapas con anillos: etiqueta de sitio */
 .mapnote{font-size:12px;color:var(--muted);margin-top:6px}
-@media (max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1400px){.two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
 .big3{font-size:26px}
 .stat2 b{font-size:18px}
@@ -124,7 +124,7 @@
 .nq-link:hover{color:var(--ink)}
 .nq-link[aria-pressed="true"]{color:var(--ink);text-decoration-thickness:2px}
 .nq-link small{display:inline-block;width:100%;font-weight:400;color:var(--muted);font-size:12px;text-decoration:none}
-button[data-nuc][aria-pressed="true"].xbtn{background:var(--accent);color:#fff;border-color:var(--accent)}
+button[data-nuc][aria-pressed="true"].xbtn{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #nucblk .on{background:var(--accent-soft)}
 .nq-alm{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:16px}
 .nq-alm b{display:block;font:700 16px/1.3 var(--head)}
@@ -147,3 +147,17 @@ button[data-nuc][aria-pressed="true"].xbtn{background:var(--accent);color:#fff;b
 .nq-tab tbody tr:hover td{background:none}.nq-tab tr.on{background:var(--accent-soft)}
 }
 #nucleares .nq-nota{max-width:80ch;font-size:12px;color:var(--muted);margin:12px 0 0}
+
+/* Tema oscuro: lo que dibuja esta pagina (el lienzo lee estas variables al pintar y al cambiar de tema) */
+html[data-theme="dark"]{--sv-muted:#23282c;--sv-withh:#33393e;--sv-central:#e9ece8;--sv-almacen:#9aa3a0;--ring1:#ff6b6f;--ring2:#f0a23b}
+html[data-theme="dark"] .legline i.dt{box-shadow:0 0 0 1px rgba(233,236,232,.3)}
+html[data-theme="dark"] .pane{box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html[data-theme="dark"] .nuc-card .st.on{background:#3a1f17;border-color:#7a3a28;color:#f2b7a4}
+html[data-theme="dark"] .nuc-card .st.off{background:var(--surface-2)}
+/* con la barra lateral el contenido es 248 px mas estrecho: las cabeceras de la tabla de centrales pueden partirse */
+.stab.nq-tab thead th,.stab.nq-tab thead th.num{white-space:normal}
+.nq-tab td.num{white-space:normal}
+#legend1{max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center;white-space:normal;row-gap:3px;border-radius:14px}
+#legend1 span{white-space:nowrap}
+html[data-theme="dark"] .legend i.ring,html[data-theme="dark"] .legline i.ring{border-color:var(--ring1)}
+html[data-theme="dark"] .legend i.ring.r2,html[data-theme="dark"] .legline i.ring.r2{border-color:var(--ring2)}

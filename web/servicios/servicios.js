@@ -3,6 +3,7 @@
 // (servicios.js?v=N&d=D -> data/x.json?v=D), the same D the map page uses, so the browser cache is shared.
 // Guard: only bodies (hospitals, power plants) and municipalities; no persons. A plant's power is that of its reactors in operation (mw_live); El Cabril is a store, with no zones.
 // Distances are straight lines between municipality centres (hospitales.meta.distance).
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -18,8 +19,15 @@ const ST = { sel: null, nuc: null, show: 'a', fun: '' };
 const GG = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
 const KIN = 11;
 const INSETS = [{ code: '51001', name: 'Ceuta', box: [186, 806, 120, 96] }, { code: '52001', name: 'Melilla', box: [318, 806, 120, 96] }];
-const NODATA = '#d6d2c8', MUTED = '#eceae3', WITHH = '#dcd8cc';
-const TC = { central: '#16211f', almacen: '#7a7f7c' };
+// Canvas colours come from the theme (CSS variables, light values in servicios.css): read at paint time and on every 'themechange'.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+let MUTED, WITHH; const TC = {}; const TH = {};
+function readTheme() {
+  MUTED = cssVar('--sv-muted', '#eceae3'); WITHH = cssVar('--sv-withh', '#dcd8cc');
+  TC.central = cssVar('--sv-central', '#16211f'); TC.almacen = cssVar('--sv-almacen', '#7a7f7c');
+  Object.assign(TH, { ink: cssVar('--ink', '#16211f'), label: cssVar('--muted', '#6b7773'), inset: cssVar('--inset', '#aeb8b4'), halo: cssVar('--halo', '#fff'), edge2: cssVar('--edge-2', 'rgba(255,255,255,.55)'), ring1: cssVar('--ring1', '#b4262b'), ring2: cssVar('--ring2', '#cc7a22') });
+}
+readTheme();
 const FUN_SHORT = { general: 'General', especializado: 'Especializado', 'larga estancia': 'Media y larga estancia', 'salud mental': 'Salud mental', otros: 'Otros con internamiento' };
 const FUN_ORDER = ['general', 'especializado', 'larga estancia', 'salud mental', 'otros'];
 
@@ -159,7 +167,7 @@ ${nucBlock()}
 <section class="blk alt" id="ccaa" aria-labelledby="h-c"><div class="wrap">${bh('3 · Por comunidad', 'Hospitales, camas y camas por 1.000 habitantes', 'h-c', srcLine(['hosp', 'pop']))}
 <p class="cap">Camas por 1.000 habitantes: todas las camas del catálogo (públicas, privadas y de mutuas) entre la población de cada comunidad. Ceuta y Melilla salen como comunidades en este reparto.</p>
 <div class="tw"><table class="stab"><thead><tr><th>Comunidad</th><th class="num">Hospitales</th><th class="num">Camas</th><th>Camas por 1.000 hab.</th><th class="num">% camas públicas</th><th class="num hm">Población</th></tr></thead><tbody>
-${CC.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${grp(c.hospitals)}</td><td class="num">${grp(c.beds)}</td><td>${c.per1000 == null ? 'sin dato' : `<div class="bar">${track(c.per1000, ccMax, { color: '#0b4f49' })}<b>${dec(c.per1000, 2)}</b></div>`}</td><td class="num">${c.pctPub == null ? '-' : pct(c.pctPub, 0)}</td><td class="num hm">${grp(c.pop)}</td></tr>`).join('')}
+${CC.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${grp(c.hospitals)}</td><td class="num">${grp(c.beds)}</td><td>${c.per1000 == null ? 'sin dato' : `<div class="bar">${track(c.per1000, ccMax, { color: 'var(--seq-5)' })}<b>${dec(c.per1000, 2)}</b></div>`}</td><td class="num">${c.pctPub == null ? '-' : pct(c.pctPub, 0)}</td><td class="num hm">${grp(c.pop)}</td></tr>`).join('')}
 </tbody><tfoot><tr><td>España</td><td class="num">${grp(HOSP.length)}</td><td class="num">${grp(TOT.beds)}</td><td class="num">${dec(per1000, 2)}</td><td class="num">${pct(pubT.b / TOT.beds * 100, 0)}</td><td class="num hm">${grp(TOT.pop)}</td></tr></tfoot></table></div></div></section>
 <section class="blk" id="tipos" aria-labelledby="h-t"><div class="wrap">${bh('4 · Titularidad y función', 'Quién gestiona los hospitales y de qué tipo son', 'h-t', srcLine(['hosp']))}
 <div class="dgrid"><div class="pane"><h3>Por titularidad</h3>${stack([{ v: pubT.b, color: TIT.pu.color, label: 'Públicos' }, { v: prT.b, color: TIT.pr.color, label: 'Privados' }, { v: otT.b, color: TIT.ot.color, label: 'Otros' }])}
@@ -217,25 +225,25 @@ function legend() {
 // ---- canvas map (shapes in a 1000x919 box, Canarias already placed, Ceuta and Melilla enlarged in insets)
 const cv = () => $('cv');
 const fillOf = (i) => (HBY[ROWS[i][0]] && ST.show !== 'n' ? WITHH : MUTED);
-function dot(ctx, x, y, r, color, o = {}) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.globalAlpha = o.alpha == null ? 0.82 : o.alpha; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = o.lw || 0.6; ctx.strokeStyle = o.stroke || '#fff'; ctx.stroke(); }
+function dot(ctx, x, y, r, color, o = {}) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.globalAlpha = o.alpha == null ? 0.82 : o.alpha; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = o.lw || 0.6; ctx.strokeStyle = o.stroke || TH.halo; ctx.stroke(); }
 function ring(ctx, x, y, r, color, o = {}) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (o.fill) { ctx.globalAlpha = o.fill; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1; } ctx.setLineDash([4, 3]); ctx.lineWidth = o.lw || 1.2; ctx.strokeStyle = color; ctx.stroke(); ctx.restore(); }
 function layout() { const r = $('map1').getBoundingClientRect(); GG.w = Math.max(1, r.width); GG.h = Math.max(1, r.height); GG.dpr = Math.min(devicePixelRatio || 1, 2); cv().width = Math.round(GG.w * GG.dpr); cv().height = Math.round(GG.h * GG.dpr); cv().style.width = GG.w + 'px'; cv().style.height = GG.h + 'px'; GG.s = Math.min(GG.w / M.w, GG.h / M.h); GG.ox = (GG.w - M.w * GG.s) / 2; GG.oy = (GG.h - M.h * GG.s) / 2; }
 function draw() {
   if (!GG.w) layout(); const ctx = cv().getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv().width, cv().height);
   ctx.setTransform(GG.dpr * GG.s, 0, 0, GG.dpr * GG.s, GG.dpr * GG.ox, GG.dpr * GG.oy);
-  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
-  ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = TH.label; ctx.font = '600 13px Geist,"Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
+  ctx.lineWidth = 0.12; ctx.strokeStyle = TH.edge2;
   PATHS.forEach((p, i) => { if (!p) return; ctx.fillStyle = fillOf(i); ctx.fill(p); ctx.stroke(p); });
-  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
+  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = TH.label; ctx.font = '600 13px Geist,"Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
     ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.fillStyle = fillOf(i); ctx.fill(PATHS[i]); ctx.restore(); });
   ctx.save();
   if (ST.show !== 'n') used().slice().sort((x, y) => y.b - x.b).forEach((h) => { const p = boxPos(h.m); if (p) dot(ctx, p[0], p[1], hospR(h.b), TIT[h.d].color); });
-  if (ST.show !== 'h') NUC.forEach((n) => { if (n.kind !== 'almacen') { ring(ctx, n.bx, n.by, RING.r2, '#cc7a22', { lw: 1.4 / GG.s }); ring(ctx, n.bx, n.by, RING.r1, '#b4262b', { fill: 0.12, lw: 1.4 / GG.s }); } dot(ctx, n.bx, n.by, 4.5, TC[n.kind], { alpha: 1, lw: 1.2 }); });
+  if (ST.show !== 'h') NUC.forEach((n) => { if (n.kind !== 'almacen') { ring(ctx, n.bx, n.by, RING.r2, TH.ring2, { lw: 1.4 / GG.s }); ring(ctx, n.bx, n.by, RING.r1, TH.ring1, { fill: 0.12, lw: 1.4 / GG.s }); } dot(ctx, n.bx, n.by, 4.5, TC[n.kind], { alpha: 1, lw: 1.2 }); });
   ctx.restore();
-  if (ST.nuc != null) { const n = NUC[ST.nuc]; ctx.beginPath(); ctx.arc(n.bx, n.by, 8, 0, 7); ctx.lineWidth = 2 / GG.s; ctx.strokeStyle = '#16211f'; ctx.stroke(); }
+  if (ST.nuc != null) { const n = NUC[ST.nuc]; ctx.beginPath(); ctx.arc(n.bx, n.by, 8, 0, 7); ctx.lineWidth = 2 / GG.s; ctx.strokeStyle = TH.ink; ctx.stroke(); }
   if (ST.sel && PATHS[IDX[ST.sel]]) {
-    const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]);
+    const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = TH.ink; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]);
     if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * GG.s); ctx.stroke(PATHS[i]); ctx.restore(); }
     else { const p = boxPos(ST.sel); if (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.lineWidth = 2 / GG.s; ctx.stroke(); } }
   }
@@ -257,7 +265,7 @@ function hashState() {
   const i = n ? NUC.findIndex((x) => x.id === n) : -1;
   return i >= 0 ? { sel: null, nuc: i } : { sel: null, nuc: null };
 }
-function apply(s) { ST.sel = s.sel; ST.nuc = s.nuc; card(); draw(); if (document.getElementById('nucblk')) markNuc(); }
+function apply(s) { ST.sel = s.sel; ST.nuc = s.nuc; shell.setMunicipality(s.sel); card(); draw(); if (document.getElementById('nucblk')) markNuc(); }
 function select(s) {
   if (s.sel === ST.sel && s.nuc === ST.nuc) return;
   const h = s.sel ? '#m=' + s.sel : s.nuc != null ? '#n=' + NUC[s.nuc].id : '';
@@ -286,6 +294,7 @@ function wire() {
   $('card').addEventListener('click', (e) => { if (e.target.id === 'clr') select({ sel: null, nuc: null }); });
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; ST.show = b.dataset.s; document.querySelectorAll('#chips .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); legend(); draw(); });
   $('fun').addEventListener('change', (e) => { ST.fun = e.target.value; card(); draw(); });
+  addEventListener('themechange', () => { readTheme(); legend(); draw(); }); // the theme button of the sidebar (shell/shell.js)
   addEventListener('popstate', onNav);
   addEventListener('hashchange', onNav);
 }
@@ -298,6 +307,9 @@ async function start() {
     PATHS = ROWS.map((r) => (M.munis[r[0]] ? new Path2D(M.munis[r[0]]) : null));
     INSETS.forEach((ins) => { const [x0, y0, x1, y1] = bbOf(ins.code), [bx, by, bw, bh_] = ins.box; ins.t = { tx: bx + bw / 2 - ((x0 + x1) / 2) * KIN, ty: by + 10 + (bh_ - 10) / 2 - ((y0 + y1) / 2) * KIN }; });
     const hs = hashState(); ST.sel = hs.sel; ST.nuc = hs.nuc;
+    shell.setRows(ROWS, Object.fromEntries(SI.provinces.map((p) => [p.code, p.name])));
+    shell.onPick((code) => select({ sel: IDX[code] != null ? code : null, nuc: null }));
+    shell.setMunicipality(ST.sel);
     layout(); legend(); card(); draw(); wire(); wireNuc(); markNuc();
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la página de servicios (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
   window.servicios = { select, state: ST, nucCard, NUC: () => NUC, get ready() { return !!ROWS; } };

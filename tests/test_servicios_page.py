@@ -137,5 +137,15 @@ class ServiciosPageTest(unittest.TestCase):
         self.assertEqual(inf["beds"], sum(i["b"] for i in h["items"]))
 
 
+    def test_dark_theme_hook(self):
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("import { shell } from '../shell/shell.js", JS)
+        self.assertIn("shell.setRows(", JS)
+        self.assertIn("shell.onPick(", JS)
+        paint = JS[JS.index("function draw()"):JS.index("let pick = null;")]
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b|rgba?\(", paint), "draw() has a literal colour: read it from the theme")
+        self.assertIn('html[data-theme="dark"]', CSS)
+
+
 if __name__ == "__main__":
     unittest.main()
