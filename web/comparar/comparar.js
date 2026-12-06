@@ -2,6 +2,7 @@
 // Data: data/simple.json (shapes, centroids, municipalities, indicators), loaded with the data version of the page (comparar.js?v=N&d=D -> data/simple.json?v=D), the same D the map page uses.
 // Guard: only municipal aggregates, no persons. No similarity score and no ranking of the two: it is a comparison of figures.
 import { buildSearchIndex, bestMatch } from '../simple/search.js?v=1';
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -12,7 +13,14 @@ const dec = (n, d) => { const [a, b] = Math.abs(n).toFixed(d).split('.'); return
 
 const DEF_A = '41091', DEF_B = '50297';
 const KEYS = ['income', 'age_mean', 'unemployment', 'density', 'foreign', 'higher_education', 'single_households', 'under18', 'growth', 'elderly', 'poverty'];
-const COL = { A: '#0b4f49', B: '#cc7a22', INK: '#16211f' };
+// Colours of the two municipalities and of the map come from the theme (comparar.css, shell/shell.css): read from the CSS variables now and on every theme change.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+const COL = { A: 'var(--cmp-a)', B: 'var(--cmp-b)' };
+const TH = {};
+function readTheme() {
+  Object.assign(TH, { a: cssVar('--cmp-a', '#0b4f49'), b: cssVar('--cmp-b', '#cc7a22'), on: cssVar('--cmp-on', '#fff'), land: cssVar('--cmp-land', '#cfd7d3'), inset: cssVar('--inset', '#aeb8b4'), label: cssVar('--cmp-label', '#7b8985'), ring: cssVar('--surface', '#fff') });
+}
+readTheme();
 let S, ROWS, IDX, IND, PROV, SHAPES, CENT, PATHS, W3, H3;
 let A = DEF_A, B = DEF_B, mapv;
 
@@ -58,21 +66,21 @@ function mapView(box) {
   function base() {
     if (!PATHS) PATHS = ROWS.map((r) => (SHAPES[r[0]] ? new Path2D(SHAPES[r[0]]) : null));
     off = document.createElement('canvas'); off.width = Wd * dpr; off.height = Hd * dpr; const c = off.getContext('2d'); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
-    c.fillStyle = '#cfd7d3'; PATHS.forEach((p) => p && c.fill(p)); c.setLineDash([5, 4]); c.strokeStyle = '#aeb8b4'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(558, 712, 428, 200, 8); c.stroke();
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.font = '600 11px "Segoe UI",system-ui,sans-serif'; c.fillStyle = '#7b8985'; c.fillText('Canarias', ox + 566 * s, oy + 727 * s);
+    c.fillStyle = TH.land; PATHS.forEach((p) => p && c.fill(p)); c.setLineDash([5, 4]); c.strokeStyle = TH.inset; c.lineWidth = 1.5; c.beginPath(); c.roundRect(558, 712, 428, 200, 8); c.stroke();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.font = '600 11px Geist,"Segoe UI",system-ui,sans-serif'; c.fillStyle = TH.label; c.fillText('Canarias', ox + 566 * s, oy + 727 * s);
   }
   function size() { const r = box.getBoundingClientRect(); if (!r.width) return; Wd = r.width; Hd = r.height; dpr = window.devicePixelRatio || 1; s = Math.min(Wd / W3, Hd / H3); ox = (Wd - W3 * s) / 2; oy = (Hd - H3 * s) / 2; cv.width = Wd * dpr; cv.height = Hd * dpr; cv.style.width = Wd + 'px'; cv.style.height = Hd + 'px'; base(); draw(); }
   function draw() {
     if (!off) return; const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(off, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
     marks.forEach((m) => { const cc = CENT[m.code]; if (!cc) return; const [x, y] = P(cc[0], cc[1]), r = 13;
-      c.beginPath(); c.arc(x, y, r + 2.5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = m.color; c.fill();
-      c.fillStyle = '#fff'; c.font = '700 12px "Segoe UI",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.label, x, y + 0.5); });
+      c.beginPath(); c.arc(x, y, r + 2.5, 0, 7); c.fillStyle = TH.ring; c.fill(); c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = m.label === 'A' ? TH.a : TH.b; c.fill();
+      c.fillStyle = TH.on; c.font = '700 12px Geist,"Segoe UI",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(m.label, x, y + 0.5); });
   }
   const near = (e) => { const b = cv.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top; let best = null, bd = 18; marks.forEach((m) => { const cc = CENT[m.code]; if (!cc) return; const [x, y] = P(cc[0], cc[1]), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = m; } }); return best && { m: best, px, py }; };
   cv.addEventListener('pointermove', (e) => { const n = near(e); if (!n) { tip.hidden = true; return; } tip.textContent = n.m.tip; tip.hidden = false; tip.style.left = Math.max(4, Math.min(Wd - tip.offsetWidth - 6, n.px + 12)) + 'px'; tip.style.top = Math.max(4, n.py - 8 - tip.offsetHeight) + 'px'; });
   cv.addEventListener('pointerleave', () => (tip.hidden = true));
   new ResizeObserver(size).observe(box);
-  return { set(m) { marks = m; draw(); } };
+  return { set(m) { marks = m; draw(); }, repaint() { base(); draw(); } };
 }
 
 // ---- state in the hash: #m=<INE A>&c=<INE B>; empty = Sevilla and Zaragoza (not written until someone changes a municipality)
@@ -99,6 +107,7 @@ function page() {
   const go = (a, b) => { A = a; B = b; render(); history.pushState(null, '', '#m=' + a + '&c=' + b); };
   const sa = searchBox($('qa'), () => A, (c) => go(c, B), msg), sb = searchBox($('qb'), () => B, (c) => go(A, c), msg);
   mapv = mapView($('map'));
+  addEventListener('themechange', () => { readTheme(); mapv.repaint(); }); // the theme button of the sidebar (shell/shell.js)
   page.sa = sa; page.sb = sb;
 }
 
@@ -119,7 +128,8 @@ function render() {
   $('side').innerHTML = `<p class="name sm">${link(ia)} y ${link(ib)}</p><p class="meta">${esc(ia.prov)}, ${esc(ia.ccaa)} · ${grp(ia.pop)} habitantes<br>${esc(ib.prov)}, ${esc(ib.ccaa)} · ${grp(ib.pop)} habitantes</p>`
     + (A === B ? '<p class="msg2" role="status">Has elegido el mismo municipio dos veces: las dos columnas son iguales. Cambia uno de los dos para compararlos.</p>' : '')
     + `<p class="muted" style="font-size:13px;margin:10px 0 0">Cada nombre abre la ficha de su municipio.</p>`;
-  mapv.set([{ code: A, label: 'A', color: COL.A, tip: ia.name + ' (' + ia.prov + ')' }, { code: B, label: 'B', color: COL.B, tip: ib.name + ' (' + ib.prov + ')' }]);
+  shell.setMunicipality(A);
+  mapv.set([{ code: A, label: 'A', tip: ia.name + ' (' + ia.prov + ')' }, { code: B, label: 'B', tip: ib.name + ' (' + ib.prov + ')' }]);
 }
 
 function footer() {
@@ -136,6 +146,8 @@ async function boot() {
   catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se han podido cargar los datos (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
   try {
     prepare(); page(); footer();
+    const pm = {}; Object.keys(PROV).forEach((c) => (pm[c] = PROV[c].name));
+    shell.setRows(ROWS, pm); shell.onPick((code) => { if (IDX[code] == null) return; A = code; render(); history.pushState(null, '', '#m=' + A + '&c=' + B); });
     const p = pairFromHash(); A = p.a; B = p.b; render();
     addEventListener('popstate', onNav); addEventListener('hashchange', onNav);
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la comparación (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; }

@@ -76,6 +76,19 @@ class CompararPageTest(unittest.TestCase):
         self.assertNotIn("\u2014", text)
         self.assertIsNone(re.search(r"parecido|gemelo", (HTML + JS).lower()))
 
+    def test_dark_theme_hook(self):
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("import { shell } from '../shell/shell.js?v=1'", JS)
+        self.assertIn("shell.setRows(", JS)
+        self.assertIn("shell.onPick(", JS)
+        self.assertIn("shell.setMunicipality(", JS)
+        self.assertIn('<body class="sh">', HTML)
+        # no light-only colour literal left in the paint code (fallbacks live in readTheme only)
+        paint = JS.split("function mapView", 1)[1].split("// ---- state in the hash", 1)[0]
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b", paint))
+        self.assertIn('html[data-theme="dark"]', CSS)
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,6}\b", re.sub(r"--cmp-[a-z-]+:#[0-9a-fA-F]+", "", CSS)))
+
     def test_data_has_what_the_page_reads(self):
         simple = json.loads((WEB / "data" / "simple.json").read_text(encoding="utf-8"))
         cols = simple["munis"]["cols"]
