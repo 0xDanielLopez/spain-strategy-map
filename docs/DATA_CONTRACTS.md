@@ -1309,7 +1309,7 @@ indicative information, not an official alert.
 
 ### Road incidents (DGT): `GET /traffic`
 
-Relay route for a future map layer (no page reads it yet). Source: the active road incidents of the DGT (Dirección General
+Relay route read by the front-page layer "Incidencias de tráfico (DGT)" (`ly=traffic`, group "Tráfico" of the Capas panel, `{"live": true}` in `capas.json`). Source: the active road incidents of the DGT (Dirección General
 de Tráfico) on its National Access Point, `https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml`: DATEX II
 v3.7, DGT Spanish profile, no key, gzip (about 108 KB, 3.2 MB raw), refreshed every minute. The state network except
 Catalunya and Euskadi (the NAP describes the publication so), plus some regional sources the DGT relays (`JCYL`, ...).

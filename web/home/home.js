@@ -43,7 +43,7 @@ function readTheme() {
   const o = { seq: [1, 2, 3, 4, 5].map((n) => css('--seq-' + n, '#888')), nodata: css('--nodata', '#d6d2c8') };
   Object.assign(TH, { halo: css('--halo', '#fff'), surface: css('--surface', '#fff'), edge: css('--edge', 'rgba(255,255,255,.75)'), veil: css('--veil', 'rgba(255,255,255,.5)'), veil2: css('--veil-2', 'rgba(238,241,237,.78)'),
     hatchBg: css('--hatch-bg', '#ece9e1'), hatchLine: css('--hatch-line', '#bdb8ac'), cvLine: css('--cv-line', 'rgba(22,33,31,.82)'), cvLine2: css('--cv-line-2', 'rgba(22,33,31,.62)'),
-    ink: css('--ink', '#16211f'), land: css('--land', '#e8e4d8'), train: css('--train', '#0f766e'), trainLate: css('--train-late', '#d98a0b'), quake: [css('--quake-1', '#ff6a3d'), css('--quake-2', '#e8a13a'), css('--quake-3', '#a99a82')], gdEdge: css('--gd-edge', '#16211f') }, o);
+    ink: css('--ink', '#16211f'), land: css('--land', '#e8e4d8'), train: css('--train', '#0f766e'), trainLate: css('--train-late', '#d98a0b'), quake: [css('--quake-1', '#ff6a3d'), css('--quake-2', '#e8a13a'), css('--quake-3', '#a99a82')], trEdge: css('--tr-edge', '#fff'), gdEdge: css('--gd-edge', '#16211f') }, o);
 }
 readTheme();
 
@@ -146,11 +146,11 @@ function stripHTML(key, v) {
   return `<div class="strip" role="img" aria-label="${esc(sentenceFor(key, v))}"><span class="b95" style="left:${pos(q[0])}%;width:${pos(q[4]) - pos(q[0])}%"></span><span class="b50" style="left:${pos(q[1])}%;width:${pos(q[3]) - pos(q[1])}%"></span><span class="med" style="left:${pos(q[2])}%"></span><span class="dot" style="left:${pos(v)}%"></span></div>`;
 }
 
-const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, planes: false, weather: false, energy: false, nuclear: false, hospitals: false, fuel: false, chargers: false, stations: false, radars: false, quakes: false, gdacs: false } };
-const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'planes', 'weather', 'energy', 'nuclear', 'hospitals', 'fuel', 'chargers', 'stations', 'radars', 'quakes', 'gdacs'];
+const st = { key: 'income', sel: null, cmp: null, pick: false, yi: 0, layers: { airports: false, ports: false, heritage: false, trains: false, planes: false, weather: false, energy: false, nuclear: false, hospitals: false, fuel: false, chargers: false, stations: false, radars: false, quakes: false, gdacs: false, traffic: false } };
+const LAYER_KEYS = ['airports', 'ports', 'heritage', 'trains', 'planes', 'weather', 'energy', 'nuclear', 'hospitals', 'fuel', 'chargers', 'stations', 'radars', 'quakes', 'gdacs', 'traffic'];
 const PT_KEYS = ['airports', 'ports', 'heritage', 'energy', 'nuclear', 'hospitals']; // layers drawn as point markers
 const GROUP_KEYS = ['airports', 'ports', 'heritage', 'energy:nuclear', 'energy:hydro', 'energy:gas', 'nuclear', 'hospitals']; // one group family per point kind; energy is split per plant type so a group never mixes types
-const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], nuclear: ['☢️', 'Centrales nucleares', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''], chargers: ['🔌', 'Puntos de recarga eléctrica', ''], stations: ['🚉', 'Estaciones de tren', ''], radars: ['📸', 'Radares de la DGT', ''], quakes: ['〰️', 'Terremotos (10 días)', ''], gdacs: ['⚠️', 'Alertas GDACS (30 días)', ''] };
+const LAYER_DEF = { airports: ['✈️', 'Aeropuertos', '✈︎'], ports: ['⚓', 'Puertos', '⚓︎'], heritage: ['🏛️', 'Patrimonio Mundial', '🏛︎'], trains: ['🚆', 'Trenes en directo', ''], planes: ['✈️', 'Aviones en directo', ''], weather: ['⛅', 'Tiempo hoy (AEMET)', ''], energy: ['⚡', 'Centrales eléctricas', ''], nuclear: ['☢️', 'Centrales nucleares', ''], hospitals: ['🏥', 'Hospitales', ''], fuel: ['⛽', 'Gasolineras: precio hoy', ''], chargers: ['🔌', 'Puntos de recarga eléctrica', ''], stations: ['🚉', 'Estaciones de tren', ''], radars: ['📸', 'Radares de la DGT', ''], quakes: ['〰️', 'Terremotos (10 días)', ''], gdacs: ['⚠️', 'Alertas GDACS (30 días)', ''], traffic: ['🚧', 'Incidencias de tráfico (DGT)', ''] };
 const hasPoints = (k) => !!(D.points && Array.isArray(D.points[k]) && D.points[k].length);
 const hasTrains = () => !!(D.shapes && D.shapes.from_world && isNum(D.shapes.from_world.s));
 const MQ = matchMedia('(max-width:1099px)'); // one MediaQueryList: phone() runs thousands of times per redraw
@@ -229,6 +229,7 @@ function drawTop() {
   drawStations();
   drawQuakes();
   drawGdacs();
+  drawTraffic();
   drawRadars();
   drawRadar(performance.now());
   teDraw();
@@ -1111,7 +1112,7 @@ function stationAt(px, py) {
   return best;
 }
 const stationTip = (it) => `<b>${esc(it.n)}</b><span>${esc(it.s)}</span>`;
-function pointTipAt(px, py) { const s = stationAt(px, py); if (s) return stationTip(s); const r = radarPtAt(px, py); if (r) return radarPtTip(r); const cg = chargerAt(px, py); if (cg) return chargerTip(cg); const f = fuelAt(px, py); if (f) return fuelTip(f); const q = quakeAt(px, py); if (q) return quakeTip(q); const ga = gdacsAt(px, py); return ga ? gdacsTip(ga) : null; } // station first: there are fewer and they are bigger
+function pointTipAt(px, py) { const s = stationAt(px, py); if (s) return stationTip(s); const r = radarPtAt(px, py); if (r) return radarPtTip(r); const cg = chargerAt(px, py); if (cg) return chargerTip(cg); const f = fuelAt(px, py); if (f) return fuelTip(f); const q = quakeAt(px, py); if (q) return quakeTip(q); const ga = gdacsAt(px, py); if (ga) return gdacsTip(ga); const tf = trafficAt(px, py); return tf ? trafficTip(tf) : null; } // station first: there are fewer and they are bigger
 function stationsAttr() {
   if (!st.layers.stations || SC.on) return '';
   if (ST.err) return 'Estaciones de tren: los datos no llegan ahora.';
@@ -1361,6 +1362,72 @@ function gdacsAttr() {
   if (GD.err) return 'Alertas GDACS: los datos no llegan ahora.';
   if (GD.at && !GD.items.length) return 'Alertas: GDACS (Comisión Europea JRC y ONU OCHA), solo indicativas. Ninguna alerta en los últimos 30 días dentro del mapa.' + (GD.d && GD.d.stale ? ' Datos de hace un rato.' : '');
   return 'Alertas: GDACS (Comisión Europea JRC y ONU OCHA), solo indicativas.' + (GD.items.length ? ' Triángulo relleno: alerta en curso; vacío: ya terminada.' : '') + (GD.d && GD.d.stale ? ' Datos de hace un rato.' : '');
+}
+/* traffic layer: the active road incidents of the DGT (National Access Point, CC BY) through the relay /traffic, fetched only when the layer is turned on
+   (and again when it is turned on after 2 min). One small mark per incident inside the drawn map, filled with a data colour by kind (the same in both themes)
+   with an outline of the theme; cuts are drawn last, on top. Same projection as GDACS, so a point outside the drawn map is not drawn */
+const TRAFFIC_TTL = 2 * 60 * 1000, DGI = { items: [], d: null, at: 0, err: false, busy: false };
+const TR_COL = { cierre: '#d7263d', accidente: '#9b1d64', obras: '#f2a516', retencion: '#f28c28', meteo: '#3b82c4', otro: '#8a949b' };
+const TR_ORDER = ['otro', 'obras', 'meteo', 'retencion', 'accidente', 'cierre']; // draw order: the last one is on top
+const TR_NAME = { cierre: 'Corte', accidente: 'Accidente', obras: 'Obras', retencion: 'Retención', meteo: 'Tiempo', otro: 'Otras' };
+const trR = () => (view.k >= 4 ? 4 : 2.5);
+async function trafficLoad() {
+  if (DGI.busy) return;
+  DGI.busy = true; const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 20000);
+  try {
+    if (!PROJ_P) PROJ_P = loadProjection(dataURL('../data/projection.json').href);
+    const proj = await PROJ_P;
+    const r = await fetch(`${liveUrl()}/traffic`, { signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!d || !Array.isArray(d.incidents)) throw new Error('bad payload');
+    const out = [];
+    for (const e of d.incidents) {
+      const t0 = Date.parse(e && e.from), t1 = e && e.to ? Date.parse(e.to) : NaN;
+      if (!e || !TR_COL[e.kind] || !isNum(e.lon) || !isNum(e.lat) || proj.hidden(e.lon, e.lat)) continue;
+      const [wx, wy] = proj.project(e.lon, e.lat), [x, y] = toBox(wx, wy);
+      if (!isNum(x) || !isNum(y) || !inMapBox(x, y)) continue;
+      out.push({ x, y, kind: e.kind, what: String(e.what || ''), road: e.road ? String(e.road) : '', km: isNum(e.km) ? e.km : null, dir: e.dir ? String(e.dir) : '', t0: isNum(t0) ? t0 : null, t1: isNum(t1) ? t1 : null });
+    }
+    out.sort((a, b) => TR_ORDER.indexOf(a.kind) - TR_ORDER.indexOf(b.kind));
+    DGI.items = out; DGI.d = d; DGI.err = false; DGI.at = Date.now();
+  } catch (_) { DGI.items = []; DGI.d = null; DGI.err = true; DGI.at = 0; }
+  finally { clearTimeout(kill); DGI.busy = false; }
+}
+function setTraffic(on) {
+  if (on) scExit();
+  st.layers.traffic = on; DGI.err = false;
+  if (on && (!DGI.at || Date.now() - DGI.at > TRAFFIC_TTL)) trafficLoad().then(() => { renderAttr(); applyCapas(); schedule(false); if (DGI.err && st.layers.traffic) layerFailed('traffic'); });
+  else schedule(false);
+  renderAttr();
+}
+function drawTraffic() {
+  if (HS.on || !st.layers.traffic || !DGI.items.length) return;
+  gT.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lim = phone() ? W + 4 : W - 372, r = trR();
+  gT.lineWidth = 1; gT.strokeStyle = TH.trEdge; let last = '';
+  for (const it of DGI.items) {
+    const [x, y] = toScreen(it.x, it.y);
+    if (x < -r || y < -r || x > lim + r || y > H + r) continue;
+    if (it.kind !== last) { gT.fillStyle = TR_COL[it.kind]; last = it.kind; }
+    gT.beginPath(); gT.arc(x, y, r, 0, 6.2832); gT.fill(); gT.stroke();
+  }
+}
+function trafficAt(px, py) {
+  if (HS.on || !st.layers.traffic || !DGI.items.length) return null; let best = null, bd = Infinity;
+  for (const it of DGI.items) { const [x, y] = toScreen(it.x, it.y), d = (x - px) ** 2 + (y - py) ** 2, rr = Math.max(trR() + 3, phone() ? 11 : 8); if (d <= rr * rr && d <= bd) { bd = d; best = it; } } // <= : on a tie the later one, drawn on top, wins
+  return best;
+}
+const trWhen = (t) => new Date(t).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(/\//g, '-').replace(', ', ' ');
+const trafficTip = (it) => `<b>${esc(it.what || TR_NAME[it.kind])}</b>${it.road ? `<span>${esc(it.road)}${it.km != null ? ', km ' + esc(NF1.format(it.km)) : ''}</span>` : ''}${it.dir ? `<span>${it.dir === 'ambos sentidos' ? 'ambos sentidos' : 'sentido ' + esc(it.dir)}</span>` : ''}${it.t0 != null ? `<span>desde ${esc(trWhen(it.t0))}${it.t1 != null ? ' hasta ' + esc(trWhen(it.t1)) : ''} (hora peninsular)</span>` : ''}${DGI.d && DGI.d.stale ? '<span>Datos de hace un rato</span>' : ''}`;
+function trafficAttr() {
+  if (!st.layers.traffic || SC.on) return '';
+  if (DGI.err) return 'Incidencias de tráfico: los datos no llegan ahora.';
+  return 'Tráfico: DGT (CC BY).' + (DGI.at && !DGI.items.length ? ' Ninguna incidencia ahora dentro del mapa.' : '') + (DGI.d && DGI.d.stale ? ' Datos de hace un rato.' : '');
+}
+function trafficLegend() { // coloured dots by kind, built here (the credit text goes through esc): only while the layer is on and has marks
+  if (!st.layers.traffic || SC.on || HS.on || DGI.err || !DGI.items.length) return '';
+  return [...TR_ORDER].reverse().map((k) => `<span class="tleg"><i class="tdot" style="background:${TR_COL[k]}"></i>${esc(TR_NAME[k])}</span>`).join(' ');
 }
 /* weather layer (AEMET, through the live relay /weather): a forecast chip next to each city label, a chip in the note bar with the
    warnings, and the warnings panel. Only data of the relay; nothing is altered. */
@@ -1845,8 +1912,9 @@ function renderAttr() {
   const air = st.layers.planes ? 'Aviones: adsb.lol (ODbL 1.0), datos de la comunidad ADS-B; sin aviones militares ni matrículas privadas.' : '', rail = st.layers.trains ? 'Trenes: Renfe (CC BY 4.0).' : '';
   const indView = !(V.on || T.panel || WX.panel || EL.on || PS.on || TE.on) && IND_BY[st.key];
   // what the view shows (always visible, with the licence notices) and the rest of the site's sources (a disclosure), so the fixed footer stays short and never covers the panel button
-  const now = (TE.on ? [air, rail, teCredit, energyAttr(), nuclearAttr(), hospAttr(), fuelAttr(), chargersAttr(), stationsAttr(), radarsAttr(), quakesAttr(), gdacsAttr()] : [air, rail, indView ? 'Fuente: ' + indView.source.replace(/\.$/, '') + '.' : '', PS.on ? psAttr() : '', transpAttr(), st.layers.energy ? energyAttr() : '', st.layers.nuclear ? nuclearAttr() : '', st.layers.hospitals ? hospAttr() : '', st.layers.fuel ? fuelAttr() : '', st.layers.chargers ? chargersAttr() : '', st.layers.stations ? stationsAttr() : '', st.layers.radars ? radarsAttr() : '', st.layers.quakes ? quakesAttr() : '', st.layers.gdacs ? gdacsAttr() : '', SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', pts && D.meta && D.meta.points_sources, sueldosAttr()]).filter(Boolean).filter((x, i, all) => !all.some((y, j) => j !== i && y.includes(x) && (y.length > x.length || j < i))).map(esc); // a credit already inside another one (same sentence from two sources) shows once
+  const now = (TE.on ? [air, rail, teCredit, energyAttr(), nuclearAttr(), hospAttr(), fuelAttr(), chargersAttr(), stationsAttr(), radarsAttr(), quakesAttr(), gdacsAttr(), trafficAttr()] : [air, rail, indView ? 'Fuente: ' + indView.source.replace(/\.$/, '') + '.' : '', PS.on ? psAttr() : '', transpAttr(), st.layers.energy ? energyAttr() : '', st.layers.nuclear ? nuclearAttr() : '', st.layers.hospitals ? hospAttr() : '', st.layers.fuel ? fuelAttr() : '', st.layers.chargers ? chargersAttr() : '', st.layers.stations ? stationsAttr() : '', st.layers.radars ? radarsAttr() : '', st.layers.quakes ? quakesAttr() : '', st.layers.gdacs ? gdacsAttr() : '', st.layers.traffic ? trafficAttr() : '', SC.on && SC.d ? 'Secciones censales: ' + SC.d.raw.meta.sources.join('; ') + '.' : '', pts && D.meta && D.meta.points_sources, sueldosAttr()]).filter(Boolean).filter((x, i, all) => !all.some((y, j) => j !== i && y.includes(x) && (y.length > x.length || j < i))).map(esc); // a credit already inside another one (same sentence from two sources) shows once
   if (!TE.on && EL.on) { const e = elecAttrHTML(); if (e) now.push(e); }
+  { const tl = trafficLegend(); if (tl) now.push(tl); }
   if (limits) now.push(esc(limits));
   const panelCr = TE.on ? [] : [!PS.on && psAttr(), !EL.on && elecAttr(), !st.layers.energy && energyAttr(), !st.layers.nuclear && nuclearAttr(), !st.layers.hospitals && hospAttr(), pmpAttr(), dvAttr(), cpAttr(), !st.layers.fuel && fuelAttr()].filter(Boolean); // credits of blocks inside the municipality panel go in the disclosure
   const metaSrc = (D.meta && D.meta.sources || '').replace(limits, '');
@@ -1910,7 +1978,7 @@ function commitHash(h, p) {
   try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch (_) { /* sandboxed frame */ }
   lastHref = location.href;
 }
-function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' || k === 'chargers' || k === 'stations' || k === 'radars' || k === 'quakes' || k === 'gdacs' ? hasTrains() : hasPoints(k); }
+function layerAvail(k) { return k === 'trains' || k === 'planes' ? hasTrains() : k === 'weather' ? true : k === 'energy' || k === 'nuclear' ? hasTrains() : k === 'hospitals' ? true : k === 'fuel' || k === 'chargers' || k === 'stations' || k === 'radars' || k === 'quakes' || k === 'gdacs' || k === 'traffic' ? hasTrains() : hasPoints(k); }
 function applyHash() { inApply++; pushUntil = 0; try { applyHash1(); } finally { inApply--; } }
 function applyHash1() {
   const p = new URLSearchParams(location.hash.replace(/^#/, '')), i = p.get('i'), m = p.get('m'), ly = (p.get('ly') || '').split(',');
@@ -1920,7 +1988,7 @@ function applyHash1() {
   if (key !== st.key || yi !== st.yi) setIndicator(key, yi);
   for (const k of LAYER_KEYS) {
     const on = ly.includes(k) && layerAvail(k);
-    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'nuclear') { if (on !== st.layers.nuclear) setNuclear(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else if (k === 'chargers') { if (on !== st.layers.chargers) setChargers(on); } else if (k === 'stations') { if (on !== st.layers.stations) setStations(on); } else if (k === 'radars') { if (on !== st.layers.radars) setRadars(on); } else if (k === 'quakes') { if (on !== st.layers.quakes) setQuakes(on); } else if (k === 'gdacs') { if (on !== st.layers.gdacs) setGdacs(on); } else st.layers[k] = on;
+    if (k === 'trains') { if (on !== st.layers.trains) setTrains(on); } else if (k === 'planes') { if (on !== st.layers.planes) setPlanes(on); } else if (k === 'weather') { if (on !== st.layers.weather) setWeather(on); } else if (k === 'energy') { if (on !== st.layers.energy) setEnergy(on); } else if (k === 'nuclear') { if (on !== st.layers.nuclear) setNuclear(on); } else if (k === 'hospitals') { if (on !== st.layers.hospitals) setHospitals(on); } else if (k === 'fuel') { if (on !== st.layers.fuel) setFuel(on); } else if (k === 'chargers') { if (on !== st.layers.chargers) setChargers(on); } else if (k === 'stations') { if (on !== st.layers.stations) setStations(on); } else if (k === 'radars') { if (on !== st.layers.radars) setRadars(on); } else if (k === 'quakes') { if (on !== st.layers.quakes) setQuakes(on); } else if (k === 'gdacs') { if (on !== st.layers.gdacs) setGdacs(on); } else if (k === 'traffic') { if (on !== st.layers.traffic) setTraffic(on); } else st.layers[k] = on;
   }
   syncLayersUI();
   const vk = { sueldos: 'sueldos', transparencia: 'transp' }[p.get('v')], wantV = !!vk && !m;
@@ -2716,7 +2784,7 @@ $('mmenu').addEventListener('click', (e) => { const b = e.target.closest('[data-
 function setLayer(k, on) {
   on = !!on;
   if (k === 'trains') setTrains(on); else if (k === 'planes') setPlanes(on); else if (k === 'weather') setWeather(on); else if (k === 'energy') setEnergy(on); else if (k === 'nuclear') setNuclear(on);
-  else if (k === 'hospitals') setHospitals(on); else if (k === 'fuel') setFuel(on); else if (k === 'chargers') setChargers(on); else if (k === 'stations') setStations(on); else if (k === 'radars') setRadars(on); else if (k === 'quakes') setQuakes(on); else if (k === 'gdacs') setGdacs(on); else st.layers[k] = on;
+  else if (k === 'hospitals') setHospitals(on); else if (k === 'fuel') setFuel(on); else if (k === 'chargers') setChargers(on); else if (k === 'stations') setStations(on); else if (k === 'radars') setRadars(on); else if (k === 'quakes') setQuakes(on); else if (k === 'gdacs') setGdacs(on); else if (k === 'traffic') setTraffic(on); else st.layers[k] = on;
 }
 function layersChanged() { tip.hidden = true; syncLayersUI(); renderAttr(); placeMarks(); updateLabelsPlace(); writeHash(); }
 $('lplist').addEventListener('change', (e) => { const l = e.target.dataset.l; if (!l) return; setLayer(l, e.target.checked); layersChanged(); });
@@ -3481,8 +3549,8 @@ async function boot() {
 }
 /* Capas panel: groups with a filter, a coloured dot with a Lucide icon per layer, and the real count of capas.json (nothing is printed when a count is not known) */
 const LAYER_LIVE = ['trains', 'planes']; // opt-in: they cost network, so "Mostrar todo" leaves them off
-const LAYER_GROUPS = [['Transporte', ['airports', 'ports', 'stations', 'trains', 'planes']], ['Energía', ['energy', 'nuclear', 'fuel', 'chargers']], ['Servicios', ['hospitals']], ['Tráfico', ['radars']], ['Riesgos', ['quakes', 'gdacs']], ['Cultura', ['heritage']], ['Tiempo', ['weather']]];
-const LAYER_ICON = { airports: ['plane', '#4c9be8'], ports: ['anchor', '#2f78c4'], stations: ['train-front', '#8a74dc'], trains: ['train-front', '#e0782c'], planes: ['plane', '#2fb5c9'], energy: ['zap', '#e0b020'], nuclear: ['atom', '#d9593a'], fuel: ['fuel', '#cf6fa0'], chargers: ['ev-charger', '#2f9e6e'], hospitals: ['hospital', '#dc4a63'], heritage: ['castle', '#b8914f'], weather: ['cloud-sun', '#5aa4dc'], radars: ['gauge', '#e05a4f'], quakes: ['activity', '#e8743b'], gdacs: ['triangle-alert', '#f28c28'] };
+const LAYER_GROUPS = [['Transporte', ['airports', 'ports', 'stations', 'trains', 'planes']], ['Energía', ['energy', 'nuclear', 'fuel', 'chargers']], ['Servicios', ['hospitals']], ['Tráfico', ['radars', 'traffic']], ['Riesgos', ['quakes', 'gdacs']], ['Cultura', ['heritage']], ['Tiempo', ['weather']]];
+const LAYER_ICON = { airports: ['plane', '#4c9be8'], ports: ['anchor', '#2f78c4'], stations: ['train-front', '#8a74dc'], trains: ['train-front', '#e0782c'], planes: ['plane', '#2fb5c9'], energy: ['zap', '#e0b020'], nuclear: ['atom', '#d9593a'], fuel: ['fuel', '#cf6fa0'], chargers: ['ev-charger', '#2f9e6e'], hospitals: ['hospital', '#dc4a63'], heritage: ['castle', '#b8914f'], weather: ['cloud-sun', '#5aa4dc'], radars: ['gauge', '#e05a4f'], quakes: ['activity', '#e8743b'], gdacs: ['triangle-alert', '#f28c28'], traffic: ['traffic-cone', '#f2a516'] };
 const ICONS = 'icons/lucide-sprite.svg?v=6#i-';
 const svgI = (n, c = 'ic') => `<svg class="${c}" aria-hidden="true"><use href="${ICONS}${n}"/></svg>`;
 let CAPAS = null;
@@ -3501,7 +3569,7 @@ function buildLayerMenu() {
 function applyCapas() {
   document.querySelectorAll('#lplist .lr').forEach((row) => {
     const c = CAPAS && CAPAS[row.dataset.k], el = row.querySelector('.lcn');
-    el.textContent = row.dataset.k === 'gdacs' && GD.at ? (GD.items.length === 1 ? '1 alerta' : GD.items.length ? `${GD.items.length} alertas` : 'ninguna ahora') : c && c.live ? 'en directo' : c && isNum(c.count) ? NF0.format(c.count) : '';
+    el.textContent = row.dataset.k === 'traffic' && DGI.at ? (DGI.items.length === 1 ? '1 incidencia' : DGI.items.length ? `${NF0.format(DGI.items.length)} incidencias` : 'ninguna ahora') : row.dataset.k === 'gdacs' && GD.at ? (GD.items.length === 1 ? '1 alerta' : GD.items.length ? `${GD.items.length} alertas` : 'ninguna ahora') : c && c.live ? 'en directo' : c && isNum(c.count) ? NF0.format(c.count) : '';
   });
 }
 function syncLayersUI() {

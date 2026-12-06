@@ -12,7 +12,7 @@ CSS = (ROOT / "web" / "home" / "home.css").read_text(encoding="utf-8")
 
 class GdacsLayerTest(unittest.TestCase):
     def test_layer_is_wired(self):
-        for needle in ("gdacs: false", "'quakes', 'gdacs'];", "gdacs: ['⚠️', 'Alertas GDACS (30 días)', '']", "function setGdacs", "function drawGdacs", "`${liveUrl()}/gdacs`",
+        for needle in ("gdacs: false", "'quakes', 'gdacs', 'traffic'];", "gdacs: ['⚠️', 'Alertas GDACS (30 días)', '']", "function setGdacs", "function drawGdacs", "`${liveUrl()}/gdacs`",
                        "setGdacs(on)", "gdacsAttr()", "drawGdacs();", "layerFailed('gdacs')", "['Riesgos', ['quakes', 'gdacs']]", "gdacs: ['triangle-alert', '#f28c28']", "Europe/Madrid"):
             self.assertIn(needle, JS)
         self.assertNotIn("\u2014", JS)

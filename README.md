@@ -249,7 +249,7 @@ Ahora mismo están activos los trenes y el tiempo. adsb.lol cuenta las peticione
 | Predicción municipal de hoy y mañana y avisos meteorológicos | [AEMET](https://www.aemet.es/) | Reutilización con cita, ver [nota legal](https://www.aemet.es/es/nota_legal) |
 | Terremotos de los últimos 10 días (relé `/quakes`, capa "Terremotos (10 días)" del mapa) | [Instituto Geográfico Nacional](https://www.ign.es/web/ign/portal/ultimos-terremotos) | Licencia del IGN compatible con CC BY 4.0, ver [aviso legal](https://www.ign.es/ign/layoutIn/avisolegal.do) |
 | Alertas de desastres de los últimos 30 días cerca de España (relé `/gdacs`, capa "Alertas GDACS (30 días)" del mapa) | [GDACS](https://www.gdacs.org/) (Comisión Europea JRC + ONU OCHA) | Sin licencia propia en GDACS: aviso de uso "as is", solo indicativo ([términos](https://www.gdacs.org/About/termofuse.aspx)); su pie remite al [aviso legal de la Comisión](https://commission.europa.eu/legal-notice_en#copyright-notice), CC BY 4.0 con cita |
-| Incidencias de tráfico activas en carreteras (relé `/traffic`, aún sin capa en el mapa) | [DGT](https://nap.dgt.es/dataset/incidencias-dgt-datex2-v3-7), Punto de Acceso Nacional de Tráfico (DATEX II v3.7) | El NAP la publica con "Licencia: Creative Commons Attribution" y "Tipo de Licencia: Licence and Free of charge"; su campo "Términos de Uso" remite al [aviso legal de la DGT](https://www.dgt.es/contenido/aviso-legal/), que no trae cláusula de reutilización. Cita: "Fuente: DGT" |
+| Incidencias de tráfico activas en carreteras (relé `/traffic`, capa "Incidencias de tráfico (DGT)" del mapa) | [DGT](https://nap.dgt.es/dataset/incidencias-dgt-datex2-v3-7), Punto de Acceso Nacional de Tráfico (DATEX II v3.7) | El NAP la publica con "Licencia: Creative Commons Attribution" y "Tipo de Licencia: Licence and Free of charge"; su campo "Términos de Uso" remite al [aviso legal de la DGT](https://www.dgt.es/contenido/aviso-legal/), que no trae cláusula de reutilización. Cita: "Fuente: DGT" |
 
 El mapa muestra la atribución de cada capa activa: "Trenes: Renfe (CC BY 4.0)" y, cuando vuelvan los vuelos, "Vuelos: adsb.lol (ODbL)".
 
@@ -283,7 +283,7 @@ cd live/worker && node --test test/*.test.mjs
 ## Recursos de terceros (tipografía e iconos)
 
 - **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
-- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 38 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 39 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
 - **MapLibre GL JS** 6.21.0, el mapa de la página Satélite, autoalojado en `web/vendor/maplibre-6.21.0/` (los módulos `maplibre-gl.mjs` y `maplibre-gl-worker.mjs` y su CSS, del paquete oficial `maplibre-gl`). Licencia BSD 3-Clause: `web/vendor/maplibre-6.21.0/LICENSE.txt`.
 
 ## Licencia
