@@ -3,6 +3,7 @@
 // of the page (terrorismo.js?v=N&d=D -> data/x.json?v=D), the same D the map page uses, so the browser cache is shared.
 // Guards (public repo): people killed are counted, never attacks; no names of victims and no detail of any single attack. Any count under the threshold (umbral, 5) per municipality,
 // province, community or year is shown as "1-4"; a total that adds "1-4" municipalities is a range "N a M" (or "al menos N"), never an invented exact number.
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -13,6 +14,16 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const dateEs = (s) => { const [y, m, d] = s.split('-').map(Number); return d + ' de ' + MESES[m - 1] + ' de ' + y; };
 
 const LO = '1-4';
+// Canvas colours come from the theme (shell/shell.css, terrorismo.css): read at paint time and again on every theme change.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
+const TH = {};
+function readTheme() {
+  Object.assign(TH, {
+    nodata: cssVar('--t-nodata', '#e4e2db'), line: cssVar('--t-stroke', 'rgba(255,255,255,.7)'), frame: cssVar('--inset', '#aeb8b4'), label: cssVar('--t-frame-t', '#6b7773'),
+    ink: cssVar('--ink', '#16211f'), circ: cssVar('--t-circ', 'rgba(180,83,9,.5)'), circLo: cssVar('--t-circ-lo', 'rgba(180,83,9,.18)'), circS: cssVar('--t-circ-s', '#8a4a0b'),
+  });
+}
+readTheme();
 const ST = { sel: null };
 let M, ROWS, IDX, PATHS, TM, MV, PROV, CCAA, SPAIN, CCAAS, ANUAL, EXACT, TOP10, NMUNI, NEXACT, NLO, SORTED, PTS, mv1, UMBRAL;
 
@@ -91,7 +102,7 @@ function anual(o = {}) {
   const mx = Math.max(...A.map((a) => val(a.e) + (ext ? val(a.x) : 0))), step = mx > 150 ? 50 : 20, top = Math.ceil(mx / step) * step;
   const build = (W, H, ml, mr, mt, mb, every, fs) => {
     const iw = W - ml - mr, ih = H - mt - mb, bw = iw / A.length, y = (v) => mt + ih - v / top * ih, x = (i) => ml + i * bw;
-    let s = `<svg class="${W > 500 ? 'wide' : 'narrow'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Personas fallecidas por año, de ${A[0].y} a ${A[A.length - 1].y}${ext ? ', España y extranjero' : ', España'}. Un año con menos de 5 se dibuja con altura fija y etiqueta 1-4."><defs><pattern id="hlo${id}${W}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f2efe7"/><rect width="2.6" height="6" fill="#b9b3a5"/></pattern></defs>`;
+    let s = `<svg class="${W > 500 ? 'wide' : 'narrow'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Personas fallecidas por año, de ${A[0].y} a ${A[A.length - 1].y}${ext ? ', España y extranjero' : ', España'}. Un año con menos de 5 se dibuja con altura fija y etiqueta 1-4."><defs><pattern id="hlo${id}${W}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--t-lo-bg)"/><rect width="2.6" height="6" style="fill:var(--t-lo)"/></pattern></defs>`;
     for (let t = 0; t <= top; t += step) s += `<line class="gl" x1="${ml}" x2="${W - mr}" y1="${y(t)}" y2="${y(t)}"/><text class="axt" x="${ml - 6}" y="${y(t) + 4}" text-anchor="end" style="font-size:${fs}px">${t}</text>`;
     A.forEach((a, i) => {
       const e = val(a.e), xx = ext ? val(a.x) : 0, tipTxt = `${a.y}: España ${fmt(a.e)}${ext ? '; extranjero ' + fmt(a.x) : ''}`;
@@ -129,22 +140,22 @@ function mapView(o) {
   if (!wrap) { wrap = document.createElement('div'); wrap.className = 'svgwrap'; wrap.innerHTML = '<canvas role="img" aria-label="' + esc(o.label) + '"></canvas>'; el.prepend(wrap); }
   const cv = wrap.querySelector('canvas');
   if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.appendChild(tip); }
-  const G = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 }, NODATA = '#e4e2db', LINE = o.stroke, LW = o.lw || 0.12;
+  const G = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 }, LW = o.lw || 0.12;
   let pick = null;
   const T_ = (x, y) => [G.ox + x * G.s, G.oy + y * G.s];
   T_.px = (n) => n / G.s; T_.pos = posOf; Object.defineProperty(T_, 's', { get: () => G.s });
   function layout() { const r = wrap.getBoundingClientRect(); G.w = Math.max(1, r.width); G.h = Math.max(1, r.height); G.dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(G.w * G.dpr); cv.height = Math.round(G.h * G.dpr); G.s = Math.min(G.w / M.w, G.h / M.h); G.ox = (G.w - M.w * G.s) / 2; G.oy = (G.h - M.h * G.s) / 2; pick = null; }
-  function frame(ctx, x, y, w, h, name) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(name, x + 10, y + 18); }
+  function frame(ctx, x, y, w, h, name) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.frame; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = TH.label; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(name, x + 10, y + 18); }
   function draw() {
     if (!G.w) layout();
     const ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.setTransform(G.dpr * G.s, 0, 0, G.dpr * G.s, G.dpr * G.ox, G.dpr * G.oy);
     frame(ctx, 558, 712, 428, 200, 'Canarias');
-    ctx.lineWidth = LW; ctx.strokeStyle = LINE;
-    PATHS.forEach((p, i) => { if (!p) return; ctx.fillStyle = NODATA; ctx.fill(p); ctx.stroke(p); });
-    INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; frame(ctx, bx, by, bw, bh_, ins.name); ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.fillStyle = NODATA; ctx.fill(PATHS[i]); ctx.restore(); });
+    ctx.lineWidth = LW; ctx.strokeStyle = TH.line;
+    PATHS.forEach((p, i) => { if (!p) return; ctx.fillStyle = TH.nodata; ctx.fill(p); ctx.stroke(p); });
+    INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; frame(ctx, bx, by, bw, bh_, ins.name); ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.fillStyle = TH.nodata; ctx.fill(PATHS[i]); ctx.restore(); });
     const sel = o.selected();
-    if (sel) { const i = IDX[sel], ins = INSETS.find((x) => x.code === sel); if (i != null && PATHS[i]) { ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / G.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * G.s); ctx.stroke(PATHS[i]); ctx.restore(); } } }
+    if (sel) { const i = IDX[sel], ins = INSETS.find((x) => x.code === sel); if (i != null && PATHS[i]) { ctx.strokeStyle = TH.ink; ctx.lineWidth = 1.8 / G.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * G.s); ctx.stroke(PATHS[i]); ctx.restore(); } } }
     ctx.save(); o.overlay(ctx, T_); ctx.restore();
   }
   function buildPick() { const c = document.createElement('canvas'); c.width = Math.round(G.w); c.height = Math.round(G.h); const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false; ctx.setTransform(G.s, 0, 0, G.s, G.ox, G.oy); const col = (i) => `rgb(${(i + 1) & 255},${((i + 1) >> 8) & 255},${(i + 1) >> 16})`;
@@ -215,7 +226,7 @@ ${cc && cc.n > 0 ? kv([[cc.name, rng(cc)]]) : ''}
 
 // ---- state in the hash: #m=<INE code>. Plain anchors (#mapa, #anual...) leave the selection alone.
 const hashCode = () => { const m = new URLSearchParams(location.hash.replace(/^#/, '')).get('m'); return m && IDX[m] != null ? m : null; };
-function apply(c) { ST.sel = c; card(); mv1.redraw(); }
+function apply(c) { ST.sel = c; shell.setMunicipality(c); card(); mv1.redraw(); }
 function select(c) {
   if (c === ST.sel) return;
   try { history.pushState(null, '', c ? '#m=' + c : location.pathname + location.search); } catch (_) { /* file:// or blocked: state stays in memory */ }
@@ -254,10 +265,12 @@ async function start() {
     INSETS.forEach((ins) => { const [x0, y0, x1, y1] = bbOf(ins.code), [bx, by, bw, bh_] = ins.box; ins.t = { tx: bx + bw / 2 - ((x0 + x1) / 2) * KIN, ty: by + 10 + (bh_ - 10) / 2 - ((y0 + y1) / 2) * KIN }; ins.c = [bx + bw / 2, by + 10 + (bh_ - 10) / 2]; });
     PTS = SORTED.map((c) => { const p = posOf(c); return p ? { code: c, x: p[0], y: p[1], r: circR(mv(c)) } : null; }).filter(Boolean);
     page(); footer();
-    ST.sel = hashCode();
+    shell.setRows(ROWS, Object.fromEntries(Object.entries(PROV).map(([k, v]) => [k, v.name])));
+    shell.onPick((c) => { select(c); document.getElementById('mapa')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+    ST.sel = hashCode(); shell.setMunicipality(ST.sel);
     mv1 = mapView({
       el: $('mapbox'),
-      stroke: 'rgba(255,255,255,.7)', lw: 0.1,
+      lw: 0.1,
       onPick: (c) => select(c),
       tip: (c) => `<b>${esc(prow(c)[1])}</b><span>${sent(mv(c))}</span>`,
       selected: () => ST.sel,
@@ -265,11 +278,12 @@ async function start() {
       label: 'Mapa de círculos: personas fallecidas por terrorismo por municipio',
       overlay: (ctx, Tc) => {
         SORTED.forEach((c) => { const p = Tc.pos(c); if (!p) return; const v = mv(c);
-          ctx.beginPath(); ctx.arc(p[0], p[1], circR(v), 0, 6.283); ctx.fillStyle = isLo(v) ? 'rgba(180,83,9,.18)' : 'rgba(180,83,9,.5)'; ctx.fill();
-          ctx.lineWidth = Tc.px(1); ctx.strokeStyle = '#8a4a0b'; if (isLo(v)) ctx.setLineDash([Tc.px(3), Tc.px(2)]); ctx.stroke(); ctx.setLineDash([]); });
-        if (ST.sel && Tc.pos(ST.sel)) { const p = Tc.pos(ST.sel); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(circR(mv(ST.sel)), Tc.px(5)) + Tc.px(2), 0, 6.283); ctx.lineWidth = Tc.px(2); ctx.strokeStyle = '#16211f'; ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(p[0], p[1], circR(v), 0, 6.283); ctx.fillStyle = isLo(v) ? TH.circLo : TH.circ; ctx.fill();
+          ctx.lineWidth = Tc.px(1); ctx.strokeStyle = TH.circS; if (isLo(v)) ctx.setLineDash([Tc.px(3), Tc.px(2)]); ctx.stroke(); ctx.setLineDash([]); });
+        if (ST.sel && Tc.pos(ST.sel)) { const p = Tc.pos(ST.sel); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(circR(mv(ST.sel)), Tc.px(5)) + Tc.px(2), 0, 6.283); ctx.lineWidth = Tc.px(2); ctx.strokeStyle = TH.ink; ctx.stroke(); }
       },
     });
+    addEventListener('themechange', () => { readTheme(); mv1.redraw(); }); // the theme button of the sidebar (shell/shell.js)
     anualTip();
     card();
     $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) select(b.dataset.c); if (e.target.id === 'clr') select(null); });

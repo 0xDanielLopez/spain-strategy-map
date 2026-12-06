@@ -2,10 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- shell:theme:start -->
+  <script>(function () { var t = "dark", d = document.documentElement; try { var v = localStorage.getItem("theme"); if (v === "light" || v === "dark") t = v; } catch (e) {} d.setAttribute("data-theme", t); d.classList.add("sh-js"); })();</script>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#101214" id="sh-tcolor">
+  <!-- shell:theme:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terrorismo | España, municipio a municipio</title>
   <meta name="description" content="Personas fallecidas por terrorismo en el listado del Ministerio del Interior, municipio a municipio y año a año: mapa de círculos, gráfico anual y tabla por comunidad. Se cuentan personas, no atentados; menos de 5 se muestra como 1-4.">
-  <meta name="theme-color" content="#0f766e">
   <link rel="canonical" href="https://0xdaniellopez.github.io/spain-strategy-map/terrorismo.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="España, municipio a municipio">
@@ -17,20 +21,42 @@
   <meta name="twitter:title" content="Terrorismo | España, municipio a municipio">
   <meta name="twitter:description" content="Personas fallecidas por terrorismo en el listado del Ministerio del Interior, municipio a municipio y año a año: mapa de círculos, gráfico anual y tabla por comunidad. Se cuentan personas, no atentados; menos de 5 se muestra como 1-4.">
   <meta name="twitter:image" content="https://0xdaniellopez.github.io/spain-strategy-map/og.png">
-  <meta name="color-scheme" content="light">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="ciudad/ciudad.css?v=4">
   <link rel="stylesheet" href="informe/informe.css?v=6">
-  <link rel="stylesheet" href="terrorismo/terrorismo.css?v=3">
+  <link rel="stylesheet" href="terrorismo/terrorismo.css?v=4">
   <link rel="preload" href="data/simple.json?v=59" as="fetch" crossorigin>
+  <!-- shell:head:start -->
+  <link rel="preload" href="fonts/geist/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="shell/shell.css?v=2">
+  <script type="module" src="shell/shell.js?v=1"></script>
+  <!-- shell:head:end -->
 </head>
-<body>
+<body class="sh">
 <a class="skip" href="#mapa">Saltar al contenido</a>
+<!-- shell:side:start -->
+<aside class="sh-side" id="sh-side" aria-label="Navegación">
+<div class="sh-top"><a class="sh-word" href="./">España, municipio a municipio</a><button type="button" class="sh-ib" id="sh-theme" aria-label="Cambiar el tema" title="Cambiar el tema"><svg class="sh-ic sh-sun" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-sun"/></svg><svg class="sh-ic sh-moon" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-moon"/></svg></button><button type="button" class="sh-ib" id="sh-close" aria-label="Cerrar el menú"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-x"/></svg></button></div>
+<div class="sh-search" role="search"><svg class="sh-ic sh-qi" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-search"/></svg><input id="sh-q" type="search" placeholder="Busca tu municipio" autocomplete="off" spellcheck="false" aria-label="Busca tu municipio" aria-keyshortcuts="Control+K /" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sh-q-list"><kbd aria-hidden="true">/</kbd><ul class="sh-list" id="sh-q-list" role="listbox" aria-label="Municipios encontrados" hidden></ul><div class="sh-sr" id="sh-live" aria-live="polite"></div></div>
+<nav class="sh-onpage" id="sh-onpage" aria-label="En esta página"></nav>
+<nav class="sh-also" aria-labelledby="sh-also-h"><h5 id="sh-also-h">Ver también</h5><a class="sh-a" href="historia.html#h=722"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-scroll-text"/></svg>Historia de la península</a><a class="sh-a" href="personajes.html" data-mhref="personajes.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-star"/></svg>Personajes</a><a class="sh-a" href="municipio.html" data-mhref="municipio.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-id-card"/></svg>Ficha de municipio</a></nav>
+<nav class="sh-nav" aria-label="Más vistas">
+<div><h5>Explorar</h5><a class="sh-a" href="mapa.html" data-mhref="mapa.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-map"/></svg>Mapa</a><a class="sh-a" href="comparar.html" data-mhref="comparar.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-arrow-left-right"/></svg>Comparar municipios</a><a class="sh-a" href="municipio.html" data-mhref="municipio.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-id-card"/></svg>Ficha de municipio</a><a class="sh-a" href="tarjeta.html" data-mhref="tarjeta.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-share-2"/></svg>Tarjeta para compartir</a><a class="sh-a" href="estrategia.html"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-map"/></svg>Mapa de estrategia</a></div>
+<div><h5>Dinero público</h5><a class="sh-a" href="gasto-espana.html" data-mhref="gasto-espana.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-landmark"/></svg>Gasto municipal</a><a class="sh-a" href="gasto.html"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-landmark"/></svg>Gasto de Sevilla</a><a class="sh-a" href="sueldos.html" data-mhref="sueldos.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-wallet"/></svg>Sueldos públicos</a><a class="sh-a" href="mapa.html#v=transparencia"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-eye"/></svg>Transparencia</a></div>
+<div><h5>Servicios y movilidad</h5><a class="sh-a" href="servicios.html" data-mhref="servicios.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-hospital"/></svg>Servicios</a><a class="sh-a" href="directo.html"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-radio"/></svg>En directo</a></div>
+<div><h5>Historia y memoria</h5><a class="sh-a" href="historia.html#h=722"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-scroll-text"/></svg>Historia de la península</a><a class="sh-a" href="mapa.html#v=elecciones&amp;ey=c2023"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-vote"/></svg>Elecciones</a><a class="sh-a" href="terrorismo.html" data-mhref="terrorismo.html#m={m}" aria-current="page"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-shield-alert"/></svg>Terrorismo</a><a class="sh-a" href="personajes.html" data-mhref="personajes.html#m={m}"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-star"/></svg>Personajes</a></div>
+<div><h5>Ciudades</h5><a class="sh-a" href="ciudad.html#c=41091"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-building-2"/></svg>Sevilla por dentro</a><a class="sh-a" href="vista3d.html"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-mountain"/></svg>Vista 3D</a></div>
+</nav>
+<div class="sh-foot"><a class="sh-a" href="index.html#fuentes"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-database"/></svg>Fuentes</a><a class="sh-a" href="./"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-house"/></svg>Portada</a><p class="sh-code"><a href="https://github.com/0xDanielLopez/spain-strategy-map" rel="noopener">Código abierto</a> (<a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/LICENSE" rel="noopener">licencia MIT</a>) · <a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/PRIVACY.md" rel="noopener">Privacidad</a></p></div>
+</aside>
+<div class="sh-scrim" id="sh-scrim" hidden></div>
+<!-- shell:side:end -->
 <header class="top">
   <a class="word" href="./">España, municipio a municipio</a>
   <nav class="tnav" aria-label="Apartados del informe">
     <a href="#mapa">Mapa</a><a href="#anual">Por año</a><a href="#comunidades">Por comunidad</a><a href="#fuentes">Fuentes</a>
   </nav>
+<!-- shell:bar:start --><span class="sh-here"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-shield-alert"/></svg>Terrorismo</span><button type="button" class="sh-ib sh-bar-b" id="sh-msearch" aria-label="Buscar municipio"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-search"/></svg></button><button type="button" class="sh-ib sh-bar-b" id="sh-menu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="sh-side"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-menu"/></svg></button><!-- shell:bar:end -->
 </header>
 <main id="app">
   <p class="wrap loading" id="loading">Cargando los datos de terrorismo…</p>
@@ -39,6 +65,6 @@
   <div class="wrap" id="foot"></div>
   <div class="wrap"><p class="foot-code"><a href="https://github.com/0xDanielLopez/spain-strategy-map" rel="noopener">Código abierto</a> (<a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/LICENSE" rel="noopener">licencia MIT</a>) · <a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/PRIVACY.md" rel="noopener">Privacidad</a></p></div>
 </footer>
-<script type="module" src="terrorismo/terrorismo.js?v=4&d=59"></script>
+<script type="module" src="terrorismo/terrorismo.js?v=5&d=59"></script>
 </body>
 </html>

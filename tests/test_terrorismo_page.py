@@ -118,6 +118,16 @@ class TerrorismoPageTest(unittest.TestCase):
             self.assertIn(k, inf["terrorismo"])
         self.assertIn("terrorismo", inf["meta"]["licences"])
 
+    def test_dark_theme_hook(self):
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("shell/shell.js?v=1", JS)
+        self.assertIn("shell.onPick(", JS)
+        self.assertIn("shell.setRows(", JS)
+        paint = JS[JS.index("function mapView"):JS.index("// ---- page")]
+        self.assertIsNone(re.search(r"(?:fillStyle|strokeStyle)\s*=\s*'", paint), "a canvas colour is a literal, not read from the theme")
+        self.assertIn('html[data-theme="dark"]{--t-es', CSS)
+        self.assertNotIn('fill="#', JS)
+
 
 if __name__ == "__main__":
     unittest.main()

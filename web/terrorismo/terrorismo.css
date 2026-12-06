@@ -17,7 +17,7 @@
 .rk-r .vl{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.rk-r .vl small{display:block;font-weight:400;color:var(--muted);font-size:12px;white-space:normal}
 .rk-r .tg{font-size:12px;color:var(--muted)}
 .track.rg i{position:absolute;top:0;min-width:5px}
-.track.rg u{z-index:2;box-shadow:0 0 0 1px #fff}.track.rg u.m2{background:var(--b);width:3px}
+.track.rg u{z-index:2;box-shadow:0 0 0 1px var(--surface)}.track.rg u.m2{background:var(--b);width:3px}
 .track.suelo i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
 .legline{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-bottom:12px}
 .legline span{display:inline-flex;align-items:center;gap:6px}
@@ -26,7 +26,7 @@
 .legline u.m2{background:var(--b);width:3px}
 /* stacked bars */
 .track.stk{display:flex}.track.stk i{border-radius:0;flex:none}
-.s1{background:#0b4f49}.s2{background:#3f958a}.s3{background:#cc7a22}.s0{background:repeating-linear-gradient(135deg,#d9d4c7 0 3px,#eceae3 3px 6px)}
+.s1{background:var(--t-es)}.s2{background:var(--seq-4,#3f958a)}.s3{background:var(--t-ex)}.s0{background:repeating-linear-gradient(135deg,var(--t-s0a) 0 3px,var(--t-s0b) 3px 6px)}
 .leg2{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:2px 0 10px}.leg2 i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px}
 /* cards with tables */
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
@@ -69,7 +69,7 @@ details.dt{margin-top:10px}details.dt summary{cursor:pointer;min-height:40px;dis
 html,body{overflow-x:hidden}
 }
 @media (max-width:760px){.hm{display:none}}.split{margin:8px 0 6px}.split i{height:100%}
-.track.stk i.s1{background:#0b4f49}.track.stk i.s2{background:#3f958a}.track.stk i.s3{background:#cc7a22}.track.stk i.s0{background:repeating-linear-gradient(135deg,#d9d4c7 0 3px,#eceae3 3px 6px)}
+.track.stk i.s1{background:var(--t-es)}.track.stk i.s2{background:var(--seq-4,#3f958a)}.track.stk i.s3{background:var(--t-ex)}.track.stk i.s0{background:repeating-linear-gradient(135deg,var(--t-s0a) 0 3px,var(--t-s0b) 3px 6px)}
 .track.stk i{border-radius:0}
 .cmeta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
 .card .big2{font:700 34px/1.1 var(--head);letter-spacing:-.01em}
@@ -86,21 +86,23 @@ html,body{overflow-x:hidden}
 
 
 /* ===== terrorismo: shared by variants a, b, c ===== */
-:root{--t-es:#0b4f49;--t-ex:#cc7a22;--t-circ:rgba(180,83,9,.50);--t-circ-s:#8a4a0b;--t-lo:#b9b3a5}
+:root{--t-es:#0b4f49;--t-ex:#cc7a22;--t-circ:rgba(180,83,9,.50);--t-circ-lo:rgba(180,83,9,.18);--t-circ-s:#8a4a0b;--t-lo:#b9b3a5;--t-lo-bg:#f2efe7;--t-grid:#eceae3;--t-nodata:#e4e2db;--t-stroke:rgba(255,255,255,.7);--t-frame-t:#6b7773;--t-s0a:#d9d4c7;--t-s0b:#eceae3}
+/* dark theme: the page colours of the map, the chart and the bars (the canvas reads them at paint time, see readTheme() in terrorismo.js) */
+html[data-theme="dark"]{--t-es:#2cc4b0;--t-ex:#f0a23b;--t-circ:rgba(240,162,59,.48);--t-circ-lo:rgba(240,162,59,.16);--t-circ-s:#f3c983;--t-lo:#7d8884;--t-lo-bg:#1d2124;--t-grid:#262b2f;--t-nodata:#2a2f33;--t-stroke:rgba(16,18,20,.75);--t-frame-t:var(--muted);--t-s0a:#3a3f44;--t-s0b:#262b2f}
 /* legends: circles and classes */
 .legend i.cc{border-radius:50%;background:var(--t-circ);border:1px solid var(--t-circ-s);height:auto}
 .legend i.cc.lo{background:transparent;border-style:dashed}
 .legend i.sw{width:16px;height:12px}
 .legend.wrap2{flex-wrap:wrap;justify-content:center;border-radius:14px;row-gap:4px}
 .legline i.cc{width:12px;height:12px;border-radius:50%;background:var(--t-circ);border:1px solid var(--t-circ-s)}
-.legline i.lo,.leg2 i.lo{background:repeating-linear-gradient(135deg,var(--t-lo) 0 3px,#f2efe7 3px 6px);border:1px solid var(--t-lo)}
+.legline i.lo,.leg2 i.lo{background:repeating-linear-gradient(135deg,var(--t-lo) 0 3px,var(--t-lo-bg) 3px 6px);border:1px solid var(--t-lo)}
 .legline i.es,.leg2 i.es{background:var(--t-es)}.legline i.ex,.leg2 i.ex{background:var(--t-ex)}
 /* yearly chart (SVG built by anual()) */
 .ach{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px 10px;position:relative}
 .ach svg{display:block;width:100%;height:auto;overflow:visible}
 .ach .ax{stroke:var(--line);stroke-width:1}
 .ach .axt{fill:var(--muted);font:12px var(--text)}
-.ach .gl{stroke:#eceae3;stroke-width:1}
+.ach .gl{stroke:var(--t-grid);stroke-width:1}
 .ach rect.b-es{fill:var(--t-es)}.ach rect.b-ex{fill:var(--t-ex)}
 .ach rect.lo{fill:url(#hlo)}
 .ach rect.lo.b-es{stroke:var(--t-es);stroke-width:1}.ach rect.lo.b-ex{stroke:var(--t-ex);stroke-width:1}
