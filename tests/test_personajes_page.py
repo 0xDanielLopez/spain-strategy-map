@@ -21,6 +21,17 @@ def _strip(url: str) -> str:
 
 
 class PersonajesPageTest(unittest.TestCase):
+    def test_dark_theme_hook(self):
+        self.assertIn("addEventListener('themechange'", JS)
+        self.assertIn("../shell/shell.js?v=1", JS)
+        self.assertIn("shell.onPick(", JS)
+        self.assertIn("shell.setRows(", JS)
+        self.assertIn('html[data-theme="dark"]', CSS)
+        paint = JS.split("// ---- canvas map", 1)[1].split("function buildPick", 1)[0]
+        for lit in ("'#aeb8b4'", "'#6b7773'", "'#16211f'", "'rgba(255,255,255,.55)'", "'#f2f0ea'", "Segoe UI"):
+            self.assertNotIn(lit, paint)
+        self.assertNotIn(chr(0x2014), JS + CSS + HTML)
+
     def test_links_and_assets_resolve(self):
         refs = re.findall(r'\b(?:href|src)="([^"]+)"', HTML)
         self.assertTrue(refs)

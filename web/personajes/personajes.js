@@ -2,6 +2,7 @@
 // Data: data/simple.json (shapes, municipalities, provinces) and data/personajes.json (Wikidata, CC0). Both carry the data version of the page
 // (personajes.js?v=N&d=D -> data/x.json?v=D), the same D the map page uses, so the browser cache is shared.
 // Guard: only name, years, occupation, link to Wikipedia and the number of Wikipedias ("fama"); no photos, nothing new about people. The names come from the JSON, none is written here.
+import { shell } from '../shell/shell.js?v=1';
 const DATA_V = new URL(import.meta.url).searchParams.get('d') || new URL(import.meta.url).searchParams.get('v') || '';
 const dataURL = (p) => { const u = new URL(p, import.meta.url); if (DATA_V) u.searchParams.set('v', DATA_V); return u; };
 const getJSON = (p) => fetch(dataURL(p)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -13,9 +14,18 @@ const dateEs = (iso) => { const [y, m, d] = String(iso).split('-'); return `${+d
 let SI, P, M, ROWS, IDX, PATHS, PROV, CCN, AGG, CCA, ST;
 const WIKI = 'https://es.wikipedia.org/wiki/';
 const FAMA = 'Fama = número de Wikipedias con artículo';
+// Colours come from the CSS variables (light values = the old literals, dark ones in personajes.css) and are read again on 'themechange'.
+const cssVar = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
 const CNT_PAL = ['#ebe8df', '#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'];
+const TH = {};
+function readTheme() {
+  CNT_PAL[0] = cssVar('--pers-0', '#ebe8df');
+  [1, 2, 3, 4, 5].forEach((n, i) => (CNT_PAL[n] = cssVar('--seq-' + n, ['#e6f2ef', '#b7dcd5', '#7fbfb5', '#3f958a', '#0b4f49'][i])));
+  Object.assign(TH, { out: cssVar('--pers-out', '#f2f0ea'), inset: cssVar('--inset', '#aeb8b4'), label: cssVar('--muted', '#6b7773'), line: cssVar('--edge-2', 'rgba(255,255,255,.55)'), sel: cssVar('--ink', '#16211f') });
+}
+readTheme();
+const FONT13 = '600 13px Geist,"Segoe UI",system-ui,sans-serif';
 const CNT_LAB = ['ninguno', '1', '2', '3-4', '5-9', '10 (tope del fichero)'];
-const OUT = '#f2f0ea';
 const INSETS = [{ code: '51001', name: 'Ceuta', box: [186, 806, 120, 96] }, { code: '52001', name: 'Melilla', box: [318, 806, 120, 96] }];
 const KIN = 11;
 const GG = { s: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
@@ -45,7 +55,7 @@ const listFor = (scope, code) => (scope === 'es' ? P.national : scope === 'ccaa'
 const ccaaOptions = () => Object.entries(CCN).sort((a, b) => a[1].localeCompare(b[1], 'es'));
 const optHtml = (a, sel) => a.map(([k, n]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
 const inScope = (c) => ST.scope === 'es' || ccaaOf(c) === ST.cc;
-const fillOf = (i) => { const c = ROWS[i][0]; return inScope(c) ? CNT_PAL[cntClass(countOf(c))] : OUT; };
+const fillOf = (i) => { const c = ROWS[i][0]; return inScope(c) ? CNT_PAL[cntClass(countOf(c))] : TH.out; };
 const scopeName = () => (ST.scope === 'es' ? 'España' : CCN[ST.cc]);
 
 // Rows of the comunidad table: bar = % of the comunidad's municipios with at least one person listed (no names here). key 'name' = A-Z, 'pct' = highest first.
@@ -95,7 +105,7 @@ function page() {
 <div class="scopebar chips" id="chips" role="group" aria-label="Alcance"><button class="chip" aria-pressed="true" data-s="es">España</button><button class="chip" aria-pressed="false" data-s="ccaa">Comunidad</button><select class="sel" id="ccsel" aria-label="Comunidad" hidden>${optHtml(ccaaOptions(), ST.cc)}</select></div>
 <div class="mapgrid"><div class="mapbox" id="mapbox"><div class="legend" id="legend1"></div><div class="svgwrap" id="map1"><canvas id="cv" role="img" aria-label="Mapa de los municipios de España coloreado por personajes en el fichero"></canvas></div><div class="tip" id="tip" hidden></div></div>
 <aside class="card" id="card" aria-live="polite"></aside></div>
-<p class="note">${esc(capNote)} Los municipios en gris claro quedan fuera del alcance elegido.</p></div></section>
+<p class="note">${esc(capNote)} Los municipios en gris quedan fuera del alcance elegido.</p></div></section>
 <section class="blk alt" id="comunidad" aria-labelledby="h-c"><div class="wrap">${bh('2 · Por comunidad', 'Qué parte de los municipios de cada comunidad tiene personajes', 'h-c', srcLine('wd'))}
 <p class="cap">La barra es el porcentaje de municipios de la comunidad con al menos un personaje listado; las personas listadas son entradas (hasta 10 por municipio), no las ${grp(C.people)} personas. Pulsa una fila para verla en el mapa o el título de una columna para ordenar.</p>
 <div class="tw"><table class="mtab" id="ctab"><thead><tr><th aria-sort="ascending"><button type="button" class="srt" data-k="name">Comunidad</button></th><th class="num">Municipios con personajes</th><th class="num">Personas listadas</th><th class="bar" aria-sort="none"><button type="button" class="srt" data-k="pct">% de municipios con personajes</button></th></tr></thead><tbody id="ctb">${ccaaRows('name')}</tbody><tfoot><tr><td>Total</td><td class="num">${grp(sumM)}</td><td class="num">${grp(sumP)}</td><td class="bar"></td></tr></tfoot></table></div></div></section>
@@ -111,13 +121,13 @@ function layout() { const r = $('map1').getBoundingClientRect(); GG.w = Math.max
 function draw() {
   if (!GG.w) layout(); const ctx = cv().getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv().width, cv().height);
   ctx.setTransform(GG.dpr * GG.s, 0, 0, GG.dpr * GG.s, GG.dpr * GG.ox, GG.dpr * GG.oy);
-  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText('Canarias', 568, 730);
-  ctx.lineWidth = 0.12; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(558, 712, 428, 200, 8); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText('Canarias', 568, 730);
+  ctx.lineWidth = 0.12; ctx.strokeStyle = TH.line;
   PATHS.forEach((p, i) => { if (!p) return; ctx.fillStyle = fillOf(i); ctx.fill(p); ctx.stroke(p); });
-  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#aeb8b4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = '#6b7773'; ctx.font = '600 13px "Segoe UI",system-ui,sans-serif'; ctx.fillText(ins.name, bx + 10, by + 18);
+  INSETS.forEach((ins) => { const i = IDX[ins.code], [bx, by, bw, bh_] = ins.box; ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = TH.inset; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh_, 8); ctx.stroke(); ctx.restore(); ctx.fillStyle = TH.label; ctx.font = FONT13; ctx.fillText(ins.name, bx + 10, by + 18);
     ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.fillStyle = fillOf(i); ctx.fill(PATHS[i]); ctx.restore(); });
-  if (ST.sel) { const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = '#16211f'; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * GG.s); ctx.stroke(PATHS[i]); ctx.restore(); } }
+  if (ST.sel) { const i = IDX[ST.sel], ins = INSETS.find((x) => x.code === ST.sel); ctx.strokeStyle = TH.sel; ctx.lineWidth = 1.8 / GG.s; ctx.stroke(PATHS[i]); if (ins) { ctx.save(); ctx.translate(ins.t.tx, ins.t.ty); ctx.scale(KIN, KIN); ctx.lineWidth = 1.8 / (KIN * GG.s); ctx.stroke(PATHS[i]); ctx.restore(); } }
 }
 let pick = null;
 function buildPick() { const c = document.createElement('canvas'); c.width = Math.round(GG.w); c.height = Math.round(GG.h); const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false; ctx.setTransform(GG.s, 0, 0, GG.s, GG.ox, GG.oy); const col = (i) => `rgb(${(i + 1) & 255},${((i + 1) >> 8) & 255},${(i + 1) >> 16})`;
@@ -138,7 +148,7 @@ const legend = () => { $('legend1').innerHTML = '<span><b>Personajes en el fiche
 
 // ---- state in the hash: #m=<INE code>. Plain anchors (#mapa, #comunidad...) leave the selection alone.
 const hashCode = () => { const m = new URLSearchParams(location.hash.replace(/^#/, '')).get('m'); return m && IDX[m] != null ? m : null; };
-function apply(c) { ST.sel = c; card(); draw(); }
+function apply(c) { ST.sel = c; shell.setMunicipality(c); card(); draw(); }
 function select(c) {
   if (c === ST.sel) return;
   try { history.pushState(null, '', c ? '#m=' + c : location.pathname + location.search); } catch (_) { /* file:// or blocked: state stays in memory */ }
@@ -184,6 +194,7 @@ function wire() {
     document.querySelectorAll('#ctab thead th').forEach((th) => { const o = th.querySelector('button.srt'); if (o) th.setAttribute('aria-sort', o === b ? (b.dataset.k === 'pct' ? 'descending' : 'ascending') : 'none'); });
     document.querySelectorAll('#ctab tr.clk').forEach((r) => r.classList.toggle('sel', ST.scope === 'ccaa' && r.dataset.cc === ST.cc));
   });
+  addEventListener('themechange', () => { readTheme(); legend(); draw(); }); // the theme button of the sidebar (shell/shell.js)
   addEventListener('popstate', onNav);
   addEventListener('hashchange', onNav);
 }
@@ -198,7 +209,10 @@ async function start() {
     PATHS = ROWS.map((r) => (M.munis[r[0]] ? new Path2D(M.munis[r[0]]) : null));
     INSETS.forEach((ins) => { const [x0, y0, x1, y1] = bbOf(ins.code), [bx, by, bw, bh_] = ins.box; ins.t = { tx: bx + bw / 2 - ((x0 + x1) / 2) * KIN, ty: by + 10 + (bh_ - 10) / 2 - ((y0 + y1) / 2) * KIN }; });
     ST.sel = hashCode();
-    layout(); legend(); card(); draw(); wire();
+    shell.setRows(ROWS, Object.fromEntries(SI.provinces.map((p) => [p.code, p.name])));
+    shell.onPick((code) => { if (IDX[code] != null) { if (ST.scope === 'ccaa' && ccaaOf(code) !== ST.cc) setScope('es'); select(code); $('mapa').scrollIntoView({ block: 'start' }); } });
+    shell.setMunicipality(ST.sel);
+    readTheme(); layout(); legend(); card(); draw(); wire();
   } catch (e) { $('app').innerHTML = `<p class="wrap errmsg" role="alert">No se ha podido mostrar la página de personajes (${esc(e.message)}). Recarga la página o vuelve a <a href="./">España</a>.</p>`; return; }
   window.personajes = { select, state: ST, get ready() { return !!ROWS; } };
 }

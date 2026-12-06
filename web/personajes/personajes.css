@@ -7,7 +7,10 @@
 .scopebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .scopebar .sel{width:auto;flex:0 1 280px;max-width:100%}
 .scopebar .sel[hidden]{display:none}
-.sel{border:1px solid var(--line);border-radius:999px;background:var(--surface);font:inherit;min-height:44px;padding:0 16px;min-width:0;cursor:pointer}
+.sel{border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;min-height:44px;padding:0 16px;min-width:0;cursor:pointer}
+/* map colours: 'ninguno' and the greyed-out municipalities (the other classes are --seq-1..5) */
+:root{--pers-0:#ebe8df;--pers-out:#f2f0ea}
+html[data-theme="dark"]{--pers-0:#2a2f33;--pers-out:#15181b}
 /* people */
 .pers-o{display:block;font-size:12px;color:var(--muted)}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
@@ -18,7 +21,7 @@ ul.pers{list-style:none;padding:0;margin:0}
 .fama-n{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;white-space:nowrap}
 .fama-n::after{content:" wiki";font-weight:400;color:var(--muted);font-size:11px}
 .lk{border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;font-size:13px;padding:2px 0;min-height:28px;text-decoration:underline;text-underline-offset:2px}
-.lk:hover{color:#0b5e57}
+.lk:hover{color:var(--accent-strong)}
 /* cards, tables */
 .twocol{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
 .fcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 2px 8px rgba(22,33,31,.05);min-width:0}
@@ -58,3 +61,13 @@ ul.pers{list-style:none;padding:0;margin:0}
 html,body{overflow-x:hidden}
 }
 @media (max-width:760px){#mapbox .svgwrap{inset:0 0 70px 0}}
+
+/* dark theme */
+html[data-theme="dark"] .fcard{box-shadow:none}
+html[data-theme="dark"] .mtab thead th,html[data-theme="dark"] .mtab tfoot td{background:var(--surface-2)}
+html[data-theme="dark"] .sel option{background:var(--surface);color:var(--ink)}
+/* the sidebar takes 248 px from 1100 px: map and card stack until there is room for both side by side */
+@media (min-width:1100px) and (max-width:1399px){.mapgrid{grid-template-columns:minmax(0,1fr)}.mapgrid>.card{max-height:none}#mapbox{height:min(70vh,640px)}.twocol{grid-template-columns:minmax(0,1fr)}}
+/* the source line wraps under the title when the content is narrow: align it to the left edge */
+.bh{justify-content:flex-start}.bh .src{margin-left:auto}
+@media (max-width:1399px){.bh .src{margin-left:0;max-width:none;text-align:left}}
