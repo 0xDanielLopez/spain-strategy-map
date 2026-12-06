@@ -282,7 +282,7 @@ cd live/worker && node --test test/*.test.mjs
 ## Recursos de terceros (tipografía e iconos)
 
 - **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
-- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 37 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 38 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
 - **MapLibre GL JS** 6.21.0, el mapa de la página Satélite, autoalojado en `web/vendor/maplibre-6.21.0/` (los módulos `maplibre-gl.mjs` y `maplibre-gl-worker.mjs` y su CSS, del paquete oficial `maplibre-gl`). Licencia BSD 3-Clause: `web/vendor/maplibre-6.21.0/LICENSE.txt`.
 
 ## Licencia
