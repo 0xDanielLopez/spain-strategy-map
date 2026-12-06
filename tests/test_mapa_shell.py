@@ -46,7 +46,7 @@ class MapaShellTest(unittest.TestCase):
 
     def test_no_em_dash_in_the_shell(self):
         for t in (HTML, CSS, JS):
-            self.assertNotIn("—", t)
+            self.assertNotIn("\u2014", t)
 
     def test_icons_of_the_js_are_in_the_sprite_and_none_is_unused(self):
         sprite = (WEB / "icons/lucide-sprite.svg").read_text(encoding="utf-8")
@@ -79,7 +79,7 @@ class MapaShellTest(unittest.TestCase):
     def test_versions_were_bumped(self):
         self.assertRegex(HTML, r"home/home\.css\?v=(5[2-9]|[6-9]\d)")
         self.assertRegex(HTML, r"home/home\.js\?v=(8[1-9]|9\d)")
-        self.assertIn("lucide-sprite.svg?v=5#", HTML)
+        self.assertIn("lucide-sprite.svg?v=6#", HTML)
 
 
 if __name__ == "__main__":

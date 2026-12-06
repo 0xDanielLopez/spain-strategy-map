@@ -23,12 +23,13 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "web"
 CSS_V = 2  # ?v= of shell/shell.css
 JS_V = 1  # ?v= of shell/shell.js (a page that imports it must use the same)
-ICONS_V = 5  # ?v= of icons/lucide-sprite.svg, the same as mapa.html
+ICONS_V = 6  # ?v= of icons/lucide-sprite.svg, the same as mapa.html
 FONT = "fonts/geist/Geist-Variable.woff2?v=1"
 
 # Destinations: key -> (label, icon, href, href with a municipality or None). "{m}" is the INE code.
 DEST = {
     "map": ("Mapa", "map", "mapa.html", "mapa.html#m={m}"),
+    "sat": ("Satélite", "satellite", "satelite.html", "satelite.html#m={m}"),
     "cmp": ("Comparar municipios", "arrow-left-right", "comparar.html", "comparar.html#m={m}"),
     "muni": ("Ficha de municipio", "id-card", "municipio.html", "municipio.html#m={m}"),
     "card": ("Tarjeta para compartir", "share-2", "tarjeta.html", "tarjeta.html#m={m}"),
@@ -53,7 +54,7 @@ DEST = {
 }
 # The navigation, in the order and groups of mapa.html.
 NAV = [
-    ("Explorar", ["map", "cmp", "muni", "card", "strat"]),
+    ("Explorar", ["map", "sat", "cmp", "muni", "card", "strat"]),
     ("Dinero público", ["gasto-es", "gasto", "sueldos", "transp"]),
     ("Servicios y movilidad", ["serv", "live"]),
     ("Historia y memoria", ["hist", "elec", "terr", "pers"]),
@@ -78,6 +79,7 @@ PAGES = {
     "personajes.html": {"active": "pers", "also": ["hist", "terr", "muni"]},
     "terrorismo.html": {"active": "terr", "also": ["hist", "pers", "muni"]},
     "vista3d.html": {"active": "3d", "also": ["city", "map"]},
+    "satelite.html": {"active": "sat", "also": ["map", "muni", "3d"]},
 }
 
 MARK = "<!-- shell:%s:%s -->"

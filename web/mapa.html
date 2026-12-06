@@ -58,40 +58,41 @@
   <link rel="preload" href="fonts/geist/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="home/home.css?v=56">
   <link rel="preload" href="data/simple.json?v=59" as="fetch" crossorigin>
-  <script type="module" src="home/home.js?v=85&d=59"></script>
+  <script type="module" src="home/home.js?v=86&d=59"></script>
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
 <h1 class="sr-only">Mapa de España por municipios</h1>
-<header class="mob" id="mob"><a class="word" href="./">España, municipio a municipio</a><button type="button" class="ib" id="msearch" aria-label="Buscar municipio"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-search"/></svg></button><button type="button" class="ib" id="mmenub" aria-label="Abrir el menú" aria-expanded="false" aria-controls="side"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-menu"/></svg></button></header>
+<header class="mob" id="mob"><a class="word" href="./">España, municipio a municipio</a><button type="button" class="ib" id="msearch" aria-label="Buscar municipio"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-search"/></svg></button><button type="button" class="ib" id="mmenub" aria-label="Abrir el menú" aria-expanded="false" aria-controls="side"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-menu"/></svg></button></header>
 <aside class="side" id="side" aria-label="Navegación">
-<div class="side-top"><a class="word" href="./">España, municipio a municipio</a><button type="button" class="ib" id="theme" aria-label="Cambiar el tema" title="Cambiar el tema"><svg class="ic i-sun" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-sun"/></svg><svg class="ic i-moon" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-moon"/></svg></button><button type="button" class="ib" id="sclose" aria-label="Cerrar el menú"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-x"/></svg></button></div>
-<div class="search"><svg class="ic search-ico" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-search"/></svg><input id="q" type="search" placeholder="Busca tu municipio" autocomplete="off" aria-label="Busca tu municipio" aria-keyshortcuts="Control+K /" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-list"><kbd aria-hidden="true">/</kbd><ul class="suggest" id="q-list" role="listbox" aria-label="Municipios encontrados" hidden></ul><div class="sr-only" id="sr-live" aria-live="polite"></div></div>
+<div class="side-top"><a class="word" href="./">España, municipio a municipio</a><button type="button" class="ib" id="theme" aria-label="Cambiar el tema" title="Cambiar el tema"><svg class="ic i-sun" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-sun"/></svg><svg class="ic i-moon" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-moon"/></svg></button><button type="button" class="ib" id="sclose" aria-label="Cerrar el menú"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-x"/></svg></button></div>
+<div class="search"><svg class="ic search-ico" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-search"/></svg><input id="q" type="search" placeholder="Busca tu municipio" autocomplete="off" aria-label="Busca tu municipio" aria-keyshortcuts="Control+K /" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-list"><kbd aria-hidden="true">/</kbd><ul class="suggest" id="q-list" role="listbox" aria-label="Municipios encontrados" hidden></ul><div class="sr-only" id="sr-live" aria-live="polite"></div></div>
 <nav class="snav" id="snav" aria-label="Temas">
 <div><h5>Explorar</h5>
-<a href="mapa.html" id="m-map" aria-current="page"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-map"/></svg>Mapa</a>
-<a href="comparar.html" id="m-cmp"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-arrow-left-right"/></svg>Comparar municipios</a>
-<a href="municipio.html" id="m-muni"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-id-card"/></svg>Ficha de municipio</a>
-<a href="tarjeta.html" id="m-card"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-share-2"/></svg>Tarjeta para compartir</a>
-<a href="estrategia.html" class="m-strat"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-map"/></svg>Mapa de estrategia</a></div>
+<a href="mapa.html" id="m-map" aria-current="page"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-map"/></svg>Mapa</a>
+<a href="satelite.html" id="m-sat"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-satellite"/></svg>Satélite</a>
+<a href="comparar.html" id="m-cmp"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-arrow-left-right"/></svg>Comparar municipios</a>
+<a href="municipio.html" id="m-muni"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-id-card"/></svg>Ficha de municipio</a>
+<a href="tarjeta.html" id="m-card"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-share-2"/></svg>Tarjeta para compartir</a>
+<a href="estrategia.html" class="m-strat"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-map"/></svg>Mapa de estrategia</a></div>
 <div><h5>Dinero público</h5>
-<a href="gasto-espana.html" id="m-gasto-es"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-landmark"/></svg>Gasto municipal</a>
-<a href="gasto.html" id="m-gasto"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-landmark"/></svg>Gasto de Sevilla</a>
-<a href="sueldos.html" id="m-sueldos"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-wallet"/></svg>Sueldos públicos</a>
-<a href="#v=transparencia" id="m-transp"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-eye"/></svg>Transparencia</a></div>
+<a href="gasto-espana.html" id="m-gasto-es"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-landmark"/></svg>Gasto municipal</a>
+<a href="gasto.html" id="m-gasto"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-landmark"/></svg>Gasto de Sevilla</a>
+<a href="sueldos.html" id="m-sueldos"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-wallet"/></svg>Sueldos públicos</a>
+<a href="#v=transparencia" id="m-transp"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-eye"/></svg>Transparencia</a></div>
 <div><h5>Servicios y movilidad</h5>
-<a href="servicios.html" id="m-serv"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-hospital"/></svg>Servicios</a>
-<a href="directo.html" id="m-live"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-radio"/></svg>En directo</a></div>
+<a href="servicios.html" id="m-serv"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-hospital"/></svg>Servicios</a>
+<a href="directo.html" id="m-live"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-radio"/></svg>En directo</a></div>
 <div><h5>Historia y memoria</h5>
-<a href="historia.html#h=722" id="mhist"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-scroll-text"/></svg>Historia de la península</a>
-<a href="#v=elecciones&ey=c2023" id="m-elec"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-vote"/></svg>Elecciones</a>
-<a href="terrorismo.html" id="m-terr"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-shield-alert"/></svg>Terrorismo</a>
-<a href="personajes.html" id="m-pers"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-star"/></svg>Personajes</a></div>
+<a href="historia.html#h=722" id="mhist"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-scroll-text"/></svg>Historia de la península</a>
+<a href="#v=elecciones&ey=c2023" id="m-elec"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-vote"/></svg>Elecciones</a>
+<a href="terrorismo.html" id="m-terr"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-shield-alert"/></svg>Terrorismo</a>
+<a href="personajes.html" id="m-pers"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-star"/></svg>Personajes</a></div>
 <div><h5>Ciudades</h5>
-<a href="ciudad.html#c=41091" id="m-city"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-building-2"/></svg>Sevilla por dentro</a>
-<a href="vista3d.html" id="m-3d"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-mountain"/></svg>Vista 3D</a></div>
+<a href="ciudad.html#c=41091" id="m-city"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-building-2"/></svg>Sevilla por dentro</a>
+<a href="vista3d.html" id="m-3d"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-mountain"/></svg>Vista 3D</a></div>
 </nav>
-<div class="sfoot"><a href="index.html#fuentes" id="m-src" class="sl"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-database"/></svg>Fuentes</a><a href="./" id="m-home" class="sl"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-house"/></svg>Portada</a>
+<div class="sfoot"><a href="index.html#fuentes" id="m-src" class="sl"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-database"/></svg>Fuentes</a><a href="./" id="m-home" class="sl"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-house"/></svg>Portada</a>
 <div class="foot-code"><a href="https://github.com/0xDanielLopez/spain-strategy-map" rel="noopener">Código abierto</a> (<a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/LICENSE" rel="noopener">licencia MIT</a>) · <a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/PRIVACY.md" rel="noopener">Privacidad</a></div></div>
 </aside>
 <div class="scrim" id="scrim" hidden></div>
@@ -100,11 +101,11 @@
 <canvas class="cv" id="cv" aria-hidden="true"></canvas><canvas class="cv" id="cvx" aria-hidden="true"></canvas><canvas class="cv" id="cvt" role="img" aria-label="Mapa de España por municipios"></canvas>
 <div class="ov" id="ov"></div>
 <div class="tip" id="tip" hidden></div>
-<button type="button" class="btn fl" id="lfab" aria-expanded="false" aria-controls="lp" hidden><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-layers"/></svg><span>Capas</span><b id="lfn"></b></button>
+<button type="button" class="btn fl" id="lfab" aria-expanded="false" aria-controls="lp" hidden><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-layers"/></svg><span>Capas</span><b id="lfn"></b></button>
 <section class="lp fl" id="lp" aria-label="Capas del mapa" hidden>
-<button type="button" class="lp-h" id="layers" aria-expanded="true" aria-controls="lpbody"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-layers"/></svg><b>Capas</b><span class="lp-n" id="lpn"></span><svg class="ic chev" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-chevron-down"/></svg></button>
+<button type="button" class="lp-h" id="layers" aria-expanded="true" aria-controls="lpbody"><svg class="ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-layers"/></svg><b>Capas</b><span class="lp-n" id="lpn"></span><svg class="ic chev" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-chevron-down"/></svg></button>
 <div class="lp-b" id="lpbody">
-<div class="lp-q"><svg class="ic lp-qi" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-search"/></svg><input id="lpq" type="search" placeholder="Buscar una capa" autocomplete="off" aria-label="Buscar una capa"></div>
+<div class="lp-q"><svg class="ic lp-qi" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-search"/></svg><input id="lpq" type="search" placeholder="Buscar una capa" autocomplete="off" aria-label="Buscar una capa"></div>
 <div class="lp-act"><button type="button" id="lpall">Mostrar todo</button><button type="button" id="lpnone">Ocultar todo</button></div>
 <div class="lp-list" id="lplist"></div>
 <p class="lp-none" id="lpempty" hidden>Ninguna capa coincide.</p>
@@ -127,7 +128,7 @@
 <div class="bar" id="bar"></div>
 </div>
 <section class="lcard" id="lcard" aria-label="Leyenda">
-<button type="button" class="lc-h" id="lchead" aria-expanded="true" aria-controls="lcbody"><span class="lc-t" id="lctitle">Leyenda</span><svg class="ic chev" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=5#i-chevron-down"/></svg></button>
+<button type="button" class="lc-h" id="lchead" aria-expanded="true" aria-controls="lcbody"><span class="lc-t" id="lctitle">Leyenda</span><svg class="ic chev" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=6#i-chevron-down"/></svg></button>
 <div class="lc-b" id="lcbody"><ul class="legend" id="legend"></ul><p class="lc-m" id="lcmed" hidden></p><p class="lc-s" id="lcsrc" hidden></p></div>
 </section>
 <aside class="panel" id="panel"><button class="p-head" id="phead" aria-controls="pbody" aria-expanded="false"><span id="ptitle">España de un vistazo</span><span id="pval"></span><span id="pcar">▴</span></button><div class="p-body" id="pbody"></div><p class="attr" id="attr"></p></aside>

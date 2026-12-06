@@ -20,6 +20,12 @@ Los emisores del BOJA que no parecen un organismo público se agrupan como "Otro
 comprueba la estructura de cada fichero de salida antes de escribirlo y rechaza claves de persona (también nombre, name, edad, age y víctima en terrorismo.json) y patrones de
 DNI, NIE o NIF. Los tests usan solo datos inventados.
 
+## Qué piden las páginas a otros servidores
+
+- La página Satélite (`satelite.html`) pide las imágenes de la ortofoto directamente a los servidores del Instituto Geográfico
+  Nacional (`www.ign.es`). Como con cualquier imagen, el IGN recibe la dirección IP del navegador y la zona del mapa que se mira.
+  Esta web no le manda nada más.
+
 ## Cómo pedir una retirada
 
 1. Abre una incidencia (Issue) en GitHub de este repositorio.

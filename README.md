@@ -159,7 +159,8 @@ Los ficheros salen en `web/data/city/<id>/` y no tocan los del mapa de España. 
 
 | Datos | Editor | Licencia | Uso |
 |---|---|---|---|
-| [LAU 2024, 1:1 millón](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units) | Eurostat GISCO | © EuroGeographics para los límites administrativos. Uso no comercial, con este aviso visible en el mapa | Tierra y agua, municipios, comunidades autónomas, contorno de la tarjeta (`web/data/silueta/`) |
+| [LAU 2024, 1:1 millón](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units) | Eurostat GISCO | © EuroGeographics para los límites administrativos. Uso no comercial, con este aviso visible en el mapa | Tierra y agua, municipios, comunidades autónomas, contorno de la tarjeta (`web/data/silueta/`), límites de la página Satélite (`web/data/municipios_geo.json`) |
+| [PNOA, ortofoto de máxima actualidad (WMTS)](https://www.ign.es/wmts/pnoa-ma) | Instituto Geográfico Nacional | CC BY 4.0 (scne.es), con la atribución visible en el mapa | Fondo de la página Satélite: cada navegador pide las imágenes directamente al IGN |
 | [ESA WorldCover 10 m 2021 v200](https://esa-worldcover.org/) | Agencia Espacial Europea | CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Zanaga et al. 2022, doi:10.5281/zenodo.7254221 | Cobertura del suelo de cada hexágono |
 | [DERA Hidrografía (superficies de agua)](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/dega/datos-espaciales-de-referencia-de-andalucia-dera) | Instituto de Estadística y Cartografía de Andalucía, Junta de Andalucía | CC BY 4.0. Fuente: Instituto de Estadística y Cartografía de Andalucía, Junta de Andalucía (DERA, Hidrografía) | Agua estrecha (dársenas, cauces) en los mapas de ciudad de Andalucía |
 | [Vías ciclistas y Aparcabicicletas de Sevilla (ide.SEVILLA)](https://www.arcgis.com/home/item.html?id=07194227d220444a95b18f1bdd4cbb43) | Ayuntamiento de Sevilla, Gerencia de Urbanismo (ide.SEVILLA) | Carril bici: CC BY 4.0. Aparcabicicletas: CC BY (la ficha dice 4.0 y enlaza la 3.0). Fuente: Ayuntamiento de Sevilla, ide.SEVILLA | Lentes de carril bici y aparcabicicletas del mapa de ciudad de Sevilla y informe de la ciudad (`web/data/ciudad/41091.json`, página `ciudad.html#c=41091`): kilómetros de carril y aparcabicis por distrito, en las mismas coordenadas que las secciones |
@@ -281,7 +282,8 @@ cd live/worker && node --test test/*.test.mjs
 ## Recursos de terceros (tipografía e iconos)
 
 - **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
-- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 33 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 37 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+- **MapLibre GL JS** 6.21.0, el mapa de la página Satélite, autoalojado en `web/vendor/maplibre-6.21.0/` (los módulos `maplibre-gl.mjs` y `maplibre-gl-worker.mjs` y su CSS, del paquete oficial `maplibre-gl`). Licencia BSD 3-Clause: `web/vendor/maplibre-6.21.0/LICENSE.txt`.
 
 ## Licencia
 
