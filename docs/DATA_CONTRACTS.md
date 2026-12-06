@@ -1602,6 +1602,32 @@ sidebar. The browser loads it lazily, on the first focus of the box, so the fron
 - `check` (FAIL level): the same number of rows and the same codes in the same order as `simple.json`; each row equals the first 5 columns of its `simple.json` row; every province code is in `provinces`;
   41091 is "Sevilla" with a population over 600000.
 
+### municipios_geo.json (municipality outlines in lon/lat)
+
+Builder `pipeline/build/municipios_geo.py` (`uv run python -m pipeline build municipios_geo`; reads the interim `gisco_lau` and `simple.json`). Purpose: the municipality layer of the MapLibre map, in plain WGS84.
+Source: Eurostat GISCO LAU 2024 1:1 million, the same outlines as `silueta/` but not projected.
+
+```jsonc
+{ "type": "FeatureCollection",
+  "features": [{"type": "Feature", "id": 41091, "properties": {"c": "41091"},
+                "geometry": {"type": "Polygon" | "MultiPolygon", "coordinates": [[[-5.99, 37.39], ...]]}}] }
+```
+
+- One feature per municipality code of `simple.json` (8132). `id` = integer of the INE code (MapLibre feature-state needs a number); `properties.c` = the 5-digit string.
+- Coordinates are lon/lat rounded to 4 decimals (about 10 m). Rings are closed (first == last); outer rings counter-clockwise, holes clockwise (RFC 7946). The interim file does not mark holes, so the builder finds them by nesting.
+- Simplification: Douglas-Peucker with `EPS_DEG` degrees, 0 (none) today. A ring with fewer than 4 points after simplification is dropped, never the largest ring of a municipality. Measured (raw / gzip -9 bytes / rings dropped):
+
+| eps (deg) | raw | gzip | rings dropped |
+|---|---|---|---|
+| 0 | 5057229 | 1195260 | 0 |
+| 0.0002 | 4991840 | 1178956 | 0 |
+| 0.0005 | 4739503 | 1109988 | 0 |
+| 0.001 | 4517343 | 1049301 | 1 |
+
+- `check` (FAIL level): the file parses; the feature count and the code set equal `simple.json` munis; every `id` equals `int(properties.c)`; every ring is closed with 4 points or more;
+  every coordinate is inside Spain's bounds (lon -18.5..4.6, lat 27.4..44.0); winding is right; gzip size <= 1,300,000 bytes.
+- Licence: Eurostat GISCO, (c) EuroGeographics, non-commercial use; outside the MIT licence of this project (same notice as `silueta/`).
+
 ### safety.json
 
 ```jsonc
