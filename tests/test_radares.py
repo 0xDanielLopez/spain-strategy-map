@@ -126,7 +126,7 @@ class CommittedFileTest(unittest.TestCase):
 class FrontPageTest(unittest.TestCase):
     def test_layer_is_wired_in_home_js_and_the_version_moved(self):
         js = (ROOT / "web" / "home" / "home.js").read_text(encoding="utf-8")
-        for needle in ("radars: false", "'radars', 'quakes'];", "radars: ['📸', 'Radares de la DGT', '']", "function setRadars", "function drawRadars",
+        for needle in ("radars: false", "'radars', 'quakes', 'gdacs'];", "radars: ['📸', 'Radares de la DGT', '']", "function setRadars", "function drawRadars",
                        "data/radares.json", "setRadars(on)", "radarsAttr()", "drawRadars();"):
             self.assertIn(needle, js)
         self.assertNotIn("\u2014", js)

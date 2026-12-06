@@ -2,7 +2,7 @@
 
 The numbers are counted from the layer files that already exist (simple.json, resources.json, nucleares.json, hospitales.json,
 estaciones.json), with the same filter the page uses to draw each layer, so the panel never shows a number the map does not have.
-The live layers (trains, planes, quakes) have no count and are marked `live`; the layers fetched from a service on the day (petrol
+The live layers (trains, planes, quakes, GDACS alerts) have no count and are marked `live`; the layers fetched from a service on the day (petrol
 stations, weather) have no count either. The page prints nothing for a layer without a count.
 
 Format: see docs/DATA_CONTRACTS.md "capas.json". Only numbers.
@@ -18,8 +18,8 @@ from ..core.store import WEB_DATA, write_web
 REQUIRES = ["simple.json", "resources.json", "nucleares.json", "hospitales.json", "estaciones.json", "radares.json", "recarga.json"]
 PRODUCES = ["capas.json"]
 
-KEYS = ["airports", "ports", "heritage", "trains", "planes", "weather", "energy", "nuclear", "hospitals", "fuel", "chargers", "stations", "radars", "quakes"]
-LIVE = ["trains", "planes", "quakes"]
+KEYS = ["airports", "ports", "heritage", "trains", "planes", "weather", "energy", "nuclear", "hospitals", "fuel", "chargers", "stations", "radars", "quakes", "gdacs"]
+LIVE = ["trains", "planes", "quakes", "gdacs"]
 COUNTED = ["airports", "ports", "heritage", "energy", "nuclear", "hospitals", "stations", "radars", "chargers"]
 
 

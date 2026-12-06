@@ -1271,7 +1271,7 @@ geographic data and derivatives are used under a licence "compatible con CC-BY 4
 
 ### Disaster alerts (GDACS): `GET /gdacs`
 
-Relay route for a future map layer (no page reads it yet). Source: the official GDACS API (Global Disaster Alert and
+Relay route read by the front-page layer "Alertas GDACS (30 días)" (`ly=gdacs`, group "Riesgos" of the Capas panel, `{"live": true}` in `capas.json`). Source: the official GDACS API (Global Disaster Alert and
 Coordination System, European Commission JRC + UN OCHA), endpoint
 `https://www.gdacs.org/gdacsapi/api/Events/geteventlist/eventsbyarea?days=30&geometryArea=<WKT polygon>` (documented in the
 API's Swagger, `gdacs.org/gdacsapi/swagger`; GeoJSON, no key). The polygon is the box lon -19..5, lat 26.5..45, so the
@@ -1299,6 +1299,11 @@ indicative information, not an official alert.
 * Cache: the Cache API of the Worker, 10 min fresh and 6 h last good copy (no KV). If GDACS fails, times out (8 s) or
   answers something that is not a FeatureCollection, the last good copy is served with `"stale": true` and the header
   `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`.
+* Front page: layer "Alertas GDACS (30 días)" (`ly=gdacs`): the page asks `/gdacs` only when the layer is turned on, and again when it is turned on after 5 min (no timer);
+  "Mostrar todo" may turn it on, so it is not in `LAYER_LIVE`. A failed read (network, non-200, no `events` array) calls `layerFailed('gdacs')`. One triangle per event
+  whose point `projection.json` shows in the drawn map (a drought with its point in Austria is not drawn), filled with the GDACS colour of the level (data colours, the same in
+  both themes) and an outline from `--gd-edge`; an event whose `to` is in the past is hollow. Tooltip = type in Spanish, level, dates dd-mm-aaaa (Europe/Madrid) and the GDACS name.
+  The row shows the number of events drawn. Sources line: "Alertas: GDACS (Comisión Europea JRC y ONU OCHA), solo indicativas."
 * Tests: `live/worker/test/gdacs.test.mjs` and `gdacs_fail.test.mjs` with
   `live/worker/test/fixtures/gdacs_eventsbyarea_30d.json` (the real answer of 06-12-2026, byte for byte, 5 events).
 
@@ -1577,7 +1582,7 @@ Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; read
 ```jsonc
 { "meta": {"note": "..."},
   "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
-             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}} }
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}, "gdacs": {"live": true}} }
 ```
 
 - Always the 14 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
