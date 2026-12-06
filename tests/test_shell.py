@@ -20,7 +20,7 @@ def nav_of(html: str, start: str, end: str) -> list[tuple[str, str]]:
     i = html.index(start)
     block = html[i:html.index(end, i)]
     out = []
-    for href, label in re.findall(r'<a [^>]*href="([^"]*)"[^>]*>(?:<svg.*?</svg>)?([^<]+)</a>', block):
+    for href, label in re.findall(r'<a (?:[^>]*? )?href="([^"]*)"[^>]*>(?:<svg.*?</svg>)?([^<]+)</a>', block):
         out.append((html_mod.unescape(label.strip()), html_mod.unescape(href)))
     return out
 
