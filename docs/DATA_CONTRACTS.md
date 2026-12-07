@@ -1307,6 +1307,30 @@ indicative information, not an official alert.
 * Tests: `live/worker/test/gdacs.test.mjs` and `gdacs_fail.test.mjs` with
   `live/worker/test/fixtures/gdacs_eventsbyarea_30d.json` (the real answer of 06-12-2026, byte for byte, 5 events).
 
+### Air quality (MITECO): `GET /aire`
+
+Relay route, no map layer yet (the front page does not read it). Source: the GeoServer WFS of the Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), the one behind its official air-quality viewer: five layers of hourly readings,
+`https://gis.miteco.gob.es/geoserver/evaluacionambiental/ows?service=WFS&version=1.1.0&request=GetFeature&outputFormat=application/json&typeName=evaluacionambiental:ca_vestacion_lecturas_horarias_{NO2,O3,PM10,PM25,SO2}&CQL_FILTER=<one filter per layer, joined by ;>&propertyName=<7 fields>`
+(GeoJSON, no key; WFS 1.1.0 with `typeName`: 2.0.0 with `typeNames` answered 500 on 07-12). Not used: the private backend of the ICA app (`backend.ica.miteco.es`) or any other source.
+Terms: MITECO legal notice (`https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html`, Ley 37/2007 and RD 1495/2011): reuse is allowed citing the source, without suggesting endorsement and keeping the date of the data. It is NOT
+CC BY; never write CC BY for this data. Citation: "MITECO, datos provisionales de las redes autonómicas y locales". The data is provisional, not validated, and comes from regional and local networks of uneven quality: a client must say so.
+
+* `GET /aire` -> `{"source": "MITECO, datos provisionales de las redes autonómicas y locales", "licence_note": text, "provisional": true, "updated": ISO string (when the relay read MITECO), "stale": bool, "stations": [{"id", "code", "name", "lat", "lon", "t", "v", "ti"}]}`,
+  `stations` sorted by `id`. `id` = `cod_estacion_dem` (EU code, `ES1441A`), `code` = `cod_nacional` as a string, `name` trimmed and cut at 80 characters with `...`, `lat`/`lon` 4 decimals (EPSG:4258, the same as WGS84 at this scale),
+  `t` = UTC hour `YYYY-MM-DDTHH:00:00Z` of the newest value of the station, `v` = `{"NO2", "O3", "PM10", "PM25", "SO2"}` in ug/m3 (only the pollutants the station measures; a missing key means no valid reading), `ti` = the hour of a pollutant
+  only when it differs from `t` (a station whose PM10 is at 13Z and NO2 at 12Z has `ti: {"NO2": "...T12:00:00Z"}`).
+* Pollutant: taken from the layer name in the feature id (`ca_vestacion_lecturas_horarias_PM25.fid-...`). `magnitud` is a text in the real data (`NO2`, `O3`, `SO2`, `PM10`, `PM2.5` with a dot) and is not used. `fecha` is a local-looking string
+  (`2026/12/07 11:00:00`); the parser reads `fecha_date`, the ISO UTC instant. The source marks a missing reading with `-9999`, and small negatives (`-0.97`) occur: a value must be a finite number >= 0, otherwise that feature is skipped.
+* Filter (`live/worker/src/aire.js`): window = from 3 whole hours before the current hour (hour-aligned: at 13:57Z the filter is `fecha_date>='2026-12-07T10:00:00Z'`), because the newest hour arrives partially (07-12-2026: 13Z 1 station, 12Z 327, 11Z 490)
+  and the parser keeps, per station and pollutant, the newest value inside the window. The time filter is mandatory: without it each layer returns about 417,000 rows. Stations outside lon -19..5, lat 26.5..45 are dropped (peninsula, Baleares,
+  Canarias, Ceuta, Melilla; the box also holds part of Morocco and Algeria, as in `/gdacs`). A damaged feature is skipped on its own; a body that is not a GeoJSON FeatureCollection is an error, an empty collection is a valid answer.
+* Size and CPU (measured 07-12-2026 in node 22.22.1 on the dev VM, median of 60 runs of `parseAire`, which includes `JSON.parse`): the whole answer with all properties and a 4 h window was 3.87 MB, 6,202 features, 494 stations, about 50 ms.
+  `propertyName` (GeoServer honours it: geometry comes back `null`, the 7 fields `cod_nacional, cod_estacion_dem, latitud_g, longitud_g, nombre, dato, fecha_date` stay) cuts it to 2.09 MB (4 h, 38 ms). The window chosen is 3 h:
+  1.51 MB, 4,491 features, 492 stations, about 30 ms. A 2 h window would be 0.93 MB and about 19 ms but leaves stations out when the newest hours are still partial. Not under 15 ms: the route is cached 30 min, so it parses at most 48 times a day.
+* Cache: the Cache API of the Worker, 30 min fresh and 6 h last good copy (no KV); at most 48 upstream requests a day. If MITECO fails, times out (8 s) or answers something that is not a FeatureCollection, the last good copy is served
+  with `"stale": true` and the header `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`.
+* Tests: `live/worker/test/aire.test.mjs` and `aire_fail.test.mjs` with `live/worker/test/fixtures/miteco_wfs_aire_excerpt.json` (40 features of the real answer of 07-12-2026, unedited, in the original envelope).
+
 ### Road incidents (DGT): `GET /traffic`
 
 Relay route read by the front-page layer "Incidencias de tráfico (DGT)" (`ly=traffic`, group "Tráfico" of the Capas panel, `{"live": true}` in `capas.json`). Source: the active road incidents of the DGT (Dirección General

@@ -4,6 +4,7 @@ import { CITIES } from "./cities.js";
 import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
 import { parseQuakes, QUAKES_URL, QUAKES_SOURCE, QUAKES_LICENCE } from "./quakes.js";
 import { parseGdacs, GDACS_URL, GDACS_SOURCE } from "./gdacs.js";
+import { parseAire, aireUrl, AIRE_SOURCE, AIRE_LICENCE_NOTE } from "./aire.js";
 import { parseTraffic, TRAFFIC_URL, TRAFFIC_SOURCE } from "./traffic.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
@@ -149,6 +150,21 @@ async function buildGdacs() {
   }
 }
 
+// MITECO hourly air quality (GeoServer WFS, GeoJSON, no key): latest value per station and pollutant. Cache API only, never KV.
+async function buildAire() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const now = new Date();
+    const res = await fetch(aireUrl(now), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const { stations } = parseAire(await res.text(), now);
+    return { source: AIRE_SOURCE, licence_note: AIRE_LICENCE_NOTE, provisional: true, updated: now.toISOString(), stale: false, stations };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // DGT road incidents (DATEX II v3.7 XML, no key). Cache API only, never KV.
 async function buildTraffic() {
   const ctl = new AbortController();
@@ -171,6 +187,10 @@ const ROUTES = {
   "/gdacs": {
     fresh: 600, // 10 min
     build: buildGdacs,
+  },
+  "/aire": {
+    fresh: 1800, // 30 min: the source is hourly; at most 48 upstream requests a day
+    build: buildAire,
   },
   "/quakes": {
     fresh: 300, // 5 min; the IGN edge sends s-maxage=120 but was seen serving a copy 56 min old, so "updated" is when the relay read it, not when the IGN last changed
