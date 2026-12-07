@@ -1,0 +1,83 @@
+/* Flota del Estado (flota.html): the map variant. Loaded after ciudad.css and informe.css. */
+:root{--fa:#0f766e;--fb:#b45309;--fc:#6d4bd1;--land:#e4e8e3;--land-es:#cfd8d3;--land-line:#c4ccc8;--sea-map:#eef3f2;--loose:#16211f}
+html[data-theme="dark"]{--fa:#2cc4b0;--fb:#f0a43a;--fc:#a98bff;--land:#23282c;--land-es:#2f363a;--land-line:#3a4146;--sea-map:#14181b;--loose:#e9ece8}
+.fl-notice{display:inline-flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:4px 0 0;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:13px;color:var(--muted)}
+.fl-notice b{color:var(--ink);font-weight:600}
+.fl-type{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fl-type i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.fl-type.t-a i{background:var(--fa)}.fl-type.t-b i{background:var(--fb)}.fl-type.t-c i{background:var(--fc)}
+.fl-leg{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin:8px 0}
+.fl-leg .loose-k{display:inline-flex;align-items:center;gap:6px}
+.fl-leg .loose-k svg{width:14px;height:14px}
+.fl-map{display:block;width:100%;height:auto;background:var(--sea-map);border:1px solid var(--line);border-radius:12px}
+.fl-map .land{fill:var(--land);stroke:var(--land-line);stroke-width:.6;vector-effect:non-scaling-stroke}
+.fl-map .land.es{fill:var(--land-es)}
+.fl-map .ep{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.fl-map .ep.t-a{stroke:var(--fa)}.fl-map .ep.t-b{stroke:var(--fb)}.fl-map .ep.t-c{stroke:var(--fc)}
+.fl-map .ep.dim{opacity:.18}
+.fl-map .ep.on{stroke-width:4}
+/* end dots and loose rings keep their size on screen whatever the crop: zero-length round lines with a non-scaling stroke */
+.fl-map .end,.fl-map .end-ring,.fl-map .loose,.fl-map .loose-in{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.fl-map .end-ring{stroke:var(--surface);stroke-width:11}
+.fl-map .end{stroke-width:7}
+.fl-map .end.t-a{stroke:var(--fa)}.fl-map .end.t-b{stroke:var(--fb)}.fl-map .end.t-c{stroke:var(--fc)}
+.fl-map .ep.dim~.end,.fl-map .ep.dim~.end-ring{opacity:.18}
+.fl-map .loose{stroke:var(--loose);stroke-width:11}
+.fl-map .loose-in{stroke:var(--sea-map);stroke-width:6.5}
+.fl-map .hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;cursor:pointer}
+.fl-map .lbl{font:600 11px var(--text,system-ui);fill:var(--muted);paint-order:stroke;stroke:var(--sea-map);stroke-width:3px}
+.fl-rules{margin:0;padding-left:20px;display:grid;gap:6px;max-width:72ch}
+.fl-rules li{line-height:1.5}
+.fl-state{display:inline-block;font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.fl-state.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.fl-nums{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fl-not{color:var(--muted);font-size:13px}
+.mqb-chips{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:12px;align-items:center}
+.mqb-chips .chips{margin-bottom:0}
+.mqb-lab{font-size:13px;color:var(--muted)}
+.mqb-card{max-height:none;align-self:start}
+.mqb-card h3{margin-top:0}
+.mqb-card .kv{list-style:none;margin:10px 0 0;padding:0}
+.mqb-card .kv li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mqb-card .kv li:last-child{border-bottom:0}
+.mqb-card .kv b{font-weight:600;text-align:right}
+.mqb-card .big{font:700 34px/1.1 var(--head);margin:4px 0 2px}
+.mqb-card .hint{font-size:13px;color:var(--muted);margin:12px 0 0}
+.mqb-clear{margin-top:14px;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 16px;font:inherit;font-size:14px;cursor:pointer}
+.mqb-clear:hover{background:var(--accent-soft)}
+.mqb-map .fl-map{cursor:default}
+.mqb-tw{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:16px}
+.mqb-tw table{width:100%;border-collapse:collapse;font-size:14px}
+.mqb-tw th,.mqb-tw td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:middle}
+.mqb-tw thead th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--bg)}
+.mqb-tw tbody tr:last-child td{border-bottom:0}
+.mqb-tw tbody tr:hover,.mqb-tw tbody tr.on{background:var(--accent-soft)}
+.mqb-tw .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mqb-pick{display:inline-flex;align-items:center;min-height:40px;border:1px solid transparent;background:none;border-radius:999px;padding:0 10px;margin:-6px -10px;font:inherit;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer;white-space:nowrap}
+.mqb-pick:hover{border-color:var(--line)}
+.mqb-pick[aria-pressed="true"]{background:var(--accent);color:#fff}
+.mqb-pick:focus-visible,.mqb-clear:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mqb-tw .fl-type{margin-right:6px}
+.mqb-empty{padding:18px;color:var(--muted)}
+@media (max-width:760px){
+ .mqb-tw table,.mqb-tw tbody,.mqb-tw tr,.mqb-tw td{display:block;width:100%}
+ .mqb-tw thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .mqb-tw tr{padding:10px 14px;border-bottom:1px solid var(--line)}
+ .mqb-tw tbody tr:last-child{border-bottom:0}
+ .mqb-tw td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
+ .mqb-tw td::before{content:attr(data-l);color:var(--muted);font-size:12px;text-align:left;flex:none}
+ .mqb-tw td.first{justify-content:flex-start}
+ .mqb-tw td.first::before{content:none}
+ .mqb-tw .num{text-align:right}
+ .mqb-tw td.first .mqb-pick{margin:0}
+}
+.mqb-tw caption{text-align:left;padding:12px 12px 4px;caption-side:top}
+@media (max-width:760px){.mqb-tw caption{display:block;width:100%}.mqb-chips .chip{min-height:40px}.mqb-map .fl-map .hit{stroke-width:8}}
+.mqb-tw .fl-not{white-space:nowrap}
+.mqb-tw tbody tr[data-ep]{cursor:pointer}
+html[data-theme=dark] .mqb-pick[aria-pressed=true]{color:#08201c}
+.chip[aria-pressed="true"] .fl-type i{box-shadow:0 0 0 2px #fff,0 0 0 3px #08201c}
+.fl-state-msg{padding:48px 0;color:var(--muted)}
+.fl-err{padding:48px 0}
+.fl-fuera{color:var(--muted);font-size:13px}
+.band .back{min-height:40px;box-sizing:border-box;display:inline-flex;align-items:center}

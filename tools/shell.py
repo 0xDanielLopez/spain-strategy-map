@@ -38,6 +38,7 @@ DEST = {
     "gasto": ("Gasto de Sevilla", "landmark", "gasto.html", None),
     "sueldos": ("Sueldos públicos", "wallet", "sueldos.html", "sueldos.html#m={m}"),
     "transp": ("Transparencia", "eye", "mapa.html#v=transparencia", None),
+    "flota": ("Flota del Estado", "plane", "flota.html", None),
     "serv": ("Servicios", "hospital", "servicios.html", "servicios.html#m={m}"),
     "live": ("En directo", "radio", "directo.html", None),
     "hist": ("Historia de la península", "scroll-text", "historia.html#h=722", None),
@@ -55,7 +56,7 @@ DEST = {
 # The navigation, in the order and groups of mapa.html.
 NAV = [
     ("Explorar", ["map", "sat", "cmp", "muni", "card", "strat"]),
-    ("Dinero público", ["gasto-es", "gasto", "sueldos", "transp"]),
+    ("Dinero público", ["gasto-es", "gasto", "sueldos", "transp", "flota"]),
     ("Servicios y movilidad", ["serv", "live"]),
     ("Historia y memoria", ["hist", "elec", "terr", "pers"]),
     ("Ciudades", ["city", "3d"]),
@@ -79,6 +80,7 @@ PAGES = {
     "personajes.html": {"active": "pers", "also": ["hist", "terr", "muni"]},
     "terrorismo.html": {"active": "terr", "also": ["hist", "pers", "muni"]},
     "vista3d.html": {"active": "3d", "also": ["city", "map"]},
+    "flota.html": {"active": "flota", "also": ["transp", "live", "gasto-es"]},
     "satelite.html": {"active": "sat", "also": ["map", "muni", "3d"]},
 }
 

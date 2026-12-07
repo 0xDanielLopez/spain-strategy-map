@@ -25,6 +25,7 @@ DNI, NIE o NIF. Los tests usan solo datos inventados.
 - La página Satélite (`satelite.html`) pide las imágenes de la ortofoto directamente a los servidores del Instituto Geográfico
   Nacional (`www.ign.es`). Como con cualquier imagen, el IGN recibe la dirección IP del navegador y la zona del mapa que se mira.
   Esta web no le manda nada más.
+- La página Flota del Estado (`flota.html`) pide los vuelos al relé de la web (`spain-strategy-map-live.daniel-l-pez.workers.dev`, ruta `/flota`), como `directo.html`, y cada 5 minutos mientras está visible. El relé solo lee su almacén; no recibe nada tuyo salvo lo que lleva cualquier petición (tu dirección IP). La página solo muestra aeronaves y organismos: ni personas, ni pasajeros, ni nombres.
 
 ## Cómo pedir una retirada
 

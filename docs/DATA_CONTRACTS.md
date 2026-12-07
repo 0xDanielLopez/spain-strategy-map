@@ -2473,3 +2473,25 @@ Built by `pipeline/build/informe.py` (`uv run python -m pipeline build informe`;
 - **Reproduction** (`meta.reproduction`): the same computation over ALL municipalities equals `simple.json` `nation[k].value` for 23 indicators (the build fails otherwise). `rent_change` (INE's own national index) and `interior_balance` (0 by definition) are `note` with their reason.
 - **Privacy**: no person is named (Personajes only as counts; terrorismo only national totals, with the file's own yearly totals as they are in `terrorismo.json`, no names, no per-act detail, no municipal figure); no URL (the only absolute URL allowed in the repo is the site's own); no ideological bloc.
 - **Checks** (`informe.check`, run by `pipeline check`, FAIL level): the reproduction above; every comunidad has every indicator and every indicator a method; the comunidades add up to the national population; 19 comunidades, 8132 municipalities and 52 provinces all assigned; Congreso 2023 seats add up to 350 and equal `historia_votos.json` per group; terrorismo totals and yearly counts equal `terrorismo.json`; hospitals by ownership equal `hospitales.json`; El Cabril is described as a store; no string equals or contains (as a whole word) a name of `personajes.json`; no URL or em dash; under 150 kB. NOTE lines list the two reproduction exceptions.
+
+### flota_mapa.json
+
+Outline of the countries around Spain for the map of the "Flota del Estado" page (`web/flota.html`). Built by `pipeline/build/flota_mapa.py`
+(REQUIRES `natural_earth`; reads the raw `ne_50m_admin_0_countries.geojson` of the pinned release). Public domain, deterministic, under
+200 kB (`check` fails above). Only the polygons that touch `bbox` widened by 2 degrees; coordinates at 3 decimals, rings simplified
+with Douglas-Peucker at 0,02 degrees, no ring of fewer than 4 points. The page draws it (equirectangular, x scaled by cos 37 degrees)
+and also names the country under a point ("sobre Francia"), so holes are kept.
+
+```jsonc
+{"version": 1,
+ "bbox": [-20.5, 25.5, 21.5, 47.5],          // lon min, lat min, lon max, lat max of the drawn map
+ "attribution": "Natural Earth (dominio público)",
+ "countries": [{"n": "España",               // NAME_ES
+                "es": true,                   // ISO_A2 == "ES"
+                "p": [[[[lon, lat], ...],     // one polygon: exterior ring first, then the holes
+                       [[lon, lat], ...]],
+                      ...]}]}                 // MultiPolygon = several polygons
+```
+
+- **Checks** (`check_flota_mapa`, FAIL level): valid JSON, version 1, the bbox above, the attribution, exactly one country with `es`, every ring with 4 or more
+  points whose coordinates are numbers (the range is not checked), under 200 kB, no em dash.

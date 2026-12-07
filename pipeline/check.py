@@ -1631,6 +1631,35 @@ def _check_simple_points(r: Report, web_dir: Path, doc: dict) -> None:
     (r.ok if ok else r.fail)("simple.json: Madrid airport and Barcelona port lie within 25 units of their municipality")
 
 
+def check_flota_mapa(r: Report, web_dir: Path) -> None:
+    """flota_mapa.json (outline of the Flota del Estado map), only when the file exists: shape, attribution, one Spain, rings, size."""
+    path = web_dir / "flota_mapa.json"
+    if not path.exists():
+        return
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        r.fail(f"flota_mapa.json: invalid JSON ({exc})")
+        return
+    size = path.stat().st_size
+    (r.ok if size < 200_000 else r.fail)(f"flota_mapa.json: {size / 1e3:.0f} kB (limit 200 kB)")
+    if not need_keys(r, "flota_mapa.json", doc, ["version", "bbox", "attribution", "countries"]):
+        return
+    (r.ok if doc["version"] == 1 and doc["bbox"] == [-20.5, 25.5, 21.5, 47.5] else r.fail)("flota_mapa.json: version 1 and the drawn bbox")
+    (r.ok if doc["attribution"] == "Natural Earth (dominio público)" else r.fail)("flota_mapa.json: Natural Earth attribution")
+    countries = doc["countries"] if isinstance(doc["countries"], list) else []
+    spain = [c for c in countries if isinstance(c, dict) and c.get("es") is True]
+    (r.ok if len(spain) == 1 and countries else r.fail)(f"flota_mapa.json: {len(countries)} countries, exactly one with es ({len(spain)})")
+    bad = []
+    for c in countries:
+        for poly in c.get("p", []) if isinstance(c, dict) else []:
+            for ring in poly:
+                if len(ring) < 4 or any(not (isinstance(q, list) and len(q) == 2 and is_num(q[0]) and is_num(q[1])) for q in ring):
+                    bad.append(c.get("n"))
+    (r.ok if not bad and countries else r.fail)("flota_mapa.json: every ring has 4 or more numeric points" + (f" (bad: {sorted(set(map(str, bad)))[:3]})" if bad else ""))
+    (r.ok if "\u2014" not in path.read_text(encoding="utf-8") else r.fail)("flota_mapa.json: no em dash")
+
+
 def check_lens_series(r: Report, web_dir: Path) -> None:
     """lens_series.json (year slider data), only when the file exists: years ascending, array lengths, the latest
     year of every series against the current lens of lenses.json, file size."""
@@ -1734,6 +1763,7 @@ def run(web_dir: Path = WEB_DATA, interim_dir: Path = INTERIM, quiet: bool = Fal
     check_silueta(r, web_dir)
     check_simple_series(r, web_dir)
     check_sueldos(r, web_dir, source_ids)
+    check_flota_mapa(r, web_dir)
     return r
 
 
