@@ -1,7 +1,8 @@
 /* Satélite: the IGN orthophoto with the municipality outlines (MapLibre). The page fills the space next to the shell sidebar.
    The photo looks the same in both themes; the controls follow the theme. */
 :root{--bg:#f7f8f6;--surface:#fff;--ink:#16211f;--muted:#5b6b68;--line:#dfe5e2;--accent:#0f766e;--accent-soft:#d6efeb;--sea:#eef1ed;--sat-line:rgba(255,255,255,.78);--sat-case:rgba(10,14,16,.55);--sat-sel:#ffd84d;--sat-sel-case:rgba(10,14,16,.85)}
-body.sat{overflow:hidden}
+*,*::before,*::after{box-sizing:border-box}
+body.sat{margin:0;overflow:hidden}
 .sat .skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:8px}
 .sat .skip:focus{top:8px}
 .sat .top .word{color:inherit;text-decoration:none;font:700 15px/1.2 var(--head);white-space:nowrap}
@@ -12,7 +13,12 @@ body.sat{overflow:hidden}
 .sat-terr button{font:500 13px/1 var(--text);color:var(--ink);background:none;border:0;border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap}
 .sat-terr button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#fff)}
 .sat-terr button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.sat-card{position:absolute;left:12px;bottom:28px;z-index:3;width:min(340px,calc(100% - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.sat-base{position:absolute;top:60px;left:12px;z-index:3;display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+.sat-base[hidden]{display:none}
+.sat-base button{font:500 13px/1 var(--text);color:var(--ink);background:none;border:0;border-radius:999px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.sat-base button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#fff)}
+.sat-base button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sat-card{position:absolute;left:12px;bottom:28px;z-index:3;width:min(374px,calc(100% - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
 .sat-card h2{font:600 20px/1.2 var(--head);margin:0 0 2px}
 .sat-sub{margin:0 0 10px;color:var(--muted);font-size:13px}
 .sat-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
@@ -37,6 +43,8 @@ html[data-theme="dark"] .sat .maplibregl-ctrl-attrib-button{filter:invert(1)}
   .sat-card h2{font-size:18px}
   .sat-terr{top:8px;left:8px}
   .sat-terr button{padding:8px 10px;font-size:12px}
+  .sat-base{top:54px;left:8px}
+  .sat-base button{padding:8px 10px;font-size:12px}
   .sat .maplibregl-ctrl-bottom-right{bottom:auto;top:0}
   .sat .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin:8px 8px 0 0}
   .sat .maplibregl-ctrl-top-right{display:none}

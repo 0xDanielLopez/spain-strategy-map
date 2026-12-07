@@ -7,12 +7,17 @@ import { shell } from '../shell/shell.js?v=1';
 const $ = (id) => document.getElementById(id);
 const ORTO = 'https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&VERSION=1.0.0&Layer=OI.OrthoimageCoverage&Style=default'
   + '&Format=image/jpeg&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}';
+const IGNB = (layer, fmt = 'png') => 'https://www.ign.es/wmts/ign-base?request=GetTile&service=WMTS&VERSION=1.0.0&Layer=' + layer + '&Style=default'
+  + '&Format=image/' + fmt + '&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}';
+const CALLEJERO = 'Callejero: <a href="https://www.ign.es/" rel="noopener">IGN Base</a> (CC BY 4.0 scne.es)';
+// the three views (owner's choice 06-12): the clean photo, the photo with IGN Base streets and names, the grey street map
+const VIEWS = [['foto', 'Foto'], ['calles', 'Foto con calles'], ['gris', 'Callejero']];
 const GEO = new URL('../data/municipios_geo.json?v=1', import.meta.url).href;
 const NAMES = new URL('../data/buscar.json?v=1', import.meta.url).href; // the same URL as the sidebar search: one download
 const TERR = { pen: [[-9.6, 35.1], [4.6, 43.9]], can: [[-18.3, 27.5], [-13.3, 29.5]] };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width:1099px)');
-const S = { map: null, sel: null, hover: null, boxes: new Map(), rows: new Map(), prov: {}, ready: false, tileErr: 0 };
+const S = { map: null, sel: null, hover: null, boxes: new Map(), rows: new Map(), prov: {}, ready: false, tileErr: 0, grisErr: 0 };
 const css = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || fb;
 const code5 = (id) => String(id).padStart(5, '0');
 const isCanarias = (c) => c.startsWith('35') || c.startsWith('38');
@@ -46,16 +51,20 @@ function theme() {
     selCase: css('--sat-sel-case', 'rgba(10,14,16,.85)') };
 }
 
+const dark = () => document.documentElement.getAttribute('data-theme') !== 'light';
+function grisPaint() { return dark() ? { 'raster-brightness-min': 0.92, 'raster-brightness-max': 0.08, 'raster-hue-rotate': 180 } : { 'raster-brightness-min': 0, 'raster-brightness-max': 1, 'raster-hue-rotate': 0 }; }
 function layers(t) {
   const none = ['==', ['id'], -1];
   const out = [
     { id: 'orto', type: 'raster', source: 'orto' },
+    { id: 'gris', type: 'raster', source: 'gris', layout: { visibility: 'none' }, paint: grisPaint() },
     { id: 'm-hit', type: 'fill', source: 'm', paint: { 'fill-color': '#000', 'fill-opacity': 0 } },
   ];
   // every outline: from zoom 6, gone past zoom 13 (the 1:1 million lines drift from the photo up close)
   const fade = ['interpolate', ['linear'], ['zoom'], 5.5, 0, 6.5, 1, 12, 1, 13, 0];
   out.push({ id: 'm-case', type: 'line', source: 'm', paint: { 'line-color': t.cas, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6, 12, 3], 'line-opacity': fade } });
   out.push({ id: 'm-line', type: 'line', source: 'm', paint: { 'line-color': t.line, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 1.2], 'line-opacity': fade } });
+  out.push({ id: 'calles', type: 'raster', source: 'calles', layout: { visibility: 'none' } }); // roads and names above the thin limits
   out.push({ id: 'm-hover', type: 'line', source: 'm', filter: none, paint: { 'line-color': t.line, 'line-width': 2.5 } });
   out.push({ id: 'm-sel-case', type: 'line', source: 'm', filter: none, paint: { 'line-color': t.selCase, 'line-width': 6 } });
   out.push({ id: 'm-sel', type: 'line', source: 'm', filter: none, paint: { 'line-color': t.sel, 'line-width': 3 } });
@@ -63,14 +72,18 @@ function layers(t) {
 }
 
 function repaint() {
-  const m = S.map; if (!m || !m.isStyleLoaded()) return;
+  // S.ready, not isStyleLoaded(): that one is false while any tile loads, so a view or theme change made mid-pan was lost
+  const m = S.map; if (!m || !S.ready) return;
   const t = theme();
-  m.setPaintProperty('m-case', 'line-color', t.cas); m.setPaintProperty('m-line', 'line-color', t.line); m.setPaintProperty('m-hover', 'line-color', t.line);
+  const lightMap = S.base === 'gris' && !dark();
+  m.setPaintProperty('m-case', 'line-color', lightMap ? 'rgba(0,0,0,0)' : t.cas); m.setPaintProperty('m-line', 'line-color', lightMap ? 'rgba(22,33,31,.55)' : t.line);
+  m.setPaintProperty('m-hover', 'line-color', lightMap ? '#16211f' : t.line);
   m.setPaintProperty('m-sel-case', 'line-color', t.selCase); m.setPaintProperty('m-sel', 'line-color', t.sel);
+  for (const [k, v] of Object.entries(grisPaint())) m.setPaintProperty('gris', k, v);
 }
 
 function setTerr(key) { document.querySelectorAll('.sat-terr button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.terr === key))); }
-function pad() { return narrow.matches ? { top: 60, bottom: 170, left: 24, right: 24 } : { top: 70, bottom: 70, left: 380, right: 70 }; }
+function pad() { return narrow.matches ? { top: 104, bottom: 170, left: 24, right: 24 } : { top: 70, bottom: 70, left: 400, right: 70 }; }
 
 function goTerr(key) {
   setTerr(key);
@@ -122,6 +135,8 @@ async function main() {
       container: 'sat-map',
       style: { version: 8, sources: {
         orto: { type: 'raster', tiles: [ORTO], tileSize: 256, maxzoom: 19, attribution: 'Ortofoto: <a href="https://pnoa.ign.es/" rel="noopener">PNOA</a>, <a href="https://www.ign.es/" rel="noopener">IGN</a> (CC BY 4.0 scne.es)' },
+        gris: { type: 'raster', tiles: [IGNB('IGNBase-gris', 'jpeg')], tileSize: 256, maxzoom: 20, attribution: CALLEJERO },
+        calles: { type: 'raster', tiles: [IGNB('IGNBaseOrto')], tileSize: 256, maxzoom: 20, attribution: CALLEJERO },
         m: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Límites: Eurostat GISCO, © EuroGeographics para los límites administrativos' },
       }, layers: layers(theme()) },
       bounds: TERR.pen, fitBoundsOptions: { padding: 16 }, maxBounds: [[-24, 24], [9, 47]], minZoom: 4, maxZoom: 19,
@@ -139,6 +154,8 @@ async function main() {
   // on a phone the credits start folded behind their (i) button, so they never cover the territory buttons
   if (narrow.matches) map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   map.on('error', (ev) => { // a missing photo tile is not a page error: count them and say so if the IGN stops answering
+    if (ev && ev.sourceId === 'calles') return; // a street tile missing over the photo: the photo and the lines still work
+    if (ev && ev.sourceId === 'gris') { if (++S.grisErr === 12 && S.base === 'gris') state('El callejero del IGN no responde ahora mismo. La foto sigue en «Foto».'); return; }
     if (ev && ev.sourceId === 'orto') { if (++S.tileErr === 12) state('La ortofoto del IGN no responde ahora mismo. Los límites siguen aquí.'); return; }
     if (!S.ready) state('No se pudo pintar el mapa.');
   });
@@ -157,6 +174,24 @@ async function main() {
   map.on('mouseout', () => { $('sat-tip').hidden = true; S.hover = null; map.setFilter('m-hover', ['==', ['id'], -1]); });
   map.on('click', (e) => { const f = map.queryRenderedFeatures(e.point, { layers: ['m-hit'] })[0]; if (f) select(code5(f.id), { fly: map.getZoom() < 9 }); });
   const c = hashCode(); if (c) select(c, { push: false });
+  baseControl(); setBase('foto'); // always the clean photo on entry; the view is never written to the URL
+}
+function setBase(b) {
+  S.base = b;
+  if (b !== 'gris' && S.grisErr >= 12) state(''); // the street-map warning only stays on its own view
+  const vis = { orto: b !== 'gris', gris: b === 'gris', calles: b === 'calles' };
+  for (const [id, on] of Object.entries(vis)) S.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  document.querySelectorAll('.sat-base button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.base === b)));
+  repaint();
+}
+function baseControl() {
+  const g = $('sat-base');
+  for (const [k, label] of VIEWS) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.base = k; b.textContent = label; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => S.map && setBase(k));
+    g.append(b);
+  }
+  g.hidden = false;
 }
 
 shell.onPick((code) => select(String(code)));
