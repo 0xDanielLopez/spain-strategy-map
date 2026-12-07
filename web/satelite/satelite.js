@@ -11,6 +11,8 @@ const IGNB = (layer, fmt = 'png') => 'https://www.ign.es/wmts/ign-base?request=G
   + '&Format=image/' + fmt + '&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}';
 const CALLEJERO = 'Callejero: <a href="https://www.ign.es/" rel="noopener">IGN Base</a> (CC BY 4.0 scne.es)';
 // the three views (owner's choice 06-12): the clean photo, the photo with IGN Base streets and names, the grey street map
+const ORTO_DOWN = 'La ortofoto del IGN no responde ahora mismo. Los límites siguen aquí.';
+const GRIS_DOWN = 'El callejero del IGN no responde ahora mismo. La foto sigue en «Foto».';
 const VIEWS = [['foto', 'Foto'], ['calles', 'Foto con calles'], ['gris', 'Callejero']];
 const GEO = new URL('../data/municipios_geo.json?v=1', import.meta.url).href;
 const NAMES = new URL('../data/buscar.json?v=1', import.meta.url).href; // the same URL as the sidebar search: one download
@@ -136,7 +138,8 @@ async function main() {
       style: { version: 8, sources: {
         orto: { type: 'raster', tiles: [ORTO], tileSize: 256, maxzoom: 19, attribution: 'Ortofoto: <a href="https://pnoa.ign.es/" rel="noopener">PNOA</a>, <a href="https://www.ign.es/" rel="noopener">IGN</a> (CC BY 4.0 scne.es)' },
         gris: { type: 'raster', tiles: [IGNB('IGNBase-gris', 'jpeg')], tileSize: 256, maxzoom: 20, attribution: CALLEJERO },
-        calles: { type: 'raster', tiles: [IGNB('IGNBaseOrto')], tileSize: 256, maxzoom: 20, attribution: CALLEJERO },
+        // IGNBaseOrto only has tiles inside -19..5 E, 27..44 N (its GetCapabilities TileMatrixLimits): no requests outside, they answer 400
+        calles: { type: 'raster', tiles: [IGNB('IGNBaseOrto')], tileSize: 256, maxzoom: 20, bounds: [-18.99, 27.01, 4.99, 43.99], attribution: CALLEJERO },
         m: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Límites: Eurostat GISCO, © EuroGeographics para los límites administrativos' },
       }, layers: layers(theme()) },
       bounds: TERR.pen, fitBoundsOptions: { padding: 16 }, maxBounds: [[-24, 24], [9, 47]], minZoom: 4, maxZoom: 19,
@@ -155,10 +158,11 @@ async function main() {
   if (narrow.matches) map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   map.on('error', (ev) => { // a missing photo tile is not a page error: count them and say so if the IGN stops answering
     if (ev && ev.sourceId === 'calles') return; // a street tile missing over the photo: the photo and the lines still work
-    if (ev && ev.sourceId === 'gris') { if (++S.grisErr === 12 && S.base === 'gris') state('El callejero del IGN no responde ahora mismo. La foto sigue en «Foto».'); return; }
-    if (ev && ev.sourceId === 'orto') { if (++S.tileErr === 12) state('La ortofoto del IGN no responde ahora mismo. Los límites siguen aquí.'); return; }
+    if (ev && ev.sourceId === 'gris') { if (++S.grisErr === 12 && S.base === 'gris') state(GRIS_DOWN); return; }
+    if (ev && ev.sourceId === 'orto') { if (++S.tileErr === 12) state(ORTO_DOWN); return; }
     if (!S.ready) state('No se pudo pintar el mapa.');
   });
+  map.on('sourcedata', (ev) => { if (ev.sourceId === 'gris' && ev.tile) S.grisErr = 0; }); // count failures in a row, not since the page opened
   const loaded = new Promise((r) => map.once('load', r));
   const [geo, names] = await Promise.all([
     fetch(GEO).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
@@ -178,7 +182,7 @@ async function main() {
 }
 function setBase(b) {
   S.base = b;
-  if (b !== 'gris' && S.grisErr >= 12) state(''); // the street-map warning only stays on its own view
+  if (b !== 'gris' && S.grisErr >= 12) state(S.tileErr >= 12 ? ORTO_DOWN : ''); // the street-map warning only stays on its own view
   const vis = { orto: b !== 'gris', gris: b === 'gris', calles: b === 'calles' };
   for (const [id, on] of Object.entries(vis)) S.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   document.querySelectorAll('.sat-base button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.base === b)));

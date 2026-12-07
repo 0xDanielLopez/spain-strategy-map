@@ -86,6 +86,7 @@ class SatelitePageTest(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn("ev.sourceId === 'calles') return", JS)  # a missing street tile over the photo is not a page error
         self.assertIn("El callejero del IGN no responde", JS)  # the grey map alone: say so, like the photo
+        self.assertIn("bounds: [-18.99, 27.01, 4.99, 43.99]", JS)  # IGNBaseOrto answers 400 outside its tile limits
 
     def test_view_stays_out_of_the_url(self):
         for bad in ("URLSearchParams", "location.search", "window.__sat", "VARIANT", "jumpTo"):
