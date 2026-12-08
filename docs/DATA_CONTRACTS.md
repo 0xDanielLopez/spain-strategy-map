@@ -2501,3 +2501,23 @@ and also names the country under a point ("sobre Francia"), so holes are kept.
 
 - **Checks** (`check_flota_mapa`, FAIL level): valid JSON, version 1, the bbox above, the attribution, exactly one country with `es`, every ring with 4 or more
   points whose coordinates are numbers (the range is not checked), under 200 kB, no em dash.
+
+### satelite/<layer>.json
+
+The six point layers of the satellite map (`web/satelite.html`) with real lon/lat: `heritage`, `airports`, `ports`, `stations`, `energy`, `nuclear`, one file each in `web/data/satelite/`. Built by `pipeline/build/satelite_puntos.py` (`uv run python -m pipeline build satelite_puntos`). Each layer re-reads the interim source the world map used and keeps its coordinates (never invented), and every object is matched in order to the object of `infrastructure.json`, `wonders.json`, `resources.json`, `estaciones.json` or `nucleares.json`, so the counts equal `capas.json` and the names are the web names (a mismatch stops the build). lon/lat at 5 decimals. Deterministic. Municipality figures are NOT here: `simple.json` holds population (`meta.years.population`), density and income (`meta.years.income`), per municipality in `munis.rows`.
+
+```jsonc
+{"meta": {"layer": "energy", "count": 185, "attribution": "..."},   // attribution = the credit line of the same layer on the world map
+ "items": [{"name": "...", "lon": -3.57225, "lat": 40.49341, ...}]}
+// extra fields per layer:
+//   heritage  kind ("Cultural" | "Natural" | "Mixto"), unesco (id, string), serial (bool)
+//   airports  city, icao, passengers, year
+//   ports     scalerank
+//   stations  ld (bool, long distance), nucleos (names of the commuter networks)
+//   energy    type, mw, year, ap (1 only when the position is approximate)
+//   nuclear   estado, kind ("Central" | "Almacén de residuos"), mw (operating reactors, null if none)
+```
+
+- `ap` marks the power plants whose GPPD position cannot be trusted: same coordinate as a plant with another stem name, a coordinate rounded to the minute, or reviewed by hand (`Seira Ii 3`, `Sniace`). They keep the published point; the page must say "posición aproximada". 33 today, the check fails at 40 or more.
+- The nuclear attribution is the one of `nucleares.json` (same credit as `mapa.html`).
+- **Checks** (`satelite_puntos.check`, FAIL level, per layer): `meta.count` equals the items and `capas.json`, every item named, lon/lat numbers inside Spain incl. Canarias (lon -18.5 to 4.5, lat 27.5 to 44), the fields above, no duplicate name + position, attribution present, no em dash; energy: 1 to 39 plants with `ap`.
