@@ -1,0 +1,359 @@
+{
+  "license": {
+    "source": "https://github.com/LaQuay/TDTChannels",
+    "url": "https://www.tdtchannels.com/avisolegal"
+  },
+  "epg": {
+    "xml": "https://www.tdtchannels.com/epg/TV.xml",
+    "xml.gz": "https://www.tdtchannels.com/epg/TV.xml.gz",
+    "json": "https://www.tdtchannels.com/epg/TV.json"
+  },
+  "countries": [
+    {
+      "name": "Spain",
+      "ambits": [
+        {
+          "name": "Generalistas",
+          "channels": [
+            {
+              "name": "La 1",
+              "web": "https://www.rtve.es/play/videos/directo/la-1/",
+              "logo": "https://graph.facebook.com/la1detve/picture?width=200&height=200",
+              "epg_id": "La1.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://stream.ads.ottera.tv/playlist.m3u8?network_id=15619&avod=1&coppa=0&td=6&is_lat=[LMT]&dnt=[DNS]&us_privacy=[US_PRIVACY]&did=[DEVICE_ID]&ip=[IP]&ua=[UA]&ifa_type=[IFA_TYPE]&app_bundle=[APP_BUNDLE]",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO"
+              ]
+            },
+            {
+              "name": "Cuatro",
+              "web": "https://www.mediasetinfinity.es/directo/cuatro/",
+              "logo": "https://graph.facebook.com/cuatro/picture?width=200&height=200",
+              "epg_id": "Cuatro.TV",
+              "options": [],
+              "extra_info": [
+                "EXTA",
+                "GEO"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Informativos",
+          "channels": [
+            {
+              "name": "24h",
+              "web": "https://www.rtve.es/play/videos/directo/24h/",
+              "logo": "https://pbs.twimg.com/profile_images/1634293543987453954/mb1Rzmso_200x200.jpg",
+              "epg_id": "24Horas.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://ztnr.rtve.es/ztnr/1694255.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://stream.ads.ottera.tv/playlist.m3u8?network_id=15621",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "youtube",
+                  "url": "https://www.youtube.com/channel/UC7QZIf0dta-XPXsp9Hv4dTw/live",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO",
+                "EMB"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Andalucía",
+          "channels": [
+            {
+              "name": "Canal Sur Andalucía",
+              "web": "https://www.canalsurmas.es/videos/131772-canal-sur-andalucia",
+              "logo": "https://graph.facebook.com/canalsurradioytv/picture?width=200&height=200",
+              "epg_id": "CanalSurA.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://live-24-canalsur.interactvty.pro/9bb0f4edcb8946e79f5017ddca6c02b0/74cdbd1b401a7598ab8f3e9b5652c9909daa60dd4f6f96f28396a3f1cfd926f2.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://dfk2a268yviz9.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ddiii1m6jt6of/CanalSurAndaluciaES.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "youtube",
+                  "url": "https://www.youtube.com/channel/UChtLgH7ZJLqLGWJpBnzy9Lg/live",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "7TV Andalucía",
+              "web": "https://www.7tvandalucia.es/video/andalucia/directo/20250718114601000917.html",
+              "logo": "https://graph.facebook.com/7TelevisionAndalucia/picture?width=200&height=200",
+              "epg_id": "7TV_Andalucía.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://especial7tv.gestec-video.com/hls/regional.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "Jerez TV",
+              "web": "https://jereztelevision.com",
+              "logo": "https://graph.facebook.com/jerez.television/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "youtube",
+                  "url": "https://www.youtube.com/channel/UCHVquS6wXQAsESO2bwZ7esw/live",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "EMB",
+                "EVT"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Cataluña",
+          "channels": [
+            {
+              "name": "TV3",
+              "web": "https://www.3cat.cat/3cat/directes/tv3/",
+              "logo": "https://pbs.twimg.com/profile_images/1269286508625891328/rVes9BS__200x200.png",
+              "epg_id": "TV3.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://directes3-tv-cat.3catdirectes.cat/live-content/tv3-hls/master.m3u8",
+                  "geo2": "CAT",
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://directes-tv-int-dev.3catdirectes.cat/live-content/tv3-uhd-cmaf/master.m3u8",
+                  "geo2": null,
+                  "res": "HD",
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO"
+              ]
+            },
+            {
+              "name": "La 1 Catalunya",
+              "web": "https://www.rtve.es/play/videos/directo/tve-catalunya/",
+              "logo": "https://graph.facebook.com/la1detve/picture?width=200&height=200",
+              "epg_id": "La1_CAT.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/cat/la1_cat_main_dvr.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO"
+              ]
+            },
+            {
+              "name": "Canal Terres de l'Ebre",
+              "web": "https://canalte.cat/en-directe/",
+              "logo": "https://graph.facebook.com/canal.terresdelebre/picture?width=200&height=200",
+              "epg_id": "Xarxa_Canal_Terres_Ebre.TV",
+              "options": [
+                {
+                  "format": "stream",
+                  "url": "https://laxarxames.cat/player/8036",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "EXTB",
+                "REG"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "C. de Madrid",
+          "channels": [
+            {
+              "name": "EsTuTele",
+              "web": "https://estutele.com",
+              "logo": "https://yt3.googleusercontent.com/MluWU445ZXOKY1jqzwSoUAkqCKgvEvSfXWEADGhpHNdYpyssfwHkAsz8RlBnkSO1vT_iPVmaIg=s200",
+              "epg_id": "EsTuTele.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=16818&live=1&avod=1&cb=[CACHEBUSTER]&site_page=https%3A%2F%2Ftdtchannels.com&site_name=tdtchannels&hls_marker=1&content_cat=IAB1&content_genre=Entertainment&content_id=Estutele&content_language=es&content_rating=TV-G&content_title=Estutele&coppa=0&ssai_enabled=1",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        },
+        {
+          "name": "Extremadura",
+          "channels": [
+            {
+              "name": "Toros (Canal Extremadura)",
+              "web": "https://www.canalextremadura.app/videos/289341-canal-tem%C3%A1tico-toros-canal-extremadura",
+              "logo": "https://graph.facebook.com/CanalExtremadura/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://cdn-canalextremadura.watchity.net/fast1/master.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        },
+        {
+          "name": "R. de Murcia",
+          "channels": [
+            {
+              "name": "La 7",
+              "web": "https://www.la7tv.es/video/a-la-carta/7tv-en-directo/20220810150726000939.html",
+              "logo": "https://graph.facebook.com/la7tele/picture?width=200&height=200",
+              "epg_id": "7RM.TV",
+              "options": [],
+              "extra_info": [
+                "EXTA"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "International",
+      "ambits": [
+        {
+          "name": "Int. Europa",
+          "channels": [
+            {
+              "name": "TVE Internacional Europa",
+              "web": "https://www.rtve.es/play/videos/directo/tve-internacional-europa/",
+              "logo": "https://graph.facebook.com/tveInternacional/picture?width=200&height=200",
+              "epg_id": "TVE_INTER.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/tvei_eu_main_dvr_1080.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/int/tvei_eu_main_dvr.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO"
+              ]
+            },
+            {
+              "name": "Star TVE Europa",
+              "web": "https://www.rtve.es/play/videos/directo/play-plus-europa/star-hd/",
+              "logo": "https://graph.facebook.com/STARTVEInternacional/picture?width=200&height=200",
+              "epg_id": "TVE_STAR.TV",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream-rtveplayplus.rtve.es/rtvesec/int/star_main_dvr_1080.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/int/star_main_dvr.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": [
+                "GEO"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "updated": 1796597839
+}

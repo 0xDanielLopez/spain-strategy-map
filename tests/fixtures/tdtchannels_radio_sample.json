@@ -1,0 +1,249 @@
+{
+  "license": {
+    "source": "https://github.com/LaQuay/TDTChannels",
+    "url": "https://www.tdtchannels.com/avisolegal"
+  },
+  "epg": {
+    "json": "https://www.tdtchannels.com/epg/RADIO.json"
+  },
+  "countries": [
+    {
+      "name": "Spain",
+      "ambits": [
+        {
+          "name": "Populares",
+          "channels": [
+            {
+              "name": "Cadena SER",
+              "web": "https://cadenaser.com/cadena-ser/programacion/",
+              "logo": "https://graph.facebook.com/cadenaser/picture?width=200&height=200",
+              "epg_id": "CadenaS.Radio",
+              "options": [
+                {
+                  "format": "aac",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASERAAC.aac",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "aac",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_ALT1AAC.aac",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "aac",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_ALT2AAC.aac",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_ALT1.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER_ALT2.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "Catalunya Ràdio",
+              "web": "https://www.3cat.cat/3cat/directes/catalunya-radio/",
+              "logo": "https://graph.facebook.com/catradio/picture?width=200&height=200",
+              "epg_id": "CATRadio.Radio",
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-radio-hls/master.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        },
+        {
+          "name": "Musicales",
+          "channels": [
+            {
+              "name": "LOS40",
+              "web": "https://los40.com",
+              "logo": "https://graph.facebook.com/los40/picture?width=200&height=200",
+              "epg_id": "Los40.Radio",
+              "options": [
+                {
+                  "format": "aac",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40AAC.aac",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                },
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        },
+        {
+          "name": "Andalucía",
+          "channels": [
+            {
+              "name": "Canal Sur Radio Sevilla",
+              "web": "https://www.canalsurmas.es/videos/20774-canal-sur-radio-sevilla",
+              "logo": "https://graph.facebook.com/canalsursevilla/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "mp3",
+                  "url": "https://rtva-live-radio.flumotion.com/rtva/csrsev.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "Radio Nacional Andalucía",
+              "web": "https://www.rtve.es/play/audios/programa/rne_and-live/3893442/",
+              "logo": "https://graph.facebook.com/radionacionalrne/picture?width=200&height=200",
+              "epg_id": "RNE.Radio",
+              "options": [
+                {
+                  "format": "stream",
+                  "url": "https://dispatcher.rndfnk.com/crtve/rne1/and/mp3/high",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "SER Sevilla",
+              "web": "https://cadenaser.com/radio-sevilla/",
+              "logo": "https://graph.facebook.com/radiosevilla/picture?width=200&height=200",
+              "epg_id": "S_Sevilla.Radio",
+              "options": [
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SER_SEVILLA.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "Radio Sevillanas",
+              "web": "https://www.radiosevillanas.com",
+              "logo": "https://graph.facebook.com/web.radiosevillanas/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "mp3",
+                  "url": "http://radio.wesped.com:8000/;stream.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        },
+        {
+          "name": "Aragón",
+          "channels": [
+            {
+              "name": "SER Huesca",
+              "web": "https://cadenaser.com/radio-huesca/",
+              "logo": "https://graph.facebook.com/Radiohuesca/picture?width=200&height=200",
+              "epg_id": "S_Huesca.Radio",
+              "options": [
+                {
+                  "format": "mp3",
+                  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SER_HUESCA.mp3",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "International",
+      "ambits": [
+        {
+          "name": "Internacional",
+          "channels": [
+            {
+              "name": "Radio Exterior",
+              "web": "https://www.rtve.es/play/radio/radio-exterior/",
+              "logo": "https://graph.facebook.com/RadioExterior/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://rtvelivestream.rtve.es/rtvesec/rne/rne_re_main.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            },
+            {
+              "name": "Ràdio Nacional d'Andorra",
+              "web": "https://www.rtva.ad/en-directe/rna",
+              "logo": "https://graph.facebook.com/rtva.andorra/picture?width=200&height=200",
+              "epg_id": null,
+              "options": [
+                {
+                  "format": "m3u8",
+                  "url": "https://livesg.rtva.hiway.media/restreamer/rtva_client/gpu-f-c0-7/restreamer/outgest/578e48f3-c654-4638-948a-be990c90807b/manifest.m3u8",
+                  "geo2": null,
+                  "res": null,
+                  "lang": null
+                }
+              ],
+              "extra_info": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "updated": 1796597839
+}

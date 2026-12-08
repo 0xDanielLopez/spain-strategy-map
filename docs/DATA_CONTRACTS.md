@@ -1715,6 +1715,36 @@ and `bad` from `uwwBadPf` (`true`, `false`, or null when empty): the plant's per
 - `check`: 2,139 plants within 5 %, each named, with a position in the box and valid load, capacity, size, treatment and `bad`; the count equals the rows the interim kept; no duplicate codes; `counts` equal to the items;
   file under 320 kB; MITECO credit, Directive 91/271/CEE, Ley 37/2007 licence and an https source in `meta`; no em dash.
 
+### canales.json (canales de TV y radio con señal directa)
+
+Source `tdtchannels` (`pipeline/sources/tdtchannels.py`): the two public lists of TDTChannels (`https://github.com/LaQuay/TDTChannels`, licence Apache-2.0),
+`https://www.tdtchannels.com/lists/tv.json` and `radio.json`, cached in `data/raw/tdtchannels/` with sha256 and url in the manifest. Each list has `countries` (`Spain`, `International`),
+each country `ambits` (a group: "Generalistas", "Andalucía"...), each ambit `channels` with `name`, `logo`, `web`, `epg_id` and `options` (`format` m3u8, mp3, aac, stream or youtube, `url`, `geo2`, `res`, `lang`).
+`process` keeps only `Spain` (the `International` country is dropped) and only `name` and `options` (no logos, web pages or EPG). Builder `pipeline/build/canales.py`.
+TV: the first option whose address is https, ends in `.m3u8` (query ignored) and has no `[placeholder]`; a channel without one is left out (267 of 468 stay). Radio: the first https option in format mp3, aac,
+m3u8 or `stream` (icecast), without placeholders (899 of 923). `n` counts the kept rows 1..N in list order, without gaps. The groups are the national ones of the list (Generalistas, Informativos, Deportivos, Infantiles, Eventuales, Streaming;
+Populares, Musicales, Deportivas) and the 19 communities and autonomous cities; the community of a row is its INE code (`01` Andalucía ... `19` Melilla), `null` in a national group.
+Ambit: the list does not separate regional from local. `Autonómica` = the public regional broadcasters, by the start of the name (whole words, case-insensitive) from the tuple `REGIONAL_PREFIXES` in the builder
+(Canal Sur, Aragón TV/Radio, TV Canaria, CMM, TV3/3Cat/Catalunya Ràdio, Telemadrid/LaOtra/Onda Madrid, À Punt, Canal Extremadura, TVG/Radio Galega, IB3, TPA/RPA, ETB/EITB/Euskadi Irratia, RTVCE; `La 7` and `La 7+` of Murcia by exact name;
+names ending in `(ETB On)` or `(Canal Extremadura)`), plus, only inside a community group, the territorial centres of RTVE ("La 1 Catalunya", "Radio Nacional Murcia", "Radio 5 ...", "Ràdio 4"). The rule applies in any group
+(Catalunya Ràdio is listed under "Populares"). Otherwise: `Nacional` (Generalistas, Populares), `Temática` (the other national groups) or `Local` (the rest of a community: municipal, private,
+institutional channels; the label means "the rest"). Navarra Televisión and Ceuta TV are not in the tuple (public ownership not checked). No logos. The TDTChannels list needs credit: `meta.source`, the README table and `sources.json` carry it.
+
+```jsonc
+{ "meta": {"source": "TDTChannels (Apache 2.0)", "source_url": "https://github.com/LaQuay/TDTChannels", "licence": "Apache-2.0", "fetched": "2026-12-08", "list_date": "2026-12-06",
+           "counts": {"tv": 267, "radio": 899, "tv_listed": 468, "radio_listed": 923, "tv_by_ambit": {"Nacional": 8, "Autonómica": 50, "Local": 175, "Temática": 34}, "radio_by_ambit": {}, "tv_by_group": {}, "radio_by_group": {}},
+           "note": "Las señales se reproducen desde el servidor de cada cadena; esta web no aloja ni retransmite nada."},
+  "groups": ["Generalistas", "Informativos", "Andalucía"],
+  "tv": [[1, "La 1", 0, 0, null, "https://rtvelivestream.rtve.es/rtvesec/la1/la1_main_dvr.m3u8", null]],
+  "radio": [[1, "Canal Sur Radio", 0, 1, "01", "https://example.invalid/stream.mp3"]],
+  "ambits": ["Nacional", "Autonómica", "Local", "Temática"] }
+```
+
+- `tv[]`: `[n, name, group, ambit, community, hls, geo]`; `radio[]`: `[n, name, group, ambit, community, url]`. `group` indexes `groups` (shared by both lists), `ambit` indexes `ambits`, `geo` is the `geo2` of the option
+  (a country code when the channel is geo-blocked) or `null`. A page reads `hls` with hls.js (it needs CORS) or natively; a radio `url` plays in a plain `<audio>`.
+- `check`: TV and radio counts within 30 % of 267 and 899; every row with its fields, a valid group and ambit; numbers 1..N without gaps; every address https without `[` `]`; every TV address an `.m3u8`;
+  some `Autonómica` rows; the four ambits; `counts` equal to the rows; credit (TDTChannels, Apache-2.0, https source, note) in `meta`; file under 450 kB; no em dash.
+
 ### capas.json (counts of the layers of the map)
 
 Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; reads `simple.json`, `resources.json`, `nucleares.json`, `hospitales.json`,
