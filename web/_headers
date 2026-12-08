@@ -1,0 +1,4 @@
+# Cloudflare Workers static assets only (GitHub Pages ignores this file's meaning).
+# The temporary workers.dev copy must not be indexed: GitHub Pages is the public address until the own domain exists.
+https://spain-strategy-map-web.daniel-l-pez.workers.dev/*
+  X-Robots-Tag: noindex

@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-ALLOWED_ORIGINS = "https://0xdaniellopez.github.io,http://127.0.0.1:8799,http://localhost:8799"
+ALLOWED_ORIGINS = "https://0xdaniellopez.github.io,https://spain-strategy-map-web.daniel-l-pez.workers.dev,http://127.0.0.1:8799,http://localhost:8799"
 
 # Private watcher (src/watch.js): does nothing without its secrets.
 [triggers]
