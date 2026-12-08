@@ -64,12 +64,12 @@ class WiringTest(unittest.TestCase):
     def test_sprite_v8_with_both_symbols(self):
         self.assertIn('<symbol id="i-waves"', SPRITE)
         self.assertIn('<symbol id="i-droplets"', SPRITE)
-        self.assertIn("const ICONS = 'icons/lucide-sprite.svg?v=8#i-'", JS)
-        self.assertIn("lucide-sprite.svg?v=8#", HTML)
+        self.assertIn("const ICONS = 'icons/lucide-sprite.svg?v=9#i-'", JS)
+        self.assertIn("lucide-sprite.svg?v=9#", HTML)
         for p in list((ROOT / "web").glob("*.html")) + [ROOT / "web" / "satelite" / "satelite.js", ROOT / "tools" / "shell.py"]:
             t = p.read_text(encoding="utf-8")
             self.assertNotIn("lucide-sprite.svg?v=7", t, p.name)
-        self.assertIn("ICONS_V = 8", (ROOT / "tools" / "shell.py").read_text(encoding="utf-8"))
+        self.assertIn("ICONS_V = 9", (ROOT / "tools" / "shell.py").read_text(encoding="utf-8"))
         self.assertGreaterEqual(int(re.search(r"home/home\.js\?v=(\d+)", HTML).group(1)), 92)
 
 

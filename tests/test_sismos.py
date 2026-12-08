@@ -12,8 +12,8 @@ CSS = (ROOT / "web" / "home" / "home.css").read_text(encoding="utf-8")
 
 class QuakesLayerTest(unittest.TestCase):
     def test_layer_is_wired(self):
-        for needle in ("quakes: false", "'radars', 'bano', 'edar', 'quakes', 'gdacs', 'aire', 'traffic'];", "quakes: ['〰️', 'Terremotos (10 días)', '']", "function setQuakes", "function drawQuakes",
-                       "`${liveUrl()}/quakes`", "setQuakes(on)", "quakesAttr()", "drawQuakes();", "layerFailed('quakes')", "['Riesgos', ['quakes', 'gdacs']]",
+        for needle in ("quakes: false", "'radars', 'bano', 'edar', 'quakes', 'gdacs', 'fires', 'aire', 'traffic'];", "quakes: ['〰️', 'Terremotos (10 días)', '']", "function setQuakes", "function drawQuakes",
+                       "`${liveUrl()}/quakes`", "setQuakes(on)", "quakesAttr()", "drawQuakes();", "layerFailed('quakes')", "['Riesgos', ['quakes', 'gdacs', 'fires']]",
                        "quakes: ['activity', '#e8743b']", "hora peninsular", "Europe/Madrid", "Datos de hace un rato"):
             self.assertIn(needle, JS)
         self.assertNotIn("—", JS)

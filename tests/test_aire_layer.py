@@ -17,7 +17,7 @@ SPRITE = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-
 
 class AireLayerTest(unittest.TestCase):
     def test_layer_is_wired(self):
-        for needle in ("aire: false", "'gdacs', 'aire', 'traffic'];", "aire: ['🌬️', 'Calidad del aire (MITECO)', '']", "function setAire", "function drawAire",
+        for needle in ("aire: false", "'gdacs', 'fires', 'aire', 'traffic'];", "aire: ['🌬️', 'Calidad del aire (MITECO)', '']", "function setAire", "function drawAire",
                        "setAire(on)", "aireAttr()", "drawAire();", "layerFailed('aire')", "['Tiempo', ['weather', 'aire']]", "aire: ['wind', '#38a2ce']", "Europe/Madrid"):
             self.assertIn(needle, JS)
         self.assertNotIn("\u2014", JS)
@@ -75,7 +75,7 @@ class AireLayerTest(unittest.TestCase):
     def test_icon_and_versions(self):
         self.assertIn('<symbol id="i-wind"', SPRITE)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "8")
+        self.assertEqual(v, "9")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(9[1-9]|\d{3})")
 
