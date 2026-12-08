@@ -1309,7 +1309,7 @@ indicative information, not an official alert.
 
 ### Air quality (MITECO): `GET /aire`
 
-Relay route, no map layer yet (the front page does not read it). Source: the GeoServer WFS of the Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), the one behind its official air-quality viewer: five layers of hourly readings,
+Relay route read by the front-page layer "Calidad del aire (MITECO)" (`ly=aire`, group "Tiempo" of the Capas panel, `{}` in `capas.json`). Source: the GeoServer WFS of the Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), the one behind its official air-quality viewer: five layers of hourly readings,
 `https://gis.miteco.gob.es/geoserver/evaluacionambiental/ows?service=WFS&version=1.1.0&request=GetFeature&outputFormat=application/json&typeName=evaluacionambiental:ca_vestacion_lecturas_horarias_{NO2,O3,PM10,PM25,SO2}&CQL_FILTER=<one filter per layer, joined by ;>&propertyName=<7 fields>`
 (GeoJSON, no key; WFS 1.1.0 with `typeName`: 2.0.0 with `typeNames` answered 500 on 07-12). Not used: the private backend of the ICA app (`backend.ica.miteco.es`) or any other source.
 Terms: MITECO legal notice (`https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html`, Ley 37/2007 and RD 1495/2011): reuse is allowed citing the source, without suggesting endorsement and keeping the date of the data. It is NOT
@@ -1329,6 +1329,12 @@ CC BY; never write CC BY for this data. Citation: "MITECO, datos provisionales d
   1.51 MB, 4,491 features, 492 stations, about 30 ms. A 2 h window would be 0.93 MB and about 19 ms but leaves stations out when the newest hours are still partial. Not under 15 ms: the route is cached 30 min, so it parses at most 48 times a day.
 * Cache: the Cache API of the Worker, 30 min fresh and 6 h last good copy (no KV); at most 48 upstream requests a day. If MITECO fails, times out (8 s) or answers something that is not a FeatureCollection, the last good copy is served
   with `"stale": true` and the header `X-Live-Stale: 1`; with no copy the answer is `502 {"error": "upstream unavailable", "detail": ...}`.
+* Front page: layer "Calidad del aire (MITECO)" (`ly=aire`): the page asks `/aire` only when the layer is turned on, and again when it is turned on after 30 min (no timer);
+  "Mostrar todo" may turn it on, so it is not in `LAYER_LIVE` (hourly provisional data is not "en directo": its entry in `capas.json` is `{}`, like `weather`). A failed read (network, non-200, no `stations` array)
+  calls `layerFailed('aire')`. One dot per station whose point `projection.json` shows in the drawn map, coloured by the official ICA category (Orden TEC/351/2019 as amended, BOE-A-2020-10426; MITECO viewer
+  colours, data colours, the same in both themes) of its hourly NO2: bands in ug/m3, the value rounded to an integer first, a value above the maximum of the table (1000) ignored. A station with no NO2, or
+  with an ignored one, is a hollow grey dot (`--al-nodata`). Tooltip = name, reading time (hora peninsular, Europe/Madrid) and every measured pollutant in ug/m3; only NO2 carries its category (or "fuera de rango, se ignora");
+  "No mide NO2" when it has none. The row shows the number of stations drawn. Sources line: "Aire: MITECO, datos provisionales de las redes autonómicas y locales."
 * Tests: `live/worker/test/aire.test.mjs` and `aire_fail.test.mjs` with `live/worker/test/fixtures/miteco_wfs_aire_excerpt.json` (40 features of the real answer of 07-12-2026, unedited, in the original envelope).
 
 ### Road incidents (DGT): `GET /traffic`
@@ -1656,12 +1662,12 @@ Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; read
 ```jsonc
 { "meta": {"note": "..."},
   "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
-             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}, "gdacs": {"live": true}} }
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}, "gdacs": {"live": true}, "aire": {}} }
 ```
 
 - Always the 14 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
   nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items; radars: `radares.json` items; chargers: `recarga.json` items). `live: true` = trains and planes
-  in the air and the quakes of the relay, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather): the page prints nothing. A number is never invented.
+  in the air and the quakes of the relay, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather, air quality): the page prints nothing. A number is never invented.
 - `check` (FAIL level): the 14 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
 - The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.
 

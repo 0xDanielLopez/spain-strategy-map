@@ -12,7 +12,7 @@ CSS = (ROOT / "web" / "home" / "home.css").read_text(encoding="utf-8")
 
 class GdacsLayerTest(unittest.TestCase):
     def test_layer_is_wired(self):
-        for needle in ("gdacs: false", "'quakes', 'gdacs', 'traffic'];", "gdacs: ['⚠️', 'Alertas GDACS (30 días)', '']", "function setGdacs", "function drawGdacs", "`${liveUrl()}/gdacs`",
+        for needle in ("gdacs: false", "'quakes', 'gdacs', 'aire', 'traffic'];", "gdacs: ['⚠️', 'Alertas GDACS (30 días)', '']", "function setGdacs", "function drawGdacs", "`${liveUrl()}/gdacs`",
                        "setGdacs(on)", "gdacsAttr()", "drawGdacs();", "layerFailed('gdacs')", "['Riesgos', ['quakes', 'gdacs']]", "gdacs: ['triangle-alert', '#f28c28']", "Europe/Madrid"):
             self.assertIn(needle, JS)
         self.assertNotIn("\u2014", JS)
@@ -54,7 +54,7 @@ class GdacsLayerTest(unittest.TestCase):
         sprite = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-8")
         self.assertIn('<symbol id="i-triangle-alert"', sprite)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "6")
+        self.assertEqual(v, "7")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(8[8-9]|9\d)")
 

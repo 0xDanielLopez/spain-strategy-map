@@ -107,7 +107,7 @@ class FrontPageTest(unittest.TestCase):
         html = (ROOT / "web" / "mapa.html").read_text(encoding="utf-8")
         self.assertGreaterEqual(int(re.search(r"home/home\.js\?v=(\d+)", html).group(1)), 85)
         self.assertGreaterEqual(int(re.search(r"home/home\.css\?v=(\d+)", html).group(1)), 56)
-        self.assertIn("lucide-sprite.svg?v=6#", html)
+        self.assertIn("lucide-sprite.svg?v=7#", html)
         sprite = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-8")
         self.assertIn('<symbol id="i-ev-charger"', sprite)
 

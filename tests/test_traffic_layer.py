@@ -12,7 +12,7 @@ CSS = (ROOT / "web" / "home" / "home.css").read_text(encoding="utf-8")
 
 class TrafficLayerTest(unittest.TestCase):
     def test_layer_is_wired(self):
-        for needle in ("traffic: false", "'gdacs', 'traffic'];", "traffic: ['🚧', 'Incidencias de tráfico (DGT)', '']", "function setTraffic", "function drawTraffic", "`${liveUrl()}/traffic`",
+        for needle in ("traffic: false", "'gdacs', 'aire', 'traffic'];", "traffic: ['🚧', 'Incidencias de tráfico (DGT)', '']", "function setTraffic", "function drawTraffic", "`${liveUrl()}/traffic`",
                        "setTraffic(on)", "trafficAttr()", "drawTraffic();", "layerFailed('traffic')", "['Tráfico', ['radars', 'traffic']]", "traffic: ['traffic-cone', '#f2a516']", "Europe/Madrid",
                        "trafficAt(px, py)", "trafficTip(tf)"):
             self.assertIn(needle, JS)
@@ -55,7 +55,7 @@ class TrafficLayerTest(unittest.TestCase):
         sprite = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-8")
         self.assertIn('<symbol id="i-traffic-cone"', sprite)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "6")
+        self.assertEqual(v, "7")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(89|9\d)")
         self.assertRegex(HTML, r"home/home\.css\?v=(5[8-9]|[6-9]\d)")
