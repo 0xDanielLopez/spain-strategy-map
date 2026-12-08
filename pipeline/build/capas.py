@@ -15,19 +15,19 @@ from pathlib import Path
 
 from ..core.store import WEB_DATA, write_web
 
-REQUIRES = ["simple.json", "resources.json", "nucleares.json", "hospitales.json", "estaciones.json", "radares.json", "recarga.json"]
+REQUIRES = ["simple.json", "resources.json", "nucleares.json", "hospitales.json", "estaciones.json", "radares.json", "recarga.json", "aguas_bano.json", "depuradoras.json"]
 PRODUCES = ["capas.json"]
 
-KEYS = ["airports", "ports", "heritage", "trains", "planes", "weather", "energy", "nuclear", "hospitals", "fuel", "chargers", "stations", "radars", "quakes", "gdacs", "aire", "traffic"]
+KEYS = ["airports", "ports", "heritage", "trains", "planes", "weather", "energy", "nuclear", "hospitals", "fuel", "chargers", "stations", "radars", "quakes", "gdacs", "aire", "traffic", "bano", "edar"]
 LIVE = ["trains", "planes", "quakes", "gdacs", "traffic"]
-COUNTED = ["airports", "ports", "heritage", "energy", "nuclear", "hospitals", "stations", "radars", "chargers"]
+COUNTED = ["airports", "ports", "heritage", "energy", "nuclear", "hospitals", "stations", "radars", "chargers", "bano", "edar"]
 
 
 def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def count_layers(simple: dict, resources: dict, nucleares: dict, hospitales: dict, estaciones: dict, radares: dict | None = None, recarga: dict | None = None) -> dict:
+def count_layers(simple: dict, resources: dict, nucleares: dict, hospitales: dict, estaciones: dict, radares: dict | None = None, recarga: dict | None = None, bano: dict | None = None, edar: dict | None = None) -> dict:
     """Layer key -> {"count": n} or {"live": true} or {} (no count known)."""
     points = simple.get("points") or {}
     types = {t.get("id") for t in resources.get("types") or []}
@@ -43,6 +43,10 @@ def count_layers(simple: dict, resources: dict, nucleares: dict, hospitales: dic
         out["radars"] = {"count": len(radares.get("items") or [])}
     if recarga is not None:
         out["chargers"] = {"count": len(recarga.get("items") or [])}
+    if bano is not None:
+        out["bano"] = {"count": len(bano.get("items") or [])}
+    if edar is not None:
+        out["edar"] = {"count": len(edar.get("items") or [])}
     for k in LIVE:
         out[k] = {"live": True}
     return out
@@ -57,7 +61,7 @@ def _load(name: str) -> dict:
 
 
 def build() -> None:
-    doc = build_doc(count_layers(_load("simple.json"), _load("resources.json"), _load("nucleares.json"), _load("hospitales.json"), _load("estaciones.json"), _load("radares.json"), _load("recarga.json")))
+    doc = build_doc(count_layers(_load("simple.json"), _load("resources.json"), _load("nucleares.json"), _load("hospitales.json"), _load("estaciones.json"), _load("radares.json"), _load("recarga.json"), _load("aguas_bano.json"), _load("depuradoras.json")))
     write_web("capas.json", doc)
     counts = {k: v["count"] for k, v in doc["layers"].items() if "count" in v}
     print("    capas: " + ", ".join(f"{k}={n}" for k, n in counts.items()))

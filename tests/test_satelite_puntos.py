@@ -40,7 +40,7 @@ class LayerFilesTest(unittest.TestCase):
             with self.subTest(layer=layer):
                 path = WEB / "satelite" / f"{layer}.json"
                 d = load(layer)
-                self.assertNotIn("—", "".join(SP._strings(d)))
+                self.assertNotIn("\u2014", "".join(SP._strings(d)))
                 self.assertTrue(all(i["name"].strip() for i in d["items"]))
                 self.assertTrue(d["meta"]["attribution"].strip())
                 ids = [(i["name"], i["lon"], i["lat"]) for i in d["items"]]
@@ -124,7 +124,7 @@ class RulesOnHostileDataTest(unittest.TestCase):
         self.assertTrue(self.fails(self.doc([dict(ok, lon="x")])))
         self.assertTrue(self.fails(self.doc([dict(ok, name=" ")])))
         self.assertTrue(self.fails(self.doc([ok, dict(ok)])))  # duplicate
-        self.assertTrue(self.fails(self.doc([dict(ok, name="a — b")])))
+        self.assertTrue(self.fails(self.doc([dict(ok, name="a \u2014 b")])))
         self.assertTrue(self.fails(self.doc([ok], attribution="")))
         self.assertEqual(self.fails(self.doc([dict(ok, lon=-17.9, lat=28.5)])), [])  # Canarias is inside
 

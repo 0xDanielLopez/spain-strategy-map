@@ -80,7 +80,7 @@ Fases F0 (mapa base), F1 (lentes del INE), F2 (ciudades), F3 (capas del mapa) y 
   comunidades y municipios.
 
 - Capas del mapa: red principal esquemática de carreteras y ferrocarril, puertos y aeropuertos (con pasajeros
-  por aeropuerto, sin toneladas en los puertos), centrales nucleares, hidroeléctricas y de gas del inventario de 2021, estaciones de tren de Renfe (Cercanías y Larga y Media Distancia), radares fijos y de tramo de la DGT (sin Cataluña ni País Vasco), puntos de recarga eléctrica del MITERD, y patrimonio mundial y parques
+  por aeropuerto, sin toneladas en los puertos), centrales nucleares, hidroeléctricas y de gas del inventario de 2021, estaciones de tren de Renfe (Cercanías y Larga y Media Distancia), radares fijos y de tramo de la DGT (sin Cataluña ni País Vasco), puntos de recarga eléctrica del MITERD, zonas de baño y depuradoras del MITECO, y patrimonio mundial y parques
   nacionales. Tres Consejeros más: energía, infraestructuras y patrimonio y parques.
 
 - Nuevas lentes: vivienda (viviendas no principales y turísticas del Censo 2021 y de la estadística experimental del INE, plazas turísticas, viviendas por km2), población (llegadas desde el extranjero, variación de extranjeros 2021-2026, nacidos en el extranjero) y seguridad (infracciones penales y robos con fuerza en domicilios por 1.000 habitantes). La seguridad solo cubre los 427 municipios que publica Interior, así que muchos hexágonos salen sin dato, nunca con 0. Son hechos registrados por la policía, no miden la seguridad real ni cuentan a la población flotante.
@@ -181,6 +181,8 @@ Los ficheros salen en `web/data/city/<id>/` y no tocan los del mapa de España. 
 | [GTFS estático de Renfe](https://data.renfe.com/) (Cercanías y Larga y Media Distancia) | Renfe Operadora | CC BY 4.0 | Capa de estaciones de tren |
 | [Radares fijos DGT](https://nap.dgt.es/en/dataset/radares-fijos-dgt) (DATEX II, Punto de Acceso Nacional de Tráfico) | Dirección General de Tráfico | CC BY ([aviso legal](https://www.dgt.es/contenido/aviso-legal/)) | Capa de radares: carretera, punto kilométrico, tipo y sentido |
 | [Puntos de recarga eléctrica](https://nap.dgt.es/en/dataset/puntos-de-recarga-electrica-para-vehiculos) (DATEX II 3, Punto de Acceso Nacional de Tráfico) | Ministerio para la Transición Ecológica y el Reto Demográfico (MITERD), publicado por la DGT | CC BY 4.0 (registro del MITERD en el [catálogo CODSI](https://www.idee.es/csw-codsi-idee/srv/api/records/spaminPuntosRecarga/formatters/xml): "MITERD CC BY 4.0") | Capa de puntos de recarga: operador, municipio, potencia máxima, puntos y conectores |
+| [Censo de zonas de aguas de baño 2025](https://nayadeciudadano.sanidad.gob.es/) (datos de Náyade, Ministerio de Sanidad) | MITECO | Aviso legal del MITECO (Ley 37/2007): reutilización citando la fuente, no es CC BY ([aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html)) | Capa "Zonas de baño": 2.296 zonas vivas por tipo (costa, río, lago, transición) |
+| [Depuradoras de aguas residuales urbanas](https://www.miteco.gob.es/es/cartografia-y-sig/ide/descargas/agua/situacion-q2023.html) (cuestionario 2023 de la Directiva 91/271/CEE) | MITECO | Aviso legal del MITECO (Ley 37/2007): reutilización citando la fuente, no es CC BY ([aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html)) | Capa "Depuradoras": 2.139 plantas con carga, capacidad, tratamiento y rendimiento declarado |
 | [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 | Patrimonio mundial y parques nacionales |
 | [Wikidata](https://www.wikidata.org/) | Wikimedia | CC0 | Personajes nacidos en cada municipio (artículos en Wikipedia) |
 | [Balance de Criminalidad](https://estadisticasdecriminalidad.ses.mir.es/) (cierres 2024 y 2025) | Ministerio del Interior, Portal Estadístico de Criminalidad | Reutilización comercial y no comercial, sin alterar el sentido de los datos. Origen de los datos: Portal Estadístico de Criminalidad. Interior no participa ni apoya este proyecto | Infracciones penales por tipo, en 427 municipios, provincias y comunidades |
@@ -289,7 +291,7 @@ cd live/worker && node --test test/*.test.mjs
 ## Recursos de terceros (tipografía e iconos)
 
 - **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
-- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 40 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
+- **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 42 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
 - **MapLibre GL JS** 6.21.0, el mapa de la página Satélite, autoalojado en `web/vendor/maplibre-6.21.0/` (los módulos `maplibre-gl.mjs` y `maplibre-gl-worker.mjs` y su CSS, del paquete oficial `maplibre-gl`). Licencia BSD 3-Clause: `web/vendor/maplibre-6.21.0/LICENSE.txt`.
 
 ## Licencia

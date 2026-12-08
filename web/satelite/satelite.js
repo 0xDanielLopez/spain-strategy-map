@@ -31,7 +31,7 @@ const css = (n, fb) => getComputedStyle(document.documentElement).getPropertyVal
 const code5 = (id) => String(id).padStart(5, '0');
 const isCanarias = (c) => c.startsWith('35') || c.startsWith('38');
 
-const ICONS = 'icons/lucide-sprite.svg?v=7#i-';
+const ICONS = 'icons/lucide-sprite.svg?v=8#i-';
 const svgI = (n, c = 'sh-ic') => `<svg class="${c}" aria-hidden="true"><use href="${ICONS}${n}"/></svg>`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NF = new Intl.NumberFormat('es-ES', { useGrouping: 'always', maximumFractionDigits: 0 });

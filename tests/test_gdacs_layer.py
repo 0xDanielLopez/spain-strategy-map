@@ -54,7 +54,7 @@ class GdacsLayerTest(unittest.TestCase):
         sprite = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-8")
         self.assertIn('<symbol id="i-triangle-alert"', sprite)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "7")
+        self.assertEqual(v, "8")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(8[8-9]|9\d)")
 

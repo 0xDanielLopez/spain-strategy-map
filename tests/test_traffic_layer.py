@@ -55,7 +55,7 @@ class TrafficLayerTest(unittest.TestCase):
         sprite = (ROOT / "web" / "icons" / "lucide-sprite.svg").read_text(encoding="utf-8")
         self.assertIn('<symbol id="i-traffic-cone"', sprite)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "7")
+        self.assertEqual(v, "8")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(89|9\d)")
         self.assertRegex(HTML, r"home/home\.css\?v=(5[8-9]|[6-9]\d)")

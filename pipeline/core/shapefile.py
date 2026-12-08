@@ -83,3 +83,31 @@ def _decode_polygon(body: bytes) -> list[list[tuple[float, float]]]:
     pts = list(zip(flat[0::2], flat[1::2]))
     parts.append(n_points)
     return [pts[parts[i] : parts[i + 1]] for i in range(n_parts)]
+
+
+def read_points(f: BinaryIO) -> list[tuple[float, float] | None]:
+    """The (x, y) of every record of a point .shp (shape type 1), in file order, i.e. the order of the .dbf rows.
+
+    Layout: a 100-byte header, then per record an 8-byte big-endian header (number, length in 16-bit words) and the
+    content: int32 LE shape type, then two float64 LE. A null shape (type 0) gives None."""
+    data = f.read()
+    if len(data) < 100 or struct.unpack(">i", data[:4])[0] != 9994:
+        raise ValueError("shp: not a shapefile")
+    if struct.unpack("<i", data[32:36])[0] != 1:
+        raise ValueError("shp: not a point shapefile (shape type 1)")
+    out: list[tuple[float, float] | None] = []
+    pos = 100
+    while pos + 8 <= len(data):
+        words = struct.unpack(">i", data[pos + 4 : pos + 8])[0]
+        body = data[pos + 8 : pos + 8 + 2 * words]
+        if len(body) < 2 * words:
+            raise ValueError("shp: truncated record")
+        kind = struct.unpack("<i", body[:4])[0]
+        if kind == 0:
+            out.append(None)
+        elif kind == 1:
+            out.append(struct.unpack("<dd", body[4:20]))
+        else:
+            raise ValueError(f"shp: unexpected shape type {kind}")
+        pos += 8 + 2 * words
+    return out

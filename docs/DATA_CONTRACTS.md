@@ -1654,19 +1654,67 @@ and no opening hours (a site name is free text). A site outside the box of Spain
 - `check`: 500 sites or more, each with a position in Spain, valid operator and municipality indexes, a power or null, 1 or more points; unique non-empty names;
   `counts` equal to the items; file under 650 kB; licence, MITERD credit and an https source in `meta`.
 
+### aguas_bano.json (zonas de aguas de baño del MITECO)
+
+Source `miteco_aguas_bano` (`pipeline/sources/miteco_aguas_bano.py`): the census of bathing water zones 2025 of the MITECO (data of Náyade, Ministerio de Sanidad), the zip
+`censoaguasbano_2025.zip` (shapefile `ProtectedAreaPoint`, INSPIRE schema, WGS84), placed by hand in `data/raw/miteco_aguas_bano/` (`fetch` only checks that it is there;
+`process` writes its manifest entry with the MITECO download page as `url` and `placed_by_hand`). Builder `pipeline/build/aguas_bano.py` (needs only the interim).
+The DBF has `lon` and `lat`, so the .shp is not read. 2,304 rows; 8 are not alive (`endLife` set and `wEvolution` = `deletion`) and are dropped; 0 fall outside the box of Spain with
+Canarias (lon -18.5 to 4.5, lat 27.5 to 44). Name = `nameText`, or `nameTxtInt` when `nameText` has a `?` (330 rows: the source lost a character); the text is kept as the source writes it
+(upper case, with the sampling point suffix `PM1`). Type from `spZoneType`: coastalBathingWater `costa`, riverBathingWater `rio`, lakeBathingWater `lago`, transitionalBathingWater `transicion`.
+The file has no water quality. Licence: NOT CC BY. MITECO legal notice (`https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html`, Ley 37/2007 and RD 1495/2011): reuse is
+allowed citing the source, without suggesting endorsement and keeping the date of the data.
+
+```jsonc
+{ "meta": {"date": "2026-12-08", "year": 2025, "attribution": "Zonas de baño: MITECO, censo de zonas de aguas de baño 2025 (datos de Náyade, Ministerio de Sanidad). Datos reutilizados según el aviso legal del MITECO (Ley 37/2007), citando la fuente; no es CC BY.",
+           "license": "Aviso legal del MITECO (Ley 37/2007 y RD 1495/2011)", "source": "https://nayadeciudadano.sanidad.gob.es/", "terms": "https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html",
+           "counts": {"total": 2296, "costa": 1926, "rio": 164, "lago": 109, "transicion": 97, "source_rows": 2304, "not_alive": 8, "outside_spain": 0}},
+  "types": ["costa", "rio", "lago", "transicion"],
+  "items": [["ES512M160766", "PLAYA DE SANT FELIU PM1", 3.0312, 41.7801, 0]] }
+```
+
+- `items[]`: `[id, name, lon, lat, type]` sorted by `id` (`thematicId`, unique); `lon`, `lat` 5 decimals; `type` indexes `types`.
+  The front page projects `lon`, `lat` with `projection.json` (as it does for the radars).
+- `check`: 2,296 zones within 5 %, each named (no `?`), with a position in the box and a valid type; the count equals the rows the interim kept; no duplicate ids; the four types;
+  `counts` equal to the items; file under 200 kB; MITECO and Náyade credit, Ley 37/2007 licence and an https source in `meta`; no em dash.
+
+### depuradoras.json (depuradoras de aguas residuales urbanas del MITECO)
+
+Source `miterd_edar` (`pipeline/sources/miterd_edar.py`): the urban waste water treatment plants of the MITECO, questionnaire 2023 of Directive 91/271/EEC, the zip `depuradorasq2023.zip`
+(shapefile `Depuradoras_Aguas_Residuales_Urbanas_Q2023`, WGS84), placed by hand in `data/raw/miterd_edar/` (same manifest rule as above). Builder `pipeline/build/depuradoras.py`.
+The DBF has no coordinates: `pipeline/core/shapefile.py::read_points` reads the Point geometry of the .shp (100-byte header; per record an 8-byte big-endian header, then int32 LE type 1 and two float64 LE
+`x` = lon, `y` = lat), in DBF order. 2,357 rows: `uwwState` 1 (active) 2,322, `uwwState` 0 35 (dropped); 0 outside the box of Spain. Of the 2,322 active, 183 are placeholders of an agglomeration
+without a plant (`Leyenda` "Sistemas de colectores sin depuradora", names "SIN EDAR ..."): they are not plants, so they are left out and counted in `counts.sin_depuradora`; 2,139 plants are kept. Per plant: `uwwLoadEn` (entering load, population equivalents),
+`uwwCapaci` (capacity; null when empty, 17 rows), `Leyenda` as given, treatment (`mas_riguroso` if `uwwOtherT`, `uwwNRemov` or `uwwPRemov` is `true`, else `secundario` if `uwwSeconT`, else `primario` if `uwwPrimaT`, else null),
+and `bad` from `uwwBadPf` (`true`, `false`, or null when empty): the plant's performance as it declared it in the 2023 questionnaire, not a measurement. Licence as for the bathing waters (MITECO legal notice, Ley 37/2007, not CC BY).
+
+```jsonc
+{ "meta": {"date": "2026-12-08", "year": 2023, "attribution": "Depuradoras: MITECO, depuradoras de aguas residuales urbanas, cuestionario 2023 de la Directiva 91/271/CEE. Datos reutilizados según el aviso legal del MITECO (Ley 37/2007), citando la fuente; no es CC BY.",
+           "license": "Aviso legal del MITECO (Ley 37/2007 y RD 1495/2011)", "source": "https://www.miteco.gob.es/es/cartografia-y-sig/ide/descargas/agua/situacion-q2023.html", "terms": "https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html", "note": "...",
+           "counts": {"total": 2139, "treatment": {"primario": 26, "secundario": 778, "mas_riguroso": 1335, "none": 0}, "bad": {"true": 135, "false": 2000, "null": 4}, "source_rows": 2357, "not_active": 35, "outside_spain": 0, "sin_depuradora": 183}},
+  "sizes": ["< 2.000 h.e.", "2.000-10.000 h.e.", "10.000-150.000 h.e.", "> 150.000 h.e.", "Sistemas de colectores sin depuradora", "Carga desconocida"],
+  "treatments": ["primario", "secundario", "mas_riguroso"],
+  "items": [["ES10030020001010E", "AGOST", -0.63584, 38.42565, 5376, 11997, 1, 2, false]] }
+```
+
+- `items[]`: `[code, name, lon, lat, load, capacity, size, treatment, bad]` sorted by `code` (`uwwCode`, unique); `size` indexes `sizes`; `treatment` indexes `treatments` or is `null`; `bad` is `true`, `false` or `null`.
+  The front page projects `lon`, `lat` with `projection.json`.
+- `check`: 2,139 plants within 5 %, each named, with a position in the box and valid load, capacity, size, treatment and `bad`; the count equals the rows the interim kept; no duplicate codes; `counts` equal to the items;
+  file under 320 kB; MITECO credit, Directive 91/271/CEE, Ley 37/2007 licence and an https source in `meta`; no em dash.
+
 ### capas.json (counts of the layers of the map)
 
 Builder `pipeline/build/capas.py` (`uv run python -m pipeline build capas`; reads `simple.json`, `resources.json`, `nucleares.json`, `hospitales.json`,
-`estaciones.json`, `radares.json` and `recarga.json`, so it needs no download). The "Capas" panel of `mapa.html` prints the number of elements of each layer from this file. Deterministic, under 2 kB.
+`estaciones.json`, `radares.json`, `recarga.json`, `aguas_bano.json` and `depuradoras.json`, so it needs no download). The "Capas" panel of `mapa.html` prints the number of elements of each layer from this file. Deterministic, under 2 kB.
 
 ```jsonc
 { "meta": {"note": "..."},
   "layers": {"airports": {"count": 42}, "ports": {"count": 30}, "heritage": {"count": 48}, "trains": {"live": true}, "planes": {"live": true},
-             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}, "gdacs": {"live": true}, "aire": {}} }
+             "weather": {}, "energy": {"count": 185}, "nuclear": {"count": 8}, "hospitals": {"count": 848}, "fuel": {}, "chargers": {"count": 12178}, "stations": {"count": 1487}, "radars": {"count": 737}, "quakes": {"live": true}, "gdacs": {"live": true}, "aire": {}, "bano": {"count": 2296}, "edar": {"count": 2139}} }
 ```
 
 - Always the 14 layers of the page (`LAYER_KEYS` of `home.js`), in that order. `count` = the elements the page draws for the layer (energy: plants with a position and a known type;
-  nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items; radars: `radares.json` items; chargers: `recarga.json` items). `live: true` = trains and planes
+  nuclear, hospitals: items with a position; airports, ports, heritage: `simple.json` `points`; stations: `estaciones.json` items; radars: `radares.json` items; chargers: `recarga.json` items; bano: `aguas_bano.json` items; edar: `depuradoras.json` items). `live: true` = trains and planes
   in the air and the quakes of the relay, no number. `{}` = the layer is fetched from a service on the day (petrol stations, weather, air quality): the page prints nothing. A number is never invented.
 - `check` (FAIL level): the 14 layers in order; each is `{}`, `{live}` or `{count}` with a positive integer; the counts equal what the layer files hold now; under 2 kB.
 - The page fetches it on its own, after the map has painted; if it is missing the panel shows the layers without numbers.

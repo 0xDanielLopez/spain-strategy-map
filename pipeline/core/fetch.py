@@ -281,3 +281,17 @@ def annotate(source_id: str, rel_path: str, **extra) -> None:
     if rel_path in manifest:
         manifest[rel_path].update(extra)
         atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))
+
+
+def register_local(source_id: str, rel_path: str, url: str) -> None:
+    """A raw file placed by hand (no download URL we can fetch) has no manifest entry: write one (the page it came from, its hash,
+    the file's date as `retrieved`) so the catalog can cite it. An unchanged file from the same page keeps its entry."""
+    path = RAW / source_id / rel_path
+    sha = file_digest(path, "sha256")
+    manifest = read_manifest(source_id)
+    old = manifest.get(rel_path, {})
+    if old.get("sha256") == sha and old.get("url") == url:
+        return
+    when = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    manifest[rel_path] = {"url": url, "sha256": sha, "bytes": path.stat().st_size, "retrieved": when, "placed_by_hand": True}
+    atomic_write_text(manifest_path(source_id), json.dumps(manifest, indent=2, sort_keys=True))

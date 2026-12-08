@@ -75,7 +75,7 @@ class AireLayerTest(unittest.TestCase):
     def test_icon_and_versions(self):
         self.assertIn('<symbol id="i-wind"', SPRITE)
         v = re.search(r"lucide-sprite\.svg\?v=(\d+)", HTML).group(1)
-        self.assertEqual(v, "7")
+        self.assertEqual(v, "8")
         self.assertIn(f"const ICONS = 'icons/lucide-sprite.svg?v={v}#i-'", JS)
         self.assertRegex(HTML, r"home/home\.js\?v=(9[1-9]|\d{3})")
 

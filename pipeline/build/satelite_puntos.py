@@ -255,7 +255,7 @@ def check_layer(layer: str, d: dict, expected: int | None) -> list[tuple[str, st
     ids = [(i.get("name"), i.get("lon"), i.get("lat")) for i in items]
     line(len(ids) == len(set(ids)), "no duplicate item (name + position)")
     line(isinstance(meta.get("attribution"), str) and len(meta["attribution"]) > 10, "attribution present")
-    line(not any("—" in s for s in _strings(d)), "no em dash")
+    line(not any("\u2014" in s for s in _strings(d)), "no em dash")
     if layer == "energy":
         n = sum(1 for i in items if i.get("ap"))
         line(0 < n < MAX_AP, f"{n} plants with approximate position (expected 1 to {MAX_AP - 1})")
@@ -298,5 +298,5 @@ def check_cifras(d: dict, rows: int | None = None) -> list[tuple[str, str]]:
     line(bool(m) and all(re.fullmatch(r"\d{5}", k) for k in m), "every key is a 5-digit INE code")
     line(all(isinstance(v, list) and len(v) == 3 and all(x is None or (isinstance(x, (int, float)) and x >= 0) for x in v) for v in m.values()),
          "every value is [population, density, income], numbers >= 0 or null")
-    line(not any("—" in x for x in _strings(d)), "no em dash")
+    line(not any("\u2014" in x for x in _strings(d)), "no em dash")
     return out
