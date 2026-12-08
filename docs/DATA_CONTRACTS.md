@@ -1956,7 +1956,7 @@ The per-town part of the same build (`build gasto` writes both files): gasto.htm
 - Licence: same as `conprel.json` (Hacienda's aviso legal). Only public bodies and amounts, no persons. `pipeline check` ties Sevilla 2024 to the figures above to the cent.
 - `meta.duplicados`: {year: ["INE code chapter", ...]} rows that came twice in the source; they are added up, never drop the year. `meta.no_cuadran`: town halls whose levels 1-3 differ.
 - `proyectos`: {nota, items [{n, adm, importe, tipo, iva, fecha, estado, fuente, url}]}: big projects in Sevilla with an official source; multi-year amounts, never added to the annual spending.
-- `centenario`: the puente del Centenario contract (14-SE-5090), only official documents (boe.es, lamoncloa.gob.es, congreso.es): `escalera` (amounts, `tipo` oficial or calculo, VAT as the source states it),
+- `centenario`: the puente del Centenario contract (14-SE-5090), only official documents (boe.es, lamoncloa.gob.es, congreso.es, contrataciondelestado.es: the PLACSP file 654204150900, fields read from its ATOM entry of 20-06-2023): `escalera` (amounts, `tipo` oficial or calculo, VAT as the source states it),
   `hitos` (dated facts), `no_consta` (what no official source publishes) and `proyecto` (its row in `proyectos`). No press, no company or person names; `pipeline check` enforces the hosts.
 
 ### terrorismo.json

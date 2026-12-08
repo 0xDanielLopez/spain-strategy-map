@@ -98,7 +98,7 @@ class GastoPageTest(unittest.TestCase):
             c = json.loads(p.read_text(encoding="utf-8"))["centenario"]
             urls = [x["url"] for x in c["escalera"] + c["hitos"] + [c["proyecto"]] if x.get("url")]
             for u in urls:
-                self.assertRegex(u, r"^https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es)/")
+                self.assertRegex(u, r"^https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es|contrataciondelestado\.es)/")
             for x in c["hitos"]:
                 self.assertTrue(x["url"] and x["fuente"])
             self.assertEqual(len(c["no_consta"]), 5)

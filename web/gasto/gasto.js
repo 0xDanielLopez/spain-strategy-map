@@ -18,7 +18,7 @@ const pc2 = (x) => (x > 0 && x < 0.005 ? '< 0,01' : dec(x, 2));
 const dmy = (iso) => iso.split('-').reverse().join('-');
 const sentence = (s) => { const t = String(s).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-// Centenario bridge: published with the user's OK (03-12), official facts only (BOE, Consejo de Ministros, Congreso); own calculations are labelled.
+// Centenario bridge: published with the user's OK (03-12), official facts only (BOE, Consejo de Ministros, Congreso, Plataforma de Contratación del Sector Público); own calculations are labelled.
 const CENTENARIO = true;
 
 const CHN = { 1: 'Personal', 2: 'Compras y servicios', 3: 'Intereses', 4: 'Transferencias corrientes', 5: 'Fondo de contingencia', 6: 'Inversiones', 7: 'Transferencias de capital', 8: 'Activos financieros', 9: 'Devolución de préstamos' };
@@ -110,13 +110,13 @@ const TAG = { oficial: 'oficial', calculo: 'cálculo propio' };
 const tag = (t) => `<span class="tag t-${esc(t)}">${esc(TAG[t] || t)}</span>`;
 function escalera(C) {
   const con = (s) => s.iva === 'con IVA', mx = Math.max(...C.escalera.filter(con).map((s) => s.valor));
-  return `<p class="cnota">Las barras comparan solo los importes con IVA; los demás van sin barra porque la fuente no indica el IVA.</p><div class="esc">${C.escalera.map((s) => `<div class="er"><span class="el">${esc(s.label)}<small>${esc([s.fecha, s.iva].filter(Boolean).join(' · '))}</small></span>${con(s) ? `<div class="track" role="img" aria-label="${esc(eur2(s.valor))} con IVA"><i style="width:${(s.valor / mx * 100).toFixed(2)}%"></i></div>` : '<span class="nbar">sin barra</span>'}<b class="ev">${esc(eur2(s.valor))}</b><span class="et">${tag(s.tipo)} ${srcLink(s.url, s.fuente)}${s.nota ? `<small>${esc(s.nota)}</small>` : ''}</span></div>`).join('')}</div>`;
+  return `<p class="cnota">Las barras comparan solo los importes con IVA; los que van sin IVA, o sin IVA indicado en la fuente, no llevan barra.</p><div class="esc">${C.escalera.map((s) => `<div class="er"><span class="el">${esc(s.label)}<small>${esc([s.fecha, s.iva].filter(Boolean).join(' · '))}</small></span>${con(s) ? `<div class="track" role="img" aria-label="${esc(eur2(s.valor))} con IVA"><i style="width:${(s.valor / mx * 100).toFixed(2)}%"></i></div>` : '<span class="nbar">sin barra</span>'}<b class="ev">${esc(eur2(s.valor))}</b><span class="et">${tag(s.tipo)} ${srcLink(s.url, s.fuente)}${s.nota ? `<small>${esc(s.nota)}</small>` : ''}</span></div>`).join('')}</div>`;
 }
 const hitos = (C) => `<ol class="hl">${C.hitos.map((h) => `<li><span class="tf">${esc(h.fecha)}</span><div><p>${esc(h.hecho)}${h.importe ? ` <span class="himp">${esc(h.importe)}</span>` : ''}</p><p class="muted">${tag('oficial')} ${srcLink(h.url, h.fuente)}</p></div></li>`).join('')}</ol>`;
 function centenario() {
   const C = G.centenario;
   if (!CENTENARIO || !C) return '';
-  return `<section class="blk alt cent" id="centenario"><div class="wrap">${bh('3 · Puente del Centenario', 'El puente del Centenario', 'h-c', 'BOE, Consejo de Ministros y Congreso de los Diputados')}
+  return `<section class="blk alt cent" id="centenario"><div class="wrap">${bh('3 · Puente del Centenario', 'El puente del Centenario', 'h-c', 'BOE, Consejo de Ministros, Congreso y Plataforma de Contratación')}
 <p class="cmeta">${esc(C.nombre)}. Contrato ${esc(C.contrato)}, ${esc(C.organismo)}. Adjudicado a ${esc(C.contratista)}. Plazo previsto: ${esc(C.plazo_previsto)}.</p>
 <h3>Importes</h3>${escalera(C)}
 <h3>Fechas</h3>${hitos(C)}

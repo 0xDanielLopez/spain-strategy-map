@@ -55,28 +55,37 @@ BOE = "https://www.boe.es/diario_boe/txt.php?id="
 CM_0920 = "https://www.lamoncloa.gob.es/consejodeministros/referencias/documents/2020/refc20200901.pdf"
 CM_0523 = "https://www.lamoncloa.gob.es/consejodeministros/referencias/Paginas/2023/refc20230523.aspx"
 CONGRESO = "https://www.congreso.es/entradap/l15p/e6/e_0066876_n_000.pdf"
-# Puente del Centenario (contrato 14-SE-5090): ONLY official facts (BOE, Consejo de Ministros, Congreso); own calculations are labelled. No press, no company or person names.
+# the contract file on the Plataforma de Contratación del Sector Público (expediente 654204150900), as linked from BOE-B-2020-32552; its fields
+# (award with and without VAT, signature date, modification n.º 1, final term) read from the PLACSP ATOM files of 2021 and 2023 (entry of 20-06-2023)
+PLACSP = "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=UYevMaFeWDDnSoTX3z%2F7wA%3D%3D"
+PLACSP_SRC = "Plataforma de Contratación del Sector Público, expediente 654204150900"
+# Puente del Centenario (contrato 14-SE-5090): ONLY official facts (BOE, Consejo de Ministros, Congreso, Plataforma de Contratación); own calculations are labelled. No press, no company or person names.
 CENTENARIO = {
     "nombre": "Sustitución de tirantes del puente del Centenario (SE-30, p. k. 10+000 a 12+000, Sevilla)",
     "contrato": "14-SE-5090",
     "organismo": "Dirección General de Carreteras (Ministerio de Transportes)",
     "contratista": "una UTE de tres empresas",
-    "plazo_previsto": "27 meses desde el contrato (anuncio de licitación)",
-    "fuente": "BOE, Consejo de Ministros (La Moncloa) y Congreso de los Diputados. Solo documentos oficiales; los cálculos propios van rotulados.",
+    "plazo_previsto": "27 meses desde el contrato (anuncio de licitación); 45 meses en total tras la modificación n.º 1 (Plataforma de Contratación)",
+    "fuente": "BOE, Consejo de Ministros (La Moncloa), Congreso de los Diputados y Plataforma de Contratación del Sector Público. Solo documentos oficiales; los cálculos propios van rotulados.",
     "escalera": [
         {"label": "Valor estimado de la licitación", "valor": 88066903.43, "iva": "sin IVA", "tipo": "oficial", "fecha": "30-09-2020",
          "fuente": "BOE-B-2020-32552", "url": BOE + "BOE-B-2020-32552"},
         {"label": "Valor estimado con IVA", "valor": 106560953.15, "iva": "con IVA", "tipo": "oficial", "fecha": "01-09-2020",
          "fuente": "Consejo de Ministros, 01-09-2020", "url": CM_0920, "nota": "Igual a 88.066.903,43 x 1,21."},
-        {"label": "Adjudicado", "valor": 71404645.30, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "14-05-2021",
-         "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054", "nota": "El anuncio no indica si el importe lleva IVA."},
-        {"label": "Adjudicado con IVA (x 1,21)", "valor": 86399620.81, "iva": "con IVA", "tipo": "calculo", "fecha": "",
-         "fuente": "Cálculo propio: 71.404.645,30 x 1,21", "url": "", "nota": "Supone que el importe adjudicado no lleva IVA, como el valor estimado del BOE."},
-        {"label": "Modificación n.º 1", "valor": 16430252.47, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "23-05-2023",
-         "fuente": "Consejo de Ministros, referencia del 23-05-2023", "url": CM_0523, "nota": "La referencia no indica IVA, plazo ni motivo."},
-        {"label": "Importe tras la modificación n.º 1, con IVA (adjudicado con IVA + modificación)", "valor": 102829873.28, "iva": "con IVA", "tipo": "calculo", "fecha": "23-05-2023",
-         "fuente": "Cálculo propio: 86.399.620,81 + 16.430.252,47", "url": "",
-         "nota": "Supone que el adjudicado no lleva IVA y que la modificación n.º 1 sí; ninguna de las dos fuentes lo indica."},
+        {"label": "Adjudicado", "valor": 71404645.30, "iva": "sin IVA", "tipo": "oficial", "fecha": "14-05-2021",
+         "fuente": PLACSP_SRC, "url": PLACSP, "nota": "Es la cifra del anuncio del BOE (BOE-B-2021-33054), que no indicaba el IVA."},
+        {"label": "Adjudicado con IVA", "valor": 86399620.81, "iva": "con IVA", "tipo": "oficial", "fecha": "14-05-2021",
+         "fuente": PLACSP_SRC, "url": PLACSP},
+        {"label": "Modificación n.º 1", "valor": 13578721.05, "iva": "sin IVA", "tipo": "oficial", "fecha": "20-06-2023",
+         "fuente": PLACSP_SRC, "url": PLACSP, "nota": "No añade plazo (0 meses). El motivo y el texto de la modificación no constan en la ficha."},
+        {"label": "Modificación n.º 1 con IVA", "valor": 16430252.47, "iva": "con IVA", "tipo": "oficial", "fecha": "23-05-2023",
+         "fuente": "Consejo de Ministros, referencia del 23-05-2023", "url": CM_0523,
+         "nota": "La referencia no indica el IVA; es igual a 13.578.721,05 x 1,21, el importe sin IVA de la Plataforma de Contratación."},
+        {"label": "Importe del contrato tras la modificación n.º 1", "valor": 84983366.35, "iva": "sin IVA", "tipo": "oficial", "fecha": "20-06-2023",
+         "fuente": PLACSP_SRC, "url": PLACSP, "nota": "Adjudicado más la modificación n.º 1, sin IVA."},
+        {"label": "Importe tras la modificación n.º 1, con IVA (x 1,21)", "valor": 102829873.28, "iva": "con IVA", "tipo": "calculo", "fecha": "20-06-2023",
+         "fuente": "Cálculo propio: 84.983.366,35 x 1,21", "url": "",
+         "nota": "Igual a 86.399.620,81 + 16.430.252,47, los dos importes oficiales con IVA."},
         {"label": "Presupuesto total vigente según el Gobierno", "valor": 128740000, "iva": "IVA no indicado", "tipo": "oficial", "fecha": "29-04-2025",
          "fuente": "Respuesta del Gobierno a la pregunta 184/021860, 29-04-2025 (BOCG D-334, 12-05-2025)", "url": CONGRESO,
          "nota": "La respuesta no dice si lleva IVA ni desglosa el importe."},
@@ -102,16 +111,18 @@ CENTENARIO = {
         {"fecha": "05-01-2021", "hecho": "Licitación del contrato aparte de control y vigilancia de las obras, con plazo estimado de 32 meses.",
          "importe": "Valor estimado 4.282.903,37 € sin IVA", "fuente": "BOE-B-2021-452", "url": BOE + "BOE-B-2021-452"},
         {"fecha": "14-05-2021", "hecho": "Adjudicación del contrato de obras a una UTE de tres empresas, entre 6 ofertas.",
-         "importe": "71.404.645,30 € (IVA no indicado en el anuncio)", "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054"},
+         "importe": "71.404.645,30 € sin IVA; 86.399.620,81 € con IVA (Plataforma de Contratación)", "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054"},
         {"fecha": "16-06-2021", "hecho": "Adjudicación del contrato de control y vigilancia, entre 9 ofertas.",
          "importe": "2.837.066,57 € (el anuncio no dice si lleva IVA)", "fuente": "BOE-B-2021-33944", "url": BOE + "BOE-B-2021-33944"},
-        {"fecha": "08-07-2021", "hecho": "Envío del anuncio de formalización del contrato de obras (la fecha de firma no consta).", "importe": "",
-         "fuente": "BOE-B-2021-33054", "url": BOE + "BOE-B-2021-33054"},
+        {"fecha": "07-07-2021", "hecho": "Firma (formalización) del contrato de obras, con un plazo de 27 meses. El anuncio de formalización se envió al BOE el 08-07-2021 (BOE-B-2021-33054).", "importe": "",
+         "fuente": PLACSP_SRC, "url": PLACSP},
         {"fecha": "22-06-2021 y 25-10-2021", "hecho": "Convenio con la Autoridad Portuaria de Sevilla sobre recepción, puesta en servicio, conservación y explotación de los desvíos 33-SE-5170 y 33-SE-5180 (Consejo de Administración del 22-06-2021; firma del 25-10-2021).",
          "importe": "Sin importe", "fuente": "BOE-B-2021-32632 y BOE-A-2022-329", "url": BOE + "BOE-A-2022-329"},
         {"fecha": "23-05-2023", "hecho": "El Consejo de Ministros autoriza la modificación n.º 1 del contrato de obras.",
-         "importe": "16.430.252,47 € (IVA no indicado en la referencia)",
+         "importe": "16.430.252,47 € con IVA (13.578.721,05 € sin IVA en la Plataforma de Contratación)",
          "fuente": "La Moncloa, referencia del Consejo de Ministros de 23-05-2023", "url": CM_0523},
+        {"fecha": "20-06-2023", "hecho": "La Plataforma de Contratación publica la modificación n.º 1: no añade plazo y deja el contrato en 45 meses en total (eran 27 al firmarlo).",
+         "importe": "13.578.721,05 € sin IVA; contrato tras la modificación: 84.983.366,35 € sin IVA", "fuente": PLACSP_SRC, "url": PLACSP},
         {"fecha": "03-02-2025", "hecho": "Concesión portuaria a la UTE para un sistema de monitorización del tablero durante las obras, del 01-01-2025 al 31-12-2025, prorrogable hasta el 30-06-2026 (BOE del 02-04-2025).",
          "importe": "Tasas, no es precio del contrato", "fuente": "BOE-B-2025-12095", "url": BOE + "BOE-B-2025-12095"},
         {"fecha": "02-04-2025", "hecho": "Pregunta escrita al Gobierno sobre el grado de ejecución, el plazo de finalización y el presupuesto total actualizado (contestada el 29-04-2025).", "importe": "",
@@ -123,9 +134,9 @@ CENTENARIO = {
          "importe": "Sin importe", "fuente": "BOE-A-2025-25485", "url": BOE + "BOE-A-2025-25485"},
     ],
     "no_consta": [
-        "Fecha de firma del contrato de obras y del acta de replanteo (inicio real).",
-        "Plazo y texto de la modificación n.º 1.",
-        "Prórrogas formales del plazo.",
+        "Fecha del acta de replanteo (inicio real de la obra).",
+        "Motivo y texto de la modificación n.º 1.",
+        "Cuándo y por qué el plazo pasó de 27 a 45 meses: la Plataforma de Contratación da el plazo total, no las prórrogas.",
         "Fecha oficial de fin de obra: ninguna publicada.",
         "Desglose del presupuesto total vigente de 128,74 millones.",
     ],
@@ -407,7 +418,7 @@ def check(web_dir, today=None) -> list[tuple[str, str]]:
         hosts = {re.sub(r"^https?://(?:www\.)?([^/]+)/.*$", r"\1", u) for u in urls}
         blob = json.dumps(cen, ensure_ascii=False)
         press = re.search(r"El Español|Europa Press|Andalucía Información|prensa", blob, flags=re.I)
-        bad_u = [u for u in urls if not re.match(r"https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es)/", u)]
+        bad_u = [u for u in urls if not re.match(r"https://(www\.boe\.es|www\.lamoncloa\.gob\.es|www\.congreso\.es|contrataciondelestado\.es)/", u)]
         no_src = [x.get("label") or x.get("fecha") for x in cen.get("escalera", []) + cen.get("hitos", []) if not x.get("fuente") or (x.get("tipo") != "calculo" and "label" in x and not x.get("url")) or ("label" not in x and not x.get("url"))]
         ok = not press and not bad_u and not no_src and len(cen.get("hitos", [])) > 0
         out.append(("PASS", f"gasto.json: centenario solo con fuentes oficiales {sorted(hosts)}, sin prensa") if ok
