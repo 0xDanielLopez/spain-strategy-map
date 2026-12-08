@@ -36,6 +36,9 @@ El sitio tiene catorce páginas sobre los mismos datos (más la de la ciudad y e
   su puesto y su percentil, para descargar en PNG o compartir (`#m=<ine>`).
 - **Vista 3D** (`web/vista3d.html`, `web/vista3d/`): el relieve de España en hexágonos de 10 km (altitud media, ETOPO1) y
   Sevilla en hexágonos de 150 m que suben según su población estimada (`#t=sevilla`); no son edificios.
+- **Satélite** (`web/satelite.html`, `web/satelite/`): la ortofoto del IGN (PNOA) con los límites de los 8.132 municipios, en tres vistas (Foto, Foto con calles, Callejero). El botón
+  **Capas** abre seis capas de puntos (patrimonio mundial, aeropuertos, puertos, estaciones de tren, centrales eléctricas y nucleares; `data/satelite/<capa>.json`, que se pide al encender la capa);
+  un clic en un punto abre su ficha y la del municipio lleva población, densidad y renta (`data/satelite/cifras.json`). Las capas encendidas no se guardan en la URL (`#m=<ine>`).
 - **Ficha de municipio** ([municipio.html](https://0xdaniellopez.github.io/spain-strategy-map/municipio.html#m=41091)):
   todos los indicadores de un municipio con su referencia, la evolución de la renta desde 2015 y municipios parecidos.
 - **Mapa de estrategia** ([estrategia.html](https://0xdaniellopez.github.io/spain-strategy-map/estrategia.html)): una

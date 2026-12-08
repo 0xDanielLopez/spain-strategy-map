@@ -2504,7 +2504,7 @@ and also names the country under a point ("sobre Francia"), so holes are kept.
 
 ### satelite/<layer>.json
 
-The six point layers of the satellite map (`web/satelite.html`) with real lon/lat: `heritage`, `airports`, `ports`, `stations`, `energy`, `nuclear`, one file each in `web/data/satelite/`. Built by `pipeline/build/satelite_puntos.py` (`uv run python -m pipeline build satelite_puntos`). Each layer re-reads the interim source the world map used and keeps its coordinates (never invented), and every object is matched in order to the object of `infrastructure.json`, `wonders.json`, `resources.json`, `estaciones.json` or `nucleares.json`, so the counts equal `capas.json` and the names are the web names (a mismatch stops the build). lon/lat at 5 decimals. Deterministic. Municipality figures are NOT here: `simple.json` holds population (`meta.years.population`), density and income (`meta.years.income`), per municipality in `munis.rows`.
+The six point layers of the satellite map (`web/satelite.html`) with real lon/lat: `heritage`, `airports`, `ports`, `stations`, `energy`, `nuclear`, one file each in `web/data/satelite/`. Built by `pipeline/build/satelite_puntos.py` (`uv run python -m pipeline build satelite_puntos`). Each layer re-reads the interim source the world map used and keeps its coordinates (never invented), and every object is matched in order to the object of `infrastructure.json`, `wonders.json`, `resources.json`, `estaciones.json` or `nucleares.json`, so the counts equal `capas.json` and the names are the web names (a mismatch stops the build). lon/lat at 5 decimals. Deterministic. The municipality figures of the card are in `satelite/cifras.json` (below).
 
 ```jsonc
 {"meta": {"layer": "energy", "count": 185, "attribution": "..."},   // attribution = the credit line of the same layer on the world map
@@ -2521,3 +2521,16 @@ The six point layers of the satellite map (`web/satelite.html`) with real lon/la
 - `ap` marks the power plants whose GPPD position cannot be trusted: same coordinate as a plant with another stem name, a coordinate rounded to the minute, or reviewed by hand (`Seira Ii 3`, `Sniace`). They keep the published point; the page must say "posición aproximada". 33 today, the check fails at 40 or more.
 - The nuclear attribution is the one of `nucleares.json` (same credit as `mapa.html`).
 - **Checks** (`satelite_puntos.check`, FAIL level, per layer): `meta.count` equals the items and `capas.json`, every item named, lon/lat numbers inside Spain incl. Canarias (lon -18.5 to 4.5, lat 27.5 to 44), the fields above, no duplicate name + position, attribution present, no em dash; energy: 1 to 39 plants with `ap`.
+
+### satelite/cifras.json
+
+The three figures that the municipality card of the satellite map shows (population, density, income), so the page does not download the whole `simple.json`. Built by `pipeline/build/satelite_puntos.py` from `simple.json` (`munis.rows`, columns `population`, `density`, `income`). Deterministic.
+
+```jsonc
+{"meta": {"pop_year": 2026, "density_year": 2026, "income_year": 2024,   // meta.years.population, indicators[key=density].year, meta.years.income
+          "sources": {"population": "...", "density": "...", "income": "..."}},
+ "m": {"01001": [2981, 149, 17698], ...}}                                // INE code -> [population, density (hab./km2), net income per person (EUR)]
+```
+
+- One entry per municipality of `simple.json` (8,132 today); a figure `simple.json` does not have is `null` (80 municipalities have no income, 1 has no population), never 0 or invented.
+- **Checks** (`satelite_puntos.check_cifras`, FAIL level): the three years, a source text per figure, as many entries as `simple.json` rows, 5-digit keys, each value a triple of numbers >= 0 or null, no em dash.

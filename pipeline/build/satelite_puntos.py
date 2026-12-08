@@ -9,7 +9,8 @@ the counts equal `capas.json` and the names are the web names. lon/lat at 5 deci
 Power plants whose position cannot be trusted carry "ap": 1 (approximate): the same coordinate as a plant with another
 stem name, a coordinate rounded to the minute, or reviewed by hand (HAND_WRONG). They keep the published point.
 
-Municipality figures (population, density, income and their years) are NOT written here: simple.json already holds them.
+The municipality card also shows population, density and income: cifras.json carries those three numbers per INE code
+(from simple.json) so the page does not download the whole simple.json for them.
 Deterministic: no clock. Format: see docs/DATA_CONTRACTS.md "satelite/<layer>.json".
 """
 
@@ -31,7 +32,7 @@ from .simple import short_airport_name
 LAYERS = ["heritage", "airports", "ports", "stations", "energy", "nuclear"]
 REQUIRES = ["_world", "gisco_lau", "ourairports", "natural_earth_infra", "wikidata_heritage", "gppd", "cities.json", "simple.json",
             "infrastructure.json", "wonders.json", "resources.json", "estaciones.json", "nucleares.json"]
-PRODUCES = [f"satelite/{k}.json" for k in LAYERS]
+PRODUCES = [f"satelite/{k}.json" for k in LAYERS] + ["satelite/cifras.json"]
 
 HAND_WRONG = {"Seira Ii 3", "Sniace"}  # reviewed by hand: the GPPD point is 110 km (Seira) / 330 km (Sniace) from the plant
 KIND = {"monument": "Cultural", "natural": "Natural", "landmark": "Mixto"}
@@ -173,6 +174,20 @@ def stations(est: dict) -> dict:
     return doc("stations", items, est["meta"]["attribution"])
 
 
+def cifras(simple: dict) -> dict:
+    """{meta, m: {code: [population, density, income]}} from simple.json (null where simple.json has none)."""
+    cols = simple["munis"]["cols"]
+    ix = {k: cols.index(k) for k in ("code", "population", "density", "income")}
+    years = simple["meta"]["years"]
+    dens = next(i["year"] for i in simple["indicators"] if i["key"] == "density")
+    pop_y, inc_y = years["population"], years["income"]
+    m = {r[ix["code"]]: [r[ix["population"]], r[ix["density"]], r[ix["income"]]] for r in simple["munis"]["rows"]}
+    return {"meta": {"pop_year": pop_y, "density_year": dens, "income_year": inc_y,
+                     "sources": {"population": f"INE, Censo anual de población {pop_y} (simple.json, columna population)",
+                                 "density": f"INE, Censo anual de población {dens}, y Eurostat GISCO (superficie)",
+                                 "income": f"INE, Atlas de distribución de renta de los hogares, {inc_y}"}}, "m": m}
+
+
 def build() -> None:
     simple, infra, wond, resj, est, nuc = (_web(n) for n in ("simple.json", "infrastructure.json", "wonders.json", "resources.json",
                                                               "estaciones.json", "nucleares.json"))
@@ -194,8 +209,10 @@ def build() -> None:
     }
     for layer, d in out.items():
         write_web(f"satelite/{layer}.json", d)
+    cif = cifras(simple)
+    write_web("satelite/cifras.json", cif)
     n_ap = sum(1 for i in out["energy"]["items"] if i.get("ap"))
-    print("    satelite_puntos: " + ", ".join(f"{k} {len(d['items'])}" for k, d in out.items()) + f"; {n_ap} plants with approximate position")
+    print("    satelite_puntos: " + ", ".join(f"{k} {len(d['items'])}" for k, d in out.items()) + f"; cifras {len(cif['m'])} municipalities" + f"; {n_ap} plants with approximate position")
 
 
 BBOX = (-18.5, 27.5, 4.5, 44.0)  # lon min, lat min, lon max, lat max: peninsula, Baleares, Canarias, Ceuta and Melilla
@@ -256,4 +273,30 @@ def check(web_dir) -> list[tuple[str, str]]:
             out.append(("NOTE", f"satelite/{layer}.json not built"))
             continue
         out += check_layer(layer, json.loads(path.read_text(encoding="utf-8")), (layers.get(layer) or {}).get("count"))
+    cpath, simple = base / "cifras.json", Path(web_dir) / "simple.json"
+    if not cpath.exists():
+        out.append(("NOTE", "satelite/cifras.json not built"))
+    else:
+        rows = len(json.loads(simple.read_text(encoding="utf-8"))["munis"]["rows"]) if simple.exists() else None
+        out += check_cifras(json.loads(cpath.read_text(encoding="utf-8")), rows)
+    return out
+
+
+def check_cifras(d: dict, rows: int | None = None) -> list[tuple[str, str]]:
+    """Rules of satelite/cifras.json (shared with the tests): the three years, a source per figure, one [population, density, income]
+    triple per municipality (as many as simple.json), numbers or null, no em dash."""
+    out: list[tuple[str, str]] = []
+
+    def line(ok: bool, msg: str):
+        out.append(("PASS" if ok else "FAIL", f"satelite/cifras.json: {msg}"))
+
+    meta, m = d.get("meta") or {}, d.get("m") or {}
+    line(all(isinstance(meta.get(k), int) and 2000 < meta[k] < 2100 for k in ("pop_year", "density_year", "income_year")), "the three years are present")
+    line(isinstance(meta.get("sources"), dict) and all(meta["sources"].get(k) for k in ("population", "density", "income")), "a source text per figure")
+    if rows is not None:
+        line(len(m) == rows, f"{len(m)} municipalities, simple.json has {rows}")
+    line(bool(m) and all(re.fullmatch(r"\d{5}", k) for k in m), "every key is a 5-digit INE code")
+    line(all(isinstance(v, list) and len(v) == 3 and all(x is None or (isinstance(x, (int, float)) and x >= 0) for x in v) for v in m.values()),
+         "every value is [population, density, income], numbers >= 0 or null")
+    line(not any("—" in x for x in _strings(d)), "no em dash")
     return out

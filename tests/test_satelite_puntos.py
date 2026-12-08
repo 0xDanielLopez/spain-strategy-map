@@ -65,6 +65,48 @@ class LayerFilesTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
 
 
+class CifrasTest(unittest.TestCase):
+    """satelite/cifras.json: the three figures of the municipality card."""
+    simple = json.loads((WEB / "simple.json").read_text(encoding="utf-8"))
+    cif = json.loads((WEB / "satelite" / "cifras.json").read_text(encoding="utf-8"))
+
+    def test_passes_the_check_rules(self):
+        res = SP.check_cifras(self.cif, len(self.simple["munis"]["rows"]))
+        self.assertEqual([m for lv, m in res if lv != "PASS"], [])
+
+    def test_one_row_per_municipality(self):
+        self.assertEqual(len(self.cif["m"]), 8132)
+        self.assertEqual(set(self.cif["m"]), {r[0] for r in self.simple["munis"]["rows"]})
+
+    def test_years_come_from_simple_json(self):
+        meta, years = self.cif["meta"], self.simple["meta"]["years"]
+        self.assertEqual(meta["pop_year"], years["population"])
+        self.assertEqual(meta["income_year"], years["income"])
+        self.assertEqual(meta["density_year"], next(i["year"] for i in self.simple["indicators"] if i["key"] == "density"))
+        self.assertTrue(all(meta["sources"][k] for k in ("population", "density", "income")))
+
+    def test_values_match_simple_json_and_nulls_are_kept(self):
+        cols = self.simple["munis"]["cols"]
+        ip, idn, ii = cols.index("population"), cols.index("density"), cols.index("income")
+        for r in self.simple["munis"]["rows"]:
+            self.assertEqual(self.cif["m"][r[0]], [r[ip], r[idn], r[ii]], r[0])
+        self.assertTrue(any(v[2] is None for v in self.cif["m"].values()))  # some municipalities have no income: null, never 0
+        self.assertEqual(self.cif["m"]["41091"][0], next(r[ip] for r in self.simple["munis"]["rows"] if r[0] == "41091"))
+
+    def test_size_and_produces(self):
+        self.assertLess((WEB / "satelite" / "cifras.json").stat().st_size, 250_000)
+        self.assertIn("satelite/cifras.json", SP.PRODUCES)
+
+    def test_check_rules_fail_on_hostile_data(self):
+        ok = {"meta": self.cif["meta"], "m": {"01001": [10, 2, None]}}
+        self.assertEqual([m for lv, m in SP.check_cifras(ok, 1) if lv == "FAIL"], [])
+        self.assertTrue([1 for lv, _ in SP.check_cifras(ok, 2) if lv == "FAIL"])  # a municipality missing
+        self.assertTrue([1 for lv, _ in SP.check_cifras(dict(ok, m={"1": [1, 1, 1]}), None) if lv == "FAIL"])
+        self.assertTrue([1 for lv, _ in SP.check_cifras(dict(ok, m={"01001": [1, "x", 1]}), None) if lv == "FAIL"])
+        self.assertTrue([1 for lv, _ in SP.check_cifras(dict(ok, m={"01001": [1, -1, 1]}), None) if lv == "FAIL"])
+        self.assertTrue([1 for lv, _ in SP.check_cifras({"meta": {}, "m": ok["m"]}, None) if lv == "FAIL"])
+
+
 class RulesOnHostileDataTest(unittest.TestCase):
     def doc(self, items, layer="ports", attribution="Puertos: Natural Earth (dominio publico)."):
         return {"meta": {"layer": layer, "count": len(items), "attribution": attribution}, "items": items}

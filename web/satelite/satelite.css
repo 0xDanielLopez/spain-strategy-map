@@ -49,3 +49,84 @@ html[data-theme="dark"] .sat .maplibregl-ctrl-attrib-button{filter:invert(1)}
   .sat .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib{margin:8px 8px 0 0}
   .sat .maplibregl-ctrl-top-right{display:none}
 }
+
+/* Layers: the 'Capas' button next to the view buttons, its popover (a bottom sheet on phones), the municipality figures and the point card */
+/* top-left stack: the view buttons and the Capas button, then the popover */
+.sat-row{position:absolute;top:60px;left:12px;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100% - 70px);pointer-events:none}
+.sat-row>*{pointer-events:auto}
+.sat-r1{display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.sat-r1>*{pointer-events:auto}
+.sat-row .sat-base{position:static}
+
+/* rows (the look of the .lp rows of mapa.html) */
+.ly-lr{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 6px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.ly-lr:hover{background:var(--surface-2)}
+.ly-lr input{accent-color:var(--accent);width:16px;height:16px;flex:none;margin:0}
+.ly-lr:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+.ly-ld{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.ly-ld .sh-ic{width:14px;height:14px}
+.ly-ln{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ly-lc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.ly-sum{font-size:12px;font-weight:400;color:var(--muted)}
+
+/* the 'Capas' button */
+.ly-btn{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--text);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer;box-shadow:var(--shadow);white-space:nowrap}
+.ly-btn:hover{border-color:var(--accent)}
+.ly-btn:focus-visible,.ly-x:focus-visible,.ly-back:focus-visible,.ly-lp-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ly-btn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.ly-cn{font:700 13px/1 var(--text);color:var(--accent)} /* the number in the accent colour, no filled pill (as the Capas button of mapa.html) */
+.ly-btn[aria-expanded="true"] .ly-cn{color:var(--on-accent,#fff)}
+.ly-cn[hidden]{display:none}
+
+/* the popover */
+.ly-pop{width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px var(--shadow);padding:6px}
+.ly-pop[hidden]{display:none}
+.ly-lp-h{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 8px;font:600 14px var(--head);color:var(--ink);cursor:default}
+.ly-lp-x{display:none}
+
+/* municipality figures and the point card */
+.ly-figs{margin:0 0 10px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ly-figs[hidden]{display:none}
+.ly-figs div,.ly-attrs div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}
+.ly-figs dt,.ly-attrs dt{font-size:12.5px;color:var(--muted)}
+.ly-figs dt span{font-size:11.5px}
+.ly-figs dd,.ly-attrs dd{margin:0;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#sat-pt{position:relative}
+#sat-pt[hidden]{display:none}
+.ly-pt-l{display:flex;align-items:center;gap:8px;margin:0 28px 6px 0;font-size:12.5px;color:var(--muted)}
+#sat-pt h2{margin:0 24px 8px 0}
+.ly-attrs{margin:0 0 8px}
+.ly-attrs div{justify-content:flex-start;gap:8px}
+.ly-attrs dt{flex:none;min-width:112px}
+.ly-attrs dd{text-align:left;font-weight:500}
+.ly-src{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.ly-x{position:absolute;top:-4px;right:-6px;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.ly-x:hover{background:var(--surface-2)}
+.ly-back{display:inline-flex;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent,#fff);font:500 13px var(--text);cursor:pointer}
+.ly-back[hidden]{display:none}
+.ly-grp{margin:0 0 8px;padding:0;list-style:none;max-height:150px;overflow-y:auto}
+.ly-grp[hidden]{display:none}
+.ly-grp li{display:flex;flex-direction:column;padding:4px 0;border-top:1px solid var(--line);font-size:13px}
+.ly-grp li span{font-size:12px;color:var(--muted)}
+.sat-card.has-pt .sat-note{display:none}
+.ly-toprow{position:absolute;top:12px;left:12px;z-index:5;display:flex;gap:8px;align-items:center;pointer-events:none}
+.ly-toprow>*{pointer-events:auto}
+.ly-toprow .sat-terr{position:static}
+/* the credits of the layers on sit beside the card, never under it (desktop) */
+@media (min-width:1100px){.sat .maplibregl-ctrl-bottom-right{left:calc(12px + min(374px,100% - 24px) + 12px)}}
+.sat-tip{z-index:8}
+
+/* phone and tablet: the Capas button sits in the row of Península / Canarias, the popover becomes a bottom sheet */
+@media (max-width:1099px){
+  .ly-toprow{top:8px;left:8px}
+  .sat-row{top:54px;left:8px;max-width:calc(100% - 16px)}
+  .sat .maplibregl-ctrl-bottom-right{z-index:7} /* the open credits (up to 6 layers) above the rows of buttons */
+  .ly-btn,.ly-back{min-height:44px}
+  .ly-x{width:44px;height:44px}
+  .ly-pop{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:78%;overflow-y:auto;border-radius:16px 16px 0 0;z-index:40;padding:6px 6px 0}
+  .ly-pop .ly-lp-x{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 20px);margin:4px 10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:500 14px var(--text);cursor:pointer}
+  .sat .maplibregl-ctrl-attrib.maplibregl-compact-show{background:var(--surface)} /* opaque while open: the text never mixes with the buttons below */
+  .ly-rest{display:none} /* the credits of the limits and the photo are in the (i) button; the card keeps the INE one */
+  .ly-lr{min-height:44px}
+  .ly-attrs dt{min-width:104px}
+}
