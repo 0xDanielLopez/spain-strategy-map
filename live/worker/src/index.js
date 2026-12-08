@@ -5,6 +5,7 @@ import { parseFuel, FUEL_URL, MIN_ROWS } from "./fuel.js";
 import { parseQuakes, QUAKES_URL, QUAKES_SOURCE, QUAKES_LICENCE } from "./quakes.js";
 import { parseGdacs, GDACS_URL, GDACS_SOURCE } from "./gdacs.js";
 import { parseAire, aireUrl, AIRE_SOURCE, AIRE_LICENCE_NOTE } from "./aire.js";
+import { parseFirms, firmsUrl, FIRMS_SOURCE, FIRMS_ATTRIBUTION, FIRMS_AREA, FIRMS_WINDOW_H } from "./firms.js";
 import { parseTraffic, TRAFFIC_URL, TRAFFIC_SOURCE } from "./traffic.js";
 
 const UA = "spain-strategy-map/1.0 (open-source map project)";
@@ -165,6 +166,28 @@ async function buildAire() {
   }
 }
 
+// NASA FIRMS VIIRS hotspots of the last 24 h (CSV). Needs the Worker secret FIRMS_MAP_KEY (wrangler secret put
+// FIRMS_MAP_KEY); the key lives only in the upstream URL, so any error text is scrubbed of it. Cache API only, never KV.
+async function buildFirms(env) {
+  const key = env.FIRMS_MAP_KEY;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(firmsUrl(key), { headers: { "User-Agent": UA, Accept: "text/csv" }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`upstream ${res.status}`);
+    const items = parseFirms(await res.text());
+    return {
+      meta: { source: FIRMS_SOURCE, fetched: new Date().toISOString(), window_h: FIRMS_WINDOW_H, count: items.length, area: FIRMS_AREA, attribution: FIRMS_ATTRIBUTION },
+      items,
+    };
+  } catch (err) {
+    const msg = String(err && err.message || err);
+    throw new Error(msg.split(key).join("***").split(encodeURIComponent(key)).join("***"));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // DGT road incidents (DATEX II v3.7 XML, no key). Cache API only, never KV.
 async function buildTraffic() {
   const ctl = new AbortController();
@@ -191,6 +214,11 @@ const ROUTES = {
   "/aire": {
     fresh: 1800, // 30 min: the source is hourly; at most 48 upstream requests a day
     build: buildAire,
+  },
+  "/firms": {
+    fresh: 1800, // 30 min
+    secret: "FIRMS_MAP_KEY", // without it: 503, upstream never called
+    build: buildFirms,
   },
   "/quakes": {
     fresh: 300, // 5 min; the IGN edge sends s-maxage=120 but was seen serving a copy 56 min old, so "updated" is when the relay read it, not when the IGN last changed
@@ -405,6 +433,7 @@ async function readFlota(env) {
 
 async function serve(route, request, env, ctx) {
   const cfg = ROUTES[route];
+  if (cfg.secret && !(env && env[cfg.secret])) return json({ error: "not configured" }, 503, request, env);
   if (cfg.kv && env.LIVE_KV && env.ADSB_LOL_KEY) {
     const snap = await readKv(env, cfg.kv, FLIGHTS_KV_MAX_S);
     if (snap) return json(snap, 200, request, env);

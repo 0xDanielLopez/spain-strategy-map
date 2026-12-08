@@ -1337,6 +1337,19 @@ CC BY; never write CC BY for this data. Citation: "MITECO, datos provisionales d
   "No mide NO2" when it has none. The row shows the number of stations drawn. Sources line: "Aire: MITECO, datos provisionales de las redes autonómicas y locales."
 * Tests: `live/worker/test/aire.test.mjs` and `aire_fail.test.mjs` with `live/worker/test/fixtures/miteco_wfs_aire_excerpt.json` (40 features of the real answer of 07-12-2026, unedited, in the original envelope).
 
+### Fire hotspots (NASA FIRMS): `GET /firms`
+
+Relay route with the active fire hotspots of the last 24 h over Spain (peninsula, Baleares, Canarias, Ceuta, Melilla). There is no map layer yet. Needs a FIRMS MAP_KEY stored as the Worker secret `FIRMS_MAP_KEY` (`wrangler secret put FIRMS_MAP_KEY`), read the same way as `ADSB_LOL_KEY`; the key is never in the repo, tests, logs or any response.
+Upstream: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/<MAP_KEY>/VIIRS_NOAA21_NRT/-18.5,27.5,4.5,44/1` (CSV, VIIRS NOAA-21 near real time (VIIRS S-NPP NRT is not used: FIRMS data_availability shows it stopped on 2026-11-02), 375 m, last 1 day, box west,south,east,north). The key appears only in that URL; error text is scrubbed of it.
+* Without the secret: `503 {"error": "not configured"}` (`Cache-Control: no-store`, CORS as usual) and upstream is never called.
+* `GET /firms` -> `{"meta": {"source": "NASA FIRMS, VIIRS NOAA-21 NRT (375 m)", "fetched": ISO string (when the relay read FIRMS), "window_h": 24, "count": n, "area": "caja de España con Canarias; incluye países vecinos: la capa filtra por municipio", "attribution": "Incendios: NASA FIRMS (VIIRS 375 m, casi en tiempo real), sistema ESDIS de la NASA. Son focos de calor detectados por satélite: no todos son incendios."}, "items": [[lon, lat, "YYYY-MM-DD", "HHMM", "l|n|h", frp, "D|N"], ...]}`:
+  lon and lat rounded to 4 decimals, date and time are the acquisition instant in UTC, confidence `l`/`n`/`h` (low, nominal, high), `frp` = fire radiative power in MW (number, or `null` when empty), `D`/`N` = day or night pass. Sorted by date and time, newest first. `acq_time` comes unpadded from FIRMS (`28` = 00:28, `206` = 02:06) and is padded to 4 digits.
+  **The box is rectangular and also covers Morocco, Algeria, Portugal and southern France (most rows of a real answer are outside Spain): consumers MUST drop points outside Spanish territory (the map layer will do it by municipality).**
+* Parsing (`live/worker/src/firms.js`): by header name; a row with too few columns, a non-numeric coordinate, a bad date or time, an unknown confidence, or outside the box is skipped; a body without the FIRMS header (empty, or the plain-text error FIRMS sends for a bad key) is an upstream failure.
+* Cache: Cache API only (never KV); fresh copy 30 min, "good" copy 6 h. Upstream failure with a good copy -> `200` with `"stale": true` added at the top level and `X-Live-Stale: 1`; without one -> `502 {"error": "upstream unavailable", "detail": ...}`, `no-store`, never cached.
+* Licence: NASA FIRMS data are free to use with acknowledgement of NASA FIRMS / ESDIS (cite as in `attribution`).
+* Tests: `live/worker/test/firms.test.mjs` with `live/worker/test/fixtures/firms_viirs_noaa21_nrt.csv`, 9 verbatim rows of a real answer captured 2026-12-08 (product VIIRS_NOAA21_NRT, box -18.5,27.5,4.5,44.0, 1 day) plus 4 hand-made rows (high and low confidence, outside the box, malformed).
+
 ### Road incidents (DGT): `GET /traffic`
 
 Relay route read by the front-page layer "Incidencias de tráfico (DGT)" (`ly=traffic`, group "Tráfico" of the Capas panel, `{"live": true}` in `capas.json`). Source: the active road incidents of the DGT (Dirección General
