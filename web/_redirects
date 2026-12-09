@@ -1,0 +1,4 @@
+# Cloudflare Workers static assets only (GitHub Pages ignores this file).
+# html_handling is "none" (site/wrangler.jsonc) so every page answers at its .html address, like GitHub Pages;
+# this rewrite keeps the home at / (200, same URL).
+/ /index.html 200
