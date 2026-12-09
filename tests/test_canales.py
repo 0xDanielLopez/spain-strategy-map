@@ -7,7 +7,9 @@ copied unchanged (same keys and values, same structure); only whole channels and
 """
 
 import copy
+import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -152,6 +154,62 @@ class AmbitTest(unittest.TestCase):
     def test_every_prefix_is_a_public_regional_broadcaster_name_without_logos_or_links(self):
         self.assertEqual(len(set(build.REGIONAL_PREFIXES)), len(build.REGIONAL_PREFIXES))
         self.assertFalse([p for p in build.REGIONAL_PREFIXES if not p.strip() or p != p.strip()])
+
+
+class NoSignalTest(unittest.TestCase):
+    def test_address_in_the_set_is_dropped_and_numbering_stays_contiguous(self):
+        victim = DOC["tv"][1]
+        doc = build.build_doc(PAYLOAD, frozenset({victim[5]}), "2026-12-09T20:06Z")
+        self.assertEqual(len(doc["tv"]), len(DOC["tv"]) - 1)
+        self.assertNotIn(victim[5], [r[5] for r in doc["tv"]])
+        self.assertEqual([r[0] for r in doc["tv"]], list(range(1, len(doc["tv"]) + 1)))
+        self.assertEqual(doc["meta"]["counts"]["tv_no_signal"], 1)
+        self.assertEqual(doc["meta"]["counts"]["tv_listed"], DOC["meta"]["counts"]["tv_listed"])
+        self.assertEqual(doc["meta"]["no_signal_probed"], "2026-12-09T20:06Z")
+        self.assertEqual(sum(doc["meta"]["counts"]["tv_by_ambit"].values()), len(doc["tv"]))
+        self.assertEqual([(r[0], r[1], r[5]) for r in doc["radio"]], [(r[0], r[1], r[5]) for r in DOC["radio"]])  # group indexes may shift
+        self.assertEqual(DOC["meta"]["counts"]["tv_no_signal"], 0)
+
+    def test_same_name_with_another_address_stays(self):
+        victim = DOC["tv"][0]
+        doc = build.build_doc(PAYLOAD, frozenset({victim[5] + "?old"}))
+        self.assertIn(victim[1], [r[1] for r in doc["tv"]])
+        self.assertEqual(doc["meta"]["counts"]["tv_no_signal"], 0)
+        self.assertEqual(doc["tv"], DOC["tv"])
+
+    def test_candidates_are_the_rows_before_the_exclusion(self):
+        self.assertEqual([c[2] for c in build.tv_candidates(PAYLOAD)], [r[5] for r in DOC["tv"]])
+
+    def test_check_flags_an_address_of_the_list_and_the_count_rule(self):
+        with tempfile.TemporaryDirectory() as d:
+            lst = Path(d) / "sin_senal.json"
+            lst.write_text(json.dumps({"hls": [DOC["tv"][0][5]]}), encoding="utf-8")
+            fails = [m for lv, m in build.check_doc(DOC, 100_000, lst) if lv == "FAIL"]
+            self.assertTrue(any("no-signal list" in m for m in fails))
+        bad = copy.deepcopy(DOC)
+        bad["meta"]["counts"]["tv_no_signal"] = 10_000
+        self.assertTrue(any("tv_no_signal" in m for lv, m in build.check_doc(bad, 100_000) if lv == "FAIL"))
+
+
+class ProbeListTest(unittest.TestCase):
+    def test_from_writes_sorted_unique_dead_addresses_only(self):
+        spec = importlib.util.spec_from_file_location("probe_canales", ROOT / "tools" / "probe_canales.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        result = {"probed": "2026-12-09T20:06Z", "origin": "https://o.example", "channels": [
+            {"n": 1, "name": "A", "hls": "https://z.example/b.m3u8", "state": "dead"},
+            {"n": 2, "name": "B", "hls": "https://a.example/a.m3u8", "state": "dead"},
+            {"n": 3, "name": "C", "hls": "https://z.example/b.m3u8", "state": "dead"},
+            {"n": 4, "name": "D", "hls": "https://m.example/n.m3u8", "state": "nocors"},
+            {"n": 5, "name": "E", "hls": "https://m.example/o.m3u8", "state": "ok"}]}
+        with tempfile.TemporaryDirectory() as d:
+            src_path, out_path = Path(d) / "probe.json", Path(d) / "sub" / "sin_senal.json"
+            src_path.write_text(json.dumps(result), encoding="utf-8")
+            mod.main(["--from", str(src_path), "--list-path", str(out_path)])
+            doc = json.loads(out_path.read_text(encoding="utf-8"))
+        self.assertEqual(doc["hls"], ["https://a.example/a.m3u8", "https://z.example/b.m3u8"])
+        self.assertEqual((doc["probed"], doc["origin"]), ("2026-12-09T20:06Z", "https://o.example"))
+        self.assertNotIn("\u2014", json.dumps(doc, ensure_ascii=False))
 
 
 class CheckTest(unittest.TestCase):
