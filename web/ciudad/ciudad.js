@@ -348,7 +348,9 @@ function buildBus() {
   if (!BUS || !BUS.lines.length) { const e = $('eb-tur'); if (e) e.innerHTML = '4 &middot; Vivienda turística'; return; }
   const M = BUS.meta, colour = Object.fromEntries(BUS.families.map((f) => [f.id, f.colour]));
   $('autobus').hidden = false; $('tnav-bus').hidden = false;
-  $('src-bus').textContent = 'Fuente: ' + M.source + ' (' + M.license + '), datos del ' + hmDate(M.feed_start) + ' al ' + hmDate(M.feed_end) + '.';
+  const sb = $('src-bus'), pw = document.createElement('a');
+  sb.textContent = 'Fuente: Ministerio de Transportes y Movilidad Sostenible (' + M.source + '), datos explotados, ' + M.license + '; datos del ' + hmDate(M.feed_start) + ' al ' + hmDate(M.feed_end) + '. ';
+  pw.href = M.powered_url; pw.rel = 'noopener'; pw.textContent = M.powered; sb.append(pw); /* the LDA licence asks for this credit with a link */
   $('note-bus').textContent = M.note;
   const svg = baseSvg($('map4')); svg.setAttribute('aria-label', 'Recorrido de una línea de autobús de ' + NAME);
   mk('path', { d: S.outline, class: 'land' }, svg);
@@ -380,7 +382,7 @@ function buildBus() {
 function credits() {
   const rows = CI.meta.sources.map((x) => `<li><b>${esc(x.data.charAt(0).toUpperCase() + x.data.slice(1))}.</b> ${esc(x.source)}. ${esc(x.license)}${x.id === 'ine_viv_turisticas' ? ' Edición: ' + esc(periodText(CI.meta.dates.tourist)) + '.' : ''}</li>`);
   rows.splice(1, 0, `<li><b>Renta, edad, mayores, hogar y pobreza.</b> INE, Atlas de distribución de renta de los hogares ${esc(S.meta.adrh_year)}. Fuente: INE. <b>Población y extranjeros.</b> INE, Censo anual de población ${esc(S.meta.census_year)}. Fuente: INE.</li>`);
-  if (BUS) rows.push(`<li><b>Líneas de autobús.</b> ${esc(BUS.meta.source)}. ${esc(BUS.meta.license)}. Datos del ${hmDate(BUS.meta.feed_start)} al ${hmDate(BUS.meta.feed_end)}. <a href="${esc(BUS.meta.license_url)}" rel="noopener">Conjunto de datos en el NAP</a>.</li>`);
+  if (BUS) rows.push(`<li><b>Líneas de autobús.</b> ${esc(BUS.meta.source)}. Datos explotados. <a href="${esc(BUS.meta.license_url)}" rel="noopener">${esc(BUS.meta.license)}</a>. Datos del ${hmDate(BUS.meta.feed_start)} al ${hmDate(BUS.meta.feed_end)}. <a href="${esc(BUS.meta.dataset_url)}" rel="noopener">Conjunto de datos en el NAP</a>. <a href="${esc(BUS.meta.powered_url)}" rel="noopener">${esc(BUS.meta.powered)}</a>.</li>`);
   $('credits').innerHTML = rows.join('');
   $('foot-note').textContent = S.meta.note;
 }

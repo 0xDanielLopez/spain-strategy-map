@@ -82,7 +82,8 @@ def build_doc(code: str, interim: dict, to_box, built: str) -> dict:
     return {
         "code": code, "families": FAMILIES, "lines": lines, "stops": stops,
         "meta": {
-            "source": nap_tussam.CREDIT, "license": nap_tussam.LICENSE, "license_url": nap_tussam.PAGE, "attribution": nap_tussam.CREDIT,
+            "source": nap_tussam.CREDIT, "license": nap_tussam.LICENSE, "license_url": nap_tussam.LICENSE_URL, "attribution": nap_tussam.CREDIT,
+            "dataset_url": nap_tussam.PAGE, "processed": True, "powered": nap_tussam.POWERED, "powered_url": nap_tussam.POWERED_URL,
             "feed_start": feed.get("start"), "feed_end": feed.get("end"), "built": built, "note": NOTE,
         },
     }

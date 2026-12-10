@@ -39,7 +39,12 @@ FALLBACK_FILE_ID = 1567  # the GTFS zip of the dataset on 2026-12-10
 RAW_FILE = "TUSSAM.zip"
 CITY_CODE = "41091"
 PAGE = "https://nap.transportes.gob.es/Files/Detail/1369"
-LICENSE = "Licencia de datos abiertos del NAP (Ministerio de Transportes y Movilidad Sostenible)"
+LICENSE = "Licencia de datos abiertos del Ministerio de Transportes y Movilidad Sostenible (LDA)"
+LICENSE_URL = "https://nap.transportes.gob.es/licencia-datos"
+# The LDA asks web pages to cite MITRAMS as the source, say whether the data are raw or processed ("explotados"), and show
+# "Powered by MITRAMS" with a link to the ministry's site.
+POWERED = "Powered by MITRAMS"
+POWERED_URL = "https://www.transportes.gob.es/"
 CREDIT = "TUSSAM, vía Punto de Acceso Nacional de Transporte Multimodal"
 TIMEOUT = 120
 KINDS = ("lab", "vie", "sab", "fes")  # weekday (Mon-Thu), Friday, Saturday, Sunday and holiday
@@ -165,7 +170,7 @@ class NapTussam(Source):
         title="TUSSAM: horarios de autobús y tranvía de Sevilla (GTFS), Punto de Acceso Nacional de Transporte Multimodal",
         publisher="TUSSAM, vía el Punto de Acceso Nacional de Transporte Multimodal (Ministerio de Transportes y Movilidad Sostenible)",
         homepage=PAGE,
-        license=LICENSE + ". Fuente: " + CREDIT,
+        license=LICENSE + " (" + LICENSE_URL + "). Fuente: " + CREDIT + "; datos explotados. " + POWERED,
         description="Líneas, paradas y viajes de TUSSAM (autobuses y tranvía T1) con calendario de laborable, sábado y festivo. No trae el trazado de la calle (sin shapes.txt).",
         used_for=["Sección Líneas de autobús de la página de Sevilla"],
     )

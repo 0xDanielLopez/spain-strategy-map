@@ -83,6 +83,12 @@ class BuilderTest(unittest.TestCase):
             self.assertTrue(all(0 <= i < len(d["stops"]) for p in l["dirs"] for i in p))
             self.assertTrue(all(l["short"] in d["stops"][i][3] for p in l["dirs"] for i in p))
         self.assertEqual(d["meta"]["attribution"], "TUSSAM, vía Punto de Acceso Nacional de Transporte Multimodal")
+        # the LDA licence of the NAP asks for MITRAMS as the source, "datos explotados" and "Powered by MITRAMS" with a link
+        self.assertEqual(d["meta"]["license_url"], "https://nap.transportes.gob.es/licencia-datos")
+        self.assertEqual((d["meta"]["powered"], d["meta"]["powered_url"]), ("Powered by MITRAMS", "https://www.transportes.gob.es/"))
+        js = (WEB / "ciudad" / "ciudad.js").read_text(encoding="utf-8")
+        self.assertIn("datos explotados", js)
+        self.assertIn("M.powered_url", js)
         self.assertEqual((d["meta"]["feed_start"], d["meta"]["feed_end"]), ("20260928", "20270117"))
 
     def test_family_rules(self):
@@ -167,7 +173,7 @@ class PageTest(unittest.TestCase):
     def test_default_line_and_versions(self):
         self.assertIn("l.wk > a.wk", self.JS)
         self.assertRegex(self.HTML, r"ciudad/ciudad\.css\?v=7")
-        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=10&d=60")
+        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=11&d=60")
 
     def test_no_horizontal_overflow_rules(self):
         self.assertIn(".bl-i{display:grid;grid-template-columns:52px minmax(0,1fr) auto", self.CSS)
