@@ -39,12 +39,18 @@
     function sync() { snd.hidden = !video.muted || !S.cur || !err.hidden; mute.textContent = 'Silenciar'; mute.hidden = video.muted; }
     function fail(my) { if (my !== tok) return; err.hidden = false; sync(); }
     function play(ch) {
-      var my = ++tok; S.cur = ch; err.hidden = true; clearTimeout(timer);
+      var my = ++tok, native = false; S.cur = ch; err.hidden = true; clearTimeout(timer);
       num.textContent = ch.n; num.style.background = 'hsl(' + ((ch.n * 47) % 360) + ' 50% 34%)'; nm.textContent = ch.name; geo.textContent = ch.geo ? 'Zona: ' + ch.geo : '';
       if (hls) { hls.destroy(); hls = null; } video.removeAttribute('src'); video.load();
       if (window.Hls && Hls.isSupported()) {
         hls = new Hls({ maxBufferLength: 8, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 2 });
-        hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) fail(my); });
+        hls.on(Hls.Events.ERROR, function (e, d) {
+          if (!d.fatal || my !== tok) return;
+          /* hls.js needs CORS; a browser with native HLS (Safari) may still play the address directly, once per channel */
+          if (!native && video.canPlayType('application/vnd.apple.mpegurl')) {
+            native = true; hls.destroy(); hls = null; video.src = ch.hls; var q = video.play(); if (q) q.catch(function () {});
+          } else fail(my);
+        });
         hls.on(Hls.Events.MANIFEST_PARSED, function () { var p = video.play(); if (p) p.catch(function () {}); });
         hls.loadSource(ch.hls); hls.attachMedia(video);
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = ch.hls; var p = video.play(); if (p) p.catch(function () {}); }
@@ -53,6 +59,7 @@
       sync(); refreshOn();
     }
     video.addEventListener('playing', function () { clearTimeout(timer); err.hidden = true; sync(); });
+    video.addEventListener('error', function () { if (S.cur && video.getAttribute('src')) fail(tok); });
     function stop() { tok++; clearTimeout(timer); if (hls) { hls.destroy(); hls = null; } video.removeAttribute('src'); video.load(); S.cur = null; sync(); refreshOn(); }
     function step(d) {
       var l = S.getList(); if (!l.length) l = S.tv;
@@ -70,11 +77,15 @@
     var hls = null, tok = 0;
     function set(s, t) { el.dataset.st = s; st.textContent = t; tg.textContent = audio.paused ? 'Reanudar' : 'Pausa'; }
     function play(r) {
-      var my = ++tok; S.curR = r; el.classList.add('live'); nm.textContent = r.name; set('load', 'Conectando…');
+      var my = ++tok, native = false; S.curR = r; el.classList.add('live'); nm.textContent = r.name; set('load', 'Conectando…');
       if (hls) { hls.destroy(); hls = null; }
       var isH = /\.m3u8(\?|$)/i.test(r.url);
       var bad = function () { if (my !== tok) return; set('error', 'Esta emisora no responde ahora'); };
-      if (isH && window.Hls && Hls.isSupported()) { hls = new Hls(); hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) bad(); }); hls.loadSource(r.url); hls.attachMedia(audio); }
+      if (isH && window.Hls && Hls.isSupported()) { hls = new Hls(); hls.on(Hls.Events.ERROR, function (e, d) {
+        if (!d.fatal || my !== tok) return;
+        if (!native && audio.canPlayType('application/vnd.apple.mpegurl')) { native = true; hls.destroy(); hls = null; audio.src = r.url; audio.play().catch(function () { bad(); }); }
+        else bad();
+      }); hls.loadSource(r.url); hls.attachMedia(audio); }
       else audio.src = r.url;
       audio.play().catch(function (e) { bad(); });
       refreshOn();
@@ -120,7 +131,9 @@
   function keys() {
     var buf = '', bt = 0;
     document.addEventListener('keydown', function (e) {
-      if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || '')) || (e.target.closest && e.target.closest('.gl')) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || '')) || e.ctrlKey || e.metaKey || e.altKey) return;
+      var inList = e.target.closest && e.target.closest('.gl'); /* up/down keep scrolling a list that has focus */
+      if (inList && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); tvp.step(1); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); tvp.step(-1); }
       else if (e.key === 'm' || e.key === 'M') tvp.mute();
@@ -153,11 +166,13 @@
     S.tv = rows(d.tv); S.radio = rows(d.radio);
   }
   var root = $('#mq-root');
-  fetch('data/canales.json').then(function (r) { if (!r.ok) throw new Error('canales.json ' + r.status); return r.json(); }).then(function (d) {
+  /* the data carries the page's data version (tv.js?v=N&d=D -> canales.json?v=D), as the module pages do */
+  var DATA_Q = (function () { try { var u = new URL(document.currentScript.src), v = u.searchParams.get('d') || u.searchParams.get('v'); return v ? '?v=' + encodeURIComponent(v) : ''; } catch (e) { return ''; } })();
+  fetch('data/canales.json' + DATA_Q).then(function (r) { if (!r.ok) throw new Error('canales.json ' + r.status); return r.json(); }).then(function (d) {
     load(d);
     if (!S.tv.length) throw new Error('no channels');
     tvp = TVPlayer(); rb = RadioBar(); keys();
-    root.replaceChildren();
+    root.replaceChildren(); root.removeAttribute('aria-live');
     view(root);
   }).catch(function (e) { root.textContent = 'No se pudieron cargar los canales.'; console.error(e); });
 })();

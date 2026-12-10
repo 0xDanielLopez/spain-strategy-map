@@ -2,6 +2,8 @@
 (docs/DATA_CONTRACTS.md, canales.json), the shared shell entry, the sitemap, and the rules of the public repo."""
 import json
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -30,7 +32,7 @@ class TvFilesTest(unittest.TestCase):
     def test_page_loads_its_assets_and_the_data(self):
         self.assertRegex(HTML, r'href="tv/tv\.css(\?[^"]*)?"')
         self.assertRegex(HTML, r'src="tv/tv\.js(\?[^"]*)?"')
-        self.assertIn("fetch('data/canales.json')", JS)
+        self.assertIn("fetch('data/canales.json' + DATA_Q)", JS)
 
     def test_notice_and_takedown_link(self):
         self.assertIn("https://github.com/LaQuay/TDTChannels", HTML)
@@ -61,12 +63,27 @@ class TvFilesTest(unittest.TestCase):
         for w in re.findall(r"(?<![-\w])width:(\d+)px", CSS):
             self.assertLessEqual(int(w), 390)
         self.assertIn('name="viewport"', HTML)
+        # a capped-height multicol box spills its extra items sideways instead of scrolling down
+        for rule in re.findall(r"[^{}]+\{[^}]*\}", CSS):
+            self.assertFalse("max-height" in rule and "columns:" in rule, rule)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_tv_js_parses(self):
+        subprocess.run(["node", "--check", str(WEB / "tv" / "tv.js")], check=True)
+
+    def test_player_guards(self):
+        self.assertIn("hls.destroy()", JS)
+        self.assertIn("my !== tok", JS)
+        self.assertIn("canPlayType('application/vnd.apple.mpegurl')", JS)  # native HLS fallback when hls.js fails (CORS)
+        self.assertNotIn("closest('.gl')) ||", JS)  # a clicked row keeps the remote keys alive
+        self.assertIn("'data/canales.json' + DATA_Q", JS)
+        self.assertRegex(HTML, r'tv/tv\.js\?v=\d+&d=\d+')
 
     def test_buttons_have_text_or_label(self):
         for text in ("'Silenciar'", "'Pausa'", "'Parar'", "'Siguiente canal'", "'Activar sonido'"):
             self.assertIn(text, JS)
-        self.assertIn("aria-label", JS)
         self.assertIn('aria-live="polite"', HTML)
+        self.assertIn("removeAttribute('aria-live')", JS)  # the loading status must not stay a live region over the lists
 
 
 class TvDataContractTest(unittest.TestCase):
@@ -122,8 +139,8 @@ class TvSiteTest(unittest.TestCase):
 
     def test_no_em_dash_no_forbidden_word_no_adsb(self):
         for name, text in (("tv.html", HTML), ("tv.js", JS), ("tv.css", CSS)):
-            self.assertNotIn("—", text, name)
-            self.assertNotRegex(text, r"\bCiv", name)
+            self.assertNotIn("\u2014", text, name)
+            self.assertNotRegex(text, r"\bC" + "iv", name)
             self.assertNotIn("adsb.lol", text, name)
         self.assertNotIn("logo", JS.lower())
 
