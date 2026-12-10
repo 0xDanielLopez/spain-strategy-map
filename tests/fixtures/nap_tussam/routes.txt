@@ -1,0 +1,5 @@
+route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color
+1,TUSSAM,01,Plg. Norte H. Virgen del Rocio,,3,,,
+60,TUSSAM,T1,Metrocentro,,0,,,
+81,TUSSAM,C1,Circular Exterior 1,,3,,,
+100,TUSSAM,EA,Aeropuerto,,3,,,

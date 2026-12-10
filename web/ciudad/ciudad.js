@@ -25,7 +25,7 @@ readTheme();
 // a few district labels sit on top of each other at city scale: nudge them (box units), per city
 const LABEL_OFF = { '41091': { '01': [0.3, 0.3], '06': [-0.45, -0.12] } };
 const st = { key: 'income', sel: null /* {t:'d'|'s', id} */, lane: true, park: true, barrios: false };
-let CODE = '', NAME = '', S, CI, KEYIDX = {}, SEC = [], DIST = {}, CITY = {}, TUR = [], BAR = [];
+let CODE = '', NAME = '', S, CI, KEYIDX = {}, SEC = [], DIST = {}, CITY = {}, TUR = [], BAR = [], BUS = null;
 
 const fv = (k, v) => (isNum(v) ? FMT[k](v) : 'sin dato');
 const bare = (k, v) => FMT[k](v).replace(UNITS, '');
@@ -58,9 +58,13 @@ async function start() {
   CODE = getCode();
   if (!/^\d{5}$/.test(CODE)) return noData();
   let ci, s;
-  try { const ix = await getJSON(dataURL('../data/ciudad/index.json')); if (!ix.cities.some((c) => c.code === CODE)) return noData(); } catch (_) { return noData(); }
+  let ix;
+  try { ix = await getJSON(dataURL('../data/ciudad/index.json')); if (!ix.cities.some((c) => c.code === CODE)) return noData(); } catch (_) { return noData(); }
   try { ci = await getJSON(dataURL('../data/ciudad/' + CODE + '.json')); } catch (_) { return noData(); }
   try { s = await getJSON(dataURL('../data/secciones/' + CODE + '.json')); } catch (_) { return noData(); }
+  // bus data only where the index says the city has it (no request, no error for the others); a failure just leaves the section hidden
+  const bf = ix.cities.find((c) => c.code === CODE).bus;
+  if (bf) { try { BUS = await getJSON(dataURL('../data/ciudad/' + bf)); } catch (_) { BUS = null; } }
   S = s; CI = ci; init();
 }
 start();
@@ -95,6 +99,7 @@ function init() {
   buildMaps();
   applyHash(true);
   renderAll();
+  buildBus();
   shell.setMunicipality(CODE);
   addEventListener('themechange', () => { readTheme(); renderAll(); }); // the theme button of the sidebar (shell/shell.js)
   credits();
@@ -337,9 +342,45 @@ function renderTourism() {
   $('note-tur').textContent = `El INE da, por sección, las viviendas turísticas y el porcentaje que suponen sobre todas las viviendas de la sección. El total de viviendas se deduce de ese porcentaje, así que solo se conoce en las ${N0.format(c.tourist.sections_used)} secciones con viviendas turísticas: el peso de la ciudad y de cada distrito es viviendas turísticas entre viviendas totales de esas secciones, no una media de porcentajes, y es un máximo respecto a todo el municipio. Las secciones con menos de 40 viviendas turísticas se ven más claras, porque un porcentaje alto sobre pocas viviendas pesa poco. Las secciones sin viviendas turísticas valen 0; las protegidas por secreto estadístico o ausentes de la tabla quedan en gris. El INE usa las secciones del censo de 2021 y aquí se cruzan por código con las de 2026: ${N0.format(c.tourist_sections_with_row)} de ${N0.format(SEC.length)} secciones cruzan, ${N0.format(c.tourist_sections_with_pct)} con porcentaje.`;
 }
 
+// ---- Líneas de autobús (data/ciudad/<code>-bus.json; only cities whose index entry has `bus`)
+const hmDate = (d) => { const m = /^(\d{4})(\d{2})(\d{2})$/.exec(d || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : 'fecha no indicada'; };
+function buildBus() {
+  if (!BUS || !BUS.lines.length) { const e = $('eb-tur'); if (e) e.innerHTML = '4 &middot; Vivienda turística'; return; }
+  const M = BUS.meta, colour = Object.fromEntries(BUS.families.map((f) => [f.id, f.colour]));
+  $('autobus').hidden = false; $('tnav-bus').hidden = false;
+  $('src-bus').textContent = 'Fuente: ' + M.source + ' (' + M.license + '), datos del ' + hmDate(M.feed_start) + ' al ' + hmDate(M.feed_end) + '.';
+  $('note-bus').textContent = M.note;
+  const svg = baseSvg($('map4')); svg.setAttribute('aria-label', 'Recorrido de una línea de autobús de ' + NAME);
+  mk('path', { d: S.outline, class: 'land' }, svg);
+  addWater(svg);
+  const gd = mk('g', {}, svg);
+  Object.values(DIST).forEach((d) => mk('path', { d: d.path, class: 'dist' }, gd));
+  const path = (ids) => 'M' + ids.map((i) => BUS.stops[i][1] + ' ' + BUS.stops[i][2]).join('L');
+  const gAll = mk('g', { 'pointer-events': 'none' }, svg);
+  BUS.lines.forEach((l) => l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: '#8a9693', 'stroke-opacity': 0.4, 'stroke-width': 0.014, 'stroke-linejoin': 'round' }, gAll)));
+  const gSel = mk('g', { 'pointer-events': 'none' }, svg);
+  $('bus-list').innerHTML = BUS.families.map((f) => { const ls = BUS.lines.filter((l) => l.family === f.id); return ls.length ? `<h3>${esc(f.name)}</h3>` + ls.map((l) => `<button type="button" class="bl-i" role="option" aria-selected="false" data-id="${esc(l.id)}"><span class="badge" style="background:${colour[l.family]}">${esc(l.short)}</span><span class="nm">${esc(l.long)}</span><span class="dp">${N0.format(l.wk)} salidas</span></button>`).join('') : ''; }).join('');
+  function pick(id) {
+    const l = BUS.lines.find((x) => x.id === id), c = colour[l.family], ids = [...new Set(l.dirs.flat())];
+    document.querySelectorAll('#bus-list .bl-i').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    gSel.innerHTML = '';
+    l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: '#fff', 'stroke-width': 0.09, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, gSel));
+    l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: c, 'stroke-width': 0.055, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, gSel));
+    ids.forEach((i) => { const p = BUS.stops[i]; const e = mk('circle', { cx: p[1], cy: p[2], r: 0.045, fill: '#fff', stroke: c, 'stroke-width': 0.025 }, gSel); mk('title', {}, e).textContent = p[0]; });
+    $('legend4').innerHTML = `<span><i class="bl" style="background:${c};height:5px"></i>línea ${esc(l.short)}</span><span><i class="sw" style="background:#fff;box-shadow:0 0 0 2px ${c}"></i>parada</span><span><i class="bl" style="background:#8a9693;opacity:.6"></i>resto de líneas</span>`;
+    $('card-bus').innerHTML = `<div class="head"><span class="badge" style="background:${c};font-size:18px;padding:8px 10px">${esc(l.short)}</span><div class="t">${esc(l.long)}</div></div>
+      <div class="kk"><div><span>Primer autobús (laborable)</span><b>${esc(l.first)}</b></div><div><span>Último autobús (laborable)</span><b>${esc(l.last)}</b></div><div><span>Salidas en laborable</span><b>${N0.format(l.wk)}</b></div><div><span>Salidas en sábado</span><b>${N0.format(l.sat)}</b></div><div><span>Salidas en festivo</span><b>${N0.format(l.sun)}</b></div><div><span>Paradas</span><b>${N0.format(ids.length)}</b></div></div>
+      <p class="bus-note">Salidas de los dos sentidos. Primer y último autobús: hora de salida de la cabecera.</p>`;
+  }
+  $('bus-list').addEventListener('click', (e) => { const b = e.target.closest('.bl-i'); if (b) pick(b.dataset.id); });
+  const top = BUS.lines.reduce((a, l) => (l.wk > a.wk ? l : a), BUS.lines[0]); // the line with most weekday trips
+  pick(top.id);
+  const lst = $('bus-list'), on = lst.querySelector('.bl-i.on'); if (on) lst.scrollTop = Math.max(0, on.offsetTop - 120);
+}
 function credits() {
   const rows = CI.meta.sources.map((x) => `<li><b>${esc(x.data.charAt(0).toUpperCase() + x.data.slice(1))}.</b> ${esc(x.source)}. ${esc(x.license)}${x.id === 'ine_viv_turisticas' ? ' Edición: ' + esc(periodText(CI.meta.dates.tourist)) + '.' : ''}</li>`);
   rows.splice(1, 0, `<li><b>Renta, edad, mayores, hogar y pobreza.</b> INE, Atlas de distribución de renta de los hogares ${esc(S.meta.adrh_year)}. Fuente: INE. <b>Población y extranjeros.</b> INE, Censo anual de población ${esc(S.meta.census_year)}. Fuente: INE.</li>`);
+  if (BUS) rows.push(`<li><b>Líneas de autobús.</b> ${esc(BUS.meta.source)}. ${esc(BUS.meta.license)}. Datos del ${hmDate(BUS.meta.feed_start)} al ${hmDate(BUS.meta.feed_end)}. <a href="${esc(BUS.meta.license_url)}" rel="noopener">Conjunto de datos en el NAP</a>.</li>`);
   $('credits').innerHTML = rows.join('');
   $('foot-note').textContent = S.meta.note;
 }

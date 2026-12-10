@@ -1,0 +1,5 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+INVFES40,0,0,0,0,0,0,1,20261004,20270117
+INVLAB40,1,1,1,1,0,0,0,20260928,20270117
+INVSAB40,0,0,0,0,0,1,0,20261003,20270117
+INVVIE40,0,0,0,0,1,0,0,20261002,20270117

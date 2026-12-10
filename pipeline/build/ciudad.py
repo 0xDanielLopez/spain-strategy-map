@@ -38,6 +38,7 @@ REQUIRES = ["simple.json", "projection.json", "secciones/41091.json"]
 PRODUCES = ["ciudad/index.json", "ciudad/41091.json"]
 
 CITIES = ["41091"]  # cities that have a report page
+BUS_CITIES = ["41091"]  # cities with bus data (ciudad_bus.py writes <code>-bus.json; the index says so, so the page asks only where it exists)
 DIR_NAME = "ciudad"
 STEP_KM = 0.02  # a lane segment is cut into pieces of at most 20 m, each given to the district that holds its midpoint
 MAX_BYTES = 700_000
@@ -429,7 +430,7 @@ def build() -> None:
         c = doc["city"]
         print(f"    → web/data/{DIR_NAME}/{code}.json ({len(text.encode()) / 1e3:.0f} kB, {len(doc['sections'])} sections, "
               f"{c['lane_km']} km of lane, {c['stands']} stands, tourist share {c['tourist']['share_pct']} %)")
-        cities.append({"code": code, "name": sec_doc["name"], "file": f"{code}.json"})
+        cities.append({"code": code, "name": sec_doc["name"], "file": f"{code}.json", **({"bus": f"{code}-bus.json"} if code in BUS_CITIES else {})})
     atomic_write_text(WEB_DATA / DIR_NAME / "index.json", json.dumps({"cities": cities}, separators=(",", ":"), ensure_ascii=False))
 
 

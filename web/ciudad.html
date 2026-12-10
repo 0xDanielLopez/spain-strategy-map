@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="Informe de Sevilla por secciones censales y distritos: renta, edad, hogares, extranjeros, carril bici, aparcabicis y vivienda turística, cada dato con su fuente.">
   <meta name="twitter:image" content="https://0xdaniellopez.github.io/spain-strategy-map/og.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="ciudad/ciudad.css?v=6">
+  <link rel="stylesheet" href="ciudad/ciudad.css?v=7">
   <!-- shell:head:start -->
   <link rel="preload" href="fonts/geist/Geist-Variable.woff2?v=1" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="shell/shell.css?v=2">
@@ -51,7 +51,7 @@
 <header class="top">
   <a class="word" href="./" id="wordlink">España, municipio a municipio</a>
   <nav class="tnav" aria-label="Apartados del informe">
-    <a href="#mapa">Mapa</a><a href="#distritos">Distritos</a><a href="#movilidad">Movilidad</a><a href="#turismo">Vivienda turística</a><a href="#fuentes">Fuentes</a>
+    <a href="#mapa">Mapa</a><a href="#distritos">Distritos</a><a href="#movilidad">Movilidad</a><a href="#autobus" id="tnav-bus" hidden>Autobús</a><a href="#turismo">Vivienda turística</a><a href="#fuentes">Fuentes</a>
   </nav>
 <!-- shell:bar:start --><span class="sh-here"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=9#i-building-2"/></svg>Sevilla por dentro</span><button type="button" class="sh-ib sh-bar-b" id="sh-msearch" aria-label="Buscar municipio"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=9#i-search"/></svg></button><button type="button" class="sh-ib sh-bar-b" id="sh-menu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="sh-side"><svg class="sh-ic" aria-hidden="true"><use href="icons/lucide-sprite.svg?v=9#i-menu"/></svg></button><!-- shell:bar:end -->
 </header>
@@ -108,9 +108,25 @@
     </div>
   </section>
 
+  <section class="blk alt" id="autobus" aria-labelledby="h-bus" hidden>
+    <div class="wrap">
+      <div class="bh"><div><p class="eyebrow">4 &middot; Líneas de autobús</p><h2 id="h-bus">Explorador de líneas</h2></div>
+        <p class="src" id="src-bus"></p></div>
+      <p class="cap">Elige una línea de la lista para ver su recorrido, sus paradas y cuántos autobuses salen cada día.</p>
+      <div class="bus-c">
+        <div class="bus-list" id="bus-list" role="listbox" aria-label="Líneas de autobús"></div>
+        <div class="bus-right">
+          <div class="mapbox"><div id="map4" class="svgwrap"></div><div class="legend" id="legend4"></div></div>
+          <aside class="card bus-card" id="card-bus" aria-live="polite"></aside>
+        </div>
+      </div>
+      <p class="note" id="note-bus"></p>
+    </div>
+  </section>
+
   <section class="blk alt" id="turismo" aria-labelledby="h-tur">
     <div class="wrap">
-      <div class="bh"><div><p class="eyebrow">4 &middot; Vivienda turística</p><h2 id="h-tur">Dónde pesa más la vivienda turística</h2></div>
+      <div class="bh"><div><p class="eyebrow" id="eb-tur">5 &middot; Vivienda turística</p><h2 id="h-tur">Dónde pesa más la vivienda turística</h2></div>
         <p class="src" id="src-tur"></p></div>
       <ul class="kpis small" id="kpis-tur"></ul>
       <div class="mapgrid">
@@ -139,6 +155,6 @@
     <p class="foot-code"><a href="https://github.com/0xDanielLopez/spain-strategy-map" rel="noopener">Código abierto</a> (<a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/LICENSE" rel="noopener">licencia MIT</a>) · <a href="https://github.com/0xDanielLopez/spain-strategy-map/blob/main/PRIVACY.md" rel="noopener">Privacidad</a></p>
   </div>
 </footer>
-<script type="module" src="ciudad/ciudad.js?v=9&d=59"></script>
+<script type="module" src="ciudad/ciudad.js?v=10&d=60"></script>
 </body>
 </html>
