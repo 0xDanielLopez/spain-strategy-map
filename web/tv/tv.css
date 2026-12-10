@@ -1,0 +1,76 @@
+/* TV and radio page (variant A, remote with guide). Uses the shell tokens. */
+.tvw{padding-block:16px 28px}
+.tvw h1{font:700 28px/1.1 var(--head);margin:0 0 4px}
+.tvw h2{font:700 20px/1.2 var(--head);margin:0 0 10px}
+.tvw .lede2{margin:0 0 12px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--muted);font-size:14px}
+.tvw .lede2 li::before{content:"\00b7\00a0"}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.btn:hover{background:var(--accent-soft)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.tv-n{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 7px;border-radius:7px;color:#fff;font:700 13px/1 var(--head);font-variant-numeric:tabular-nums}
+/* player */
+.pl{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;width:100%}
+.pl video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+.pl-ov{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.62);color:#fff;padding:5px 12px 5px 6px;border-radius:999px;font:600 15px/1.2 var(--head)}
+.pl-ov span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:700 18px var(--head);cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.pl-ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;padding:28px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.pl-ctl .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
+.pl-ctl .sp{flex:1}
+.pl-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.84);color:#fff;text-align:center;padding:16px}
+.pl-err[hidden],.pl-snd[hidden]{display:none}
+.pl-err p{margin:0;font:700 18px var(--head)}
+.pl-geo{font-size:12px;color:#ffd9a0}
+.keys{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--muted)}
+.keys li::before{content:"\00b7\00a0"}
+/* filters */
+.flt{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.flt input[type=search],.flt select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:0 12px}
+.flt .row{display:flex;gap:8px;flex-wrap:wrap}
+.flt .row select{width:auto;flex:1;min-width:140px}
+.flt .fc{display:flex;gap:6px;flex-wrap:wrap}
+.flt .fc button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.flt .fc button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cnt{font-size:12px;color:var(--muted);margin:0 0 4px}
+/* rows */
+.gl{list-style:none;margin:0;padding:0}
+.gl button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;min-height:48px;cursor:pointer}
+.gl button:hover{background:var(--surface-2)}
+.gl .on button,.gl button.on{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
+.gl .nm{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl .sb{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl .geo{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted)}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.gcard .gl{border-top:1px solid var(--line)}
+/* radio bar */
+.rbar{position:sticky;bottom:0;z-index:8;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:8px 12px;margin-top:12px;box-shadow:0 -4px 18px rgba(22,33,31,.16)}
+.rbar .rn{flex:1;min-width:0}
+.rbar .rn b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbar .rn small{color:var(--muted);font-size:12px}
+.rbar[data-st=error] small{color:#c2410c}
+.rbar audio{display:none}
+.rbar:not(.live){display:none}
+.pl-ctl .btn[hidden]{display:none}
+/* variant A */
+.a-top{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+.a-gwrap{position:relative;min-height:460px;align-self:stretch}
+.a-gin{position:absolute;inset:0;display:flex;flex-direction:column}
+.a-gin .gl{flex:1;overflow:auto;min-height:0}
+.a-radio{margin-top:28px}
+.a-radio .gl{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);columns:1}
+@media(min-width:1300px){.a-radio .gl{columns:2;column-gap:0}.a-radio .gl li{break-inside:avoid}}
+.credit{margin:22px 0 0;font-size:12px;color:var(--muted);max-width:900px}
+.a-pl{min-width:0}
+.pl-ctl{flex-wrap:wrap}
+.gl button:focus-visible,.btn:focus-visible,.pl-snd:focus-visible,.flt .fc button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:1100px){.a-top{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:900px){
+ .a-top{grid-template-columns:minmax(0,1fr)}
+ .a-gwrap{min-height:0}.a-gin{position:static}.a-gin .gl{max-height:56vh}
+ .a-pl{position:sticky;top:var(--mob-h,48px);z-index:9;background:var(--bg);padding-bottom:6px}
+ .pl-ov{font-size:13px}.pl-snd{min-height:46px;font-size:16px;padding:0 20px}
+ .pl-ctl .btn{padding:0 10px;min-height:38px}
+ .tvw h1{font-size:22px}.tvw .lede2{display:none}
+ .a-radio .gl{max-height:50vh}
+}
+.rbar[hidden]{display:none}

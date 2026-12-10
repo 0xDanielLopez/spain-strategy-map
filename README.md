@@ -25,6 +25,7 @@ El sitio tiene catorce páginas sobre los mismos datos (más la de la ciudad y e
   (`#m=<ine>`): los más famosos de España o de la comunidad, tabla por comunidad y cómo se cuenta. `mapa.html#v=personajes` redirige aquí.
 - **Terrorismo** (`web/terrorismo.html`, `web/terrorismo/`): víctimas mortales por municipio del atentado, gráfico anual y tabla por
   comunidad; toda cifra menor de 5 se muestra como 1-4, sin nombres ni detalle por atentado (`#m=<ine>`). `mapa.html#v=terrorismo` redirige aquí.
+- **TV y radio en directo** (`web/tv.html`, `web/tv/`): un reproductor con guía de canales (mando) para los canales de TV de España con señal abierta, por ámbito (nacionales, autonómicas, locales, temáticas) y comunidad, con búsqueda, y la lista de emisoras de radio. Lee `web/data/canales.json` (TDTChannels, Apache 2.0). Cada señal se reproduce desde el servidor de su cadena; la web no aloja ni retransmite nada.
 - **Servicios** (`web/servicios.html`, `web/servicios/`): los 848 hospitales y las centrales nucleares con sus zonas de 10 y 30 km, ficha del
   municipio o de la central (`#m=<ine>`, `#n=<id>`) y tabla por comunidad. Las capas `#ly=hospitals,nuclear` siguen en el mapa.
 - **Gasto de los ayuntamientos** (`web/gasto-espana.html`, `web/gasto-espana/`): mapa de los municipios coloreado por el peso de una política de gasto (Hacienda, CONPREL, 2024; `data/gasto_municipios.json`), con el reparto de cada 100 euros del municipio elegido (`#m=<ine>&p=<política>`).
@@ -301,6 +302,7 @@ cd live/worker && node --test test/*.test.mjs
 - **Geist** (Vercel), tipografía de `mapa.html`, autoalojada en `web/fonts/geist/` (solo `Geist-Variable.woff2`, del paquete oficial `geist`). Licencia SIL OFL 1.1: `web/fonts/geist/OFL.txt`.
 - **Lucide**, iconos de `mapa.html`, autoalojados en `web/icons/lucide-sprite.svg` (solo los que se usan, 43 del paquete oficial `lucide-static`). Licencia ISC: `web/icons/LICENSE`.
 - **MapLibre GL JS** 6.21.0, el mapa de la página Satélite, autoalojado en `web/vendor/maplibre-6.21.0/` (los módulos `maplibre-gl.mjs` y `maplibre-gl-worker.mjs` y su CSS, del paquete oficial `maplibre-gl`). Licencia BSD 3-Clause: `web/vendor/maplibre-6.21.0/LICENSE.txt`.
+- **hls.js** 1.7.4, el reproductor de la página TV y radio, autoalojado en `web/vendor/hls/hls.min.js`. Licencia Apache-2.0: `web/vendor/hls/LICENSE`.
 
 ## Licencia
 

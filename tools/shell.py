@@ -41,6 +41,7 @@ DEST = {
     "flota": ("Flota del Estado", "plane", "flota.html", None),
     "serv": ("Servicios", "hospital", "servicios.html", "servicios.html#m={m}"),
     "live": ("En directo", "radio", "directo.html", None),
+    "tv": ("TV y radio", "radio", "tv.html", None),
     "hist": ("Historia de la península", "scroll-text", "historia.html#h=722", None),
     "elec": ("Elecciones", "vote", "mapa.html#v=elecciones&ey=c2023", None),
     "terr": ("Terrorismo", "shield-alert", "terrorismo.html", "terrorismo.html#m={m}"),
@@ -57,7 +58,7 @@ DEST = {
 NAV = [
     ("Explorar", ["map", "sat", "cmp", "muni", "card", "strat"]),
     ("Dinero público", ["gasto-es", "gasto", "sueldos", "transp", "flota"]),
-    ("Servicios y movilidad", ["serv", "live"]),
+    ("Servicios y movilidad", ["serv", "live", "tv"]),
     ("Historia y memoria", ["hist", "elec", "terr", "pers"]),
     ("Ciudades", ["city", "3d"]),
 ]
@@ -76,6 +77,7 @@ PAGES = {
     "sueldos.html": {"active": "sueldos", "also": ["gasto-es", "transp", "muni"]},
     "servicios.html": {"active": "serv", "also": ["live", "map-ly", "muni"]},
     "directo.html": {"active": "live", "also": ["serv", "map"]},
+    "tv.html": {"active": "tv", "also": ["live", "serv", "map"]},
     "historia.html": {"active": "hist", "also": ["pers", "elec", "terr"]},
     "personajes.html": {"active": "pers", "also": ["hist", "terr", "muni"]},
     "terrorismo.html": {"active": "terr", "also": ["hist", "pers", "muni"]},
