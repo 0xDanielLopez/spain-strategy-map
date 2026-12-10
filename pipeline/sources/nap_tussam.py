@@ -177,6 +177,7 @@ class NapTussam(Source):
         if self.offline:
             raise FileNotFoundError(f"{dest} is missing and --offline is set")
         ds = api_get(f"/conjunto-dato/{DATASET}")
+        ds = ds.get("data", ds) if isinstance(ds.get("data"), dict) else ds  # the API wraps the dataset in {"success", "data", ...}
         link = download_link(api_get(f"/fichero/{gtfs_file_id(ds)}/descarga"))
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_name(dest.name + ".part")
