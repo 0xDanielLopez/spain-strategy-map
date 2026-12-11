@@ -177,7 +177,7 @@ function urbanBox() {
   return (URBAN = [x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3]);
 }
 const vbStr = (full) => { const [x0, y0, x1, y1] = full ? S.bbox : urbanBox(), p = 0.35; return `${x0 - p} ${y0 - p} ${x1 - x0 + 2 * p} ${y1 - y0 + 2 * p}`; };
-const FULL = { m1: false, m2: false, m3: false };
+const FULL = { m1: false, m2: false, m3: false, m4: false };
 const ALL = 'Ver todo el término municipal', URB = 'Ver solo la zona urbana';
 function viewBtn(box, tag, svg) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'vbtn'; b.textContent = ALL;
@@ -352,7 +352,7 @@ function buildBus() {
   sb.textContent = 'Fuente: Ministerio de Transportes y Movilidad Sostenible (' + M.source + '), datos explotados, ' + M.license + '; datos del ' + hmDate(M.feed_start) + ' al ' + hmDate(M.feed_end) + '. ';
   pw.href = M.powered_url; pw.rel = 'noopener'; pw.textContent = M.powered; sb.append(pw); /* the LDA licence asks for this credit with a link */
   $('note-bus').textContent = M.note;
-  const svg = baseSvg($('map4')); svg.setAttribute('aria-label', 'Recorrido de una línea de autobús de ' + NAME);
+  const svg = baseSvg($('map4')); viewBtn($('map4').parentNode, 'm4', svg); svg.setAttribute('aria-label', 'Recorrido de una línea de autobús de ' + NAME);
   mk('path', { d: S.outline, class: 'land' }, svg);
   addWater(svg);
   const gd = mk('g', {}, svg);
@@ -361,23 +361,24 @@ function buildBus() {
   const gAll = mk('g', { 'pointer-events': 'none' }, svg);
   BUS.lines.forEach((l) => l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: '#8a9693', 'stroke-opacity': 0.4, 'stroke-width': 0.014, 'stroke-linejoin': 'round' }, gAll)));
   const gSel = mk('g', { 'pointer-events': 'none' }, svg);
-  $('bus-list').innerHTML = BUS.families.map((f) => { const ls = BUS.lines.filter((l) => l.family === f.id); return ls.length ? `<h3>${esc(f.name)}</h3>` + ls.map((l) => `<button type="button" class="bl-i" role="option" aria-selected="false" data-id="${esc(l.id)}"><span class="badge" style="background:${colour[l.family]}">${esc(l.short)}</span><span class="nm">${esc(l.long)}</span><span class="dp">${N0.format(l.wk)} salidas</span></button>`).join('') : ''; }).join('');
+  $('bus-list').innerHTML = BUS.families.map((f) => { const ls = BUS.lines.filter((l) => l.family === f.id); return ls.length ? `<h3>${esc(f.name)}</h3>` + ls.map((l) => `<button type="button" class="bl-i" role="option" aria-selected="false" data-id="${esc(l.id)}"><span class="badge" style="background:${colour[l.family]}">${esc(l.short)}</span><span class="nm">${esc(l.long)}</span><span class="dp">${l.wk ? N0.format(l.wk) + ' salidas' : 'fin de semana'}</span></button>`).join('') : ''; }).join('');
   function pick(id) {
     const l = BUS.lines.find((x) => x.id === id), c = colour[l.family], ids = [...new Set(l.dirs.flat())];
     document.querySelectorAll('#bus-list .bl-i').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     gSel.innerHTML = '';
     l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: '#fff', 'stroke-width': 0.09, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, gSel));
     l.dirs.forEach((d) => d.length > 1 && mk('path', { d: path(d), fill: 'none', stroke: c, 'stroke-width': 0.055, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, gSel));
-    ids.forEach((i) => { const p = BUS.stops[i]; const e = mk('circle', { cx: p[1], cy: p[2], r: 0.045, fill: '#fff', stroke: c, 'stroke-width': 0.025 }, gSel); mk('title', {}, e).textContent = p[0]; });
+    ids.forEach((i) => { const p = BUS.stops[i]; const e = mk('circle', { cx: p[1], cy: p[2], r: 0.045, fill: '#fff', stroke: c, 'stroke-width': 0.025, 'pointer-events': 'all' }, gSel); mk('title', {}, e).textContent = p[0]; });
     $('legend4').innerHTML = `<span><i class="bl" style="background:${c};height:5px"></i>línea ${esc(l.short)}</span><span><i class="sw" style="background:#fff;box-shadow:0 0 0 2px ${c}"></i>parada</span><span><i class="bl" style="background:#8a9693;opacity:.6"></i>resto de líneas</span>`;
     $('card-bus').innerHTML = `<div class="head"><span class="badge" style="background:${c};font-size:18px;padding:8px 10px">${esc(l.short)}</span><div class="t">${esc(l.long)}</div></div>
-      <div class="kk"><div><span>Primer autobús (laborable)</span><b>${esc(l.first)}</b></div><div><span>Último autobús (laborable)</span><b>${esc(l.last)}</b></div><div><span>Salidas en laborable</span><b>${N0.format(l.wk)}</b></div><div><span>Salidas en sábado</span><b>${N0.format(l.sat)}</b></div><div><span>Salidas en festivo</span><b>${N0.format(l.sun)}</b></div><div><span>Paradas</span><b>${N0.format(ids.length)}</b></div></div>
-      <p class="bus-note">Salidas de los dos sentidos. Primer y último autobús: hora de salida de la cabecera.</p>`;
+      <div class="kk"><div><span>Primer autobús (lunes a jueves)</span><b>${esc(l.first || '-')}</b></div><div><span>Último autobús (lunes a jueves)</span><b>${esc(l.last || '-')}</b></div><div><span>Salidas de lunes a jueves</span><b>${N0.format(l.wk)}</b></div><div><span>Salidas en viernes</span><b>${N0.format(l.fri ?? 0)}</b></div><div><span>Salidas en sábado</span><b>${N0.format(l.sat)}</b></div><div><span>Salidas en domingo o festivo</span><b>${N0.format(l.sun)}</b></div><div><span>Paradas</span><b>${N0.format(ids.length)}</b></div></div>
+      <p class="bus-note">Salidas de los dos sentidos. Primer y último autobús: hora de salida de la cabecera de lunes a jueves. Pasa el ratón por una parada para ver su nombre.</p>`;
   }
   $('bus-list').addEventListener('click', (e) => { const b = e.target.closest('.bl-i'); if (b) pick(b.dataset.id); });
   const top = BUS.lines.reduce((a, l) => (l.wk > a.wk ? l : a), BUS.lines[0]); // the line with most weekday trips
   pick(top.id);
-  const lst = $('bus-list'), on = lst.querySelector('.bl-i.on'); if (on) lst.scrollTop = Math.max(0, on.offsetTop - 120);
+  // #report is still hidden here (init shows it after the builders): scroll the list to the chosen line once it has a layout box
+  requestAnimationFrame(() => { const lst = $('bus-list'), on = lst.querySelector('.bl-i.on'); if (on) lst.scrollTop = Math.max(0, lst.scrollTop + on.getBoundingClientRect().top - lst.getBoundingClientRect().top - 120); });
 }
 function credits() {
   const rows = CI.meta.sources.map((x) => `<li><b>${esc(x.data.charAt(0).toUpperCase() + x.data.slice(1))}.</b> ${esc(x.source)}. ${esc(x.license)}${x.id === 'ine_viv_turisticas' ? ' Edición: ' + esc(periodText(CI.meta.dates.tourist)) + '.' : ''}</li>`);

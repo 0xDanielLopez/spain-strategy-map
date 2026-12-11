@@ -49,9 +49,12 @@ class ParseTest(unittest.TestCase):
     def test_first_departure_and_path(self):
         d = interim()
         r = d["routes"][0]
-        lab = [t["trip_id"] for t in table("trips.txt") if t["route_id"] == "1" and t["service_id"] == "INVLAB40"]
-        starts = [min((s for s in table("stop_times.txt") if s["trip_id"] == i), key=lambda s: int(s["stop_sequence"]))["departure_time"] for i in lab]
-        m = min(int(t[:2]) * 60 + int(t[3:5]) for t in starts)
+        lab = [t for t in table("trips.txt") if t["route_id"] == "1" and t["service_id"] == "INVLAB40"]
+        heads = {d: p[0] for d, p in zip(("0", "1"), r["dirs"]) if p}
+        st = lambda i: min((s for s in table("stop_times.txt") if s["trip_id"] == i), key=lambda s: int(s["stop_sequence"]))
+        starts = [st(t["trip_id"]) for t in lab]
+        at_head = [s["departure_time"] for t, s in zip(lab, starts) if heads.get(t["direction_id"] or "0") == s["stop_id"]]
+        m = min(int(t[:2]) * 60 + int(t[3:5]) for t in (at_head or [s["departure_time"] for s in starts]))
         self.assertEqual(r["first"], m)
         self.assertTrue(all(2 <= len(p) <= 4 for p in r["dirs"]))  # the fixture keeps at most 4 stops per trip
         self.assertTrue(all(s in d["stops"] for p in r["dirs"] for s in p))
@@ -70,6 +73,71 @@ class ParseTest(unittest.TestCase):
                 nap_tussam.parse_zip(p)
 
 
+
+def synth(extra_calendar=()):
+    """A tiny GTFS (stops A..F get the numeric ids 1..6, as TUSSAM's): line X (weekday, a full trip from stop A at 06:10 twice, a pull-out from mid-route C at 05:40, a Friday trip)
+    and line W (weekend only). Returns the arguments of nap_tussam.parse."""
+    days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    cal = lambda sid, on: dict({d: "1" if d in on else "0" for d in days}, service_id=sid)
+    calendar = [cal("L", days[:4]), cal("V", ("friday",)), cal("S", ("saturday",)), cal("F", ("sunday",)), *extra_calendar]
+    routes = [{"route_id": "X", "route_short_name": "X", "route_long_name": "Equis", "route_type": "3"},
+              {"route_id": "W", "route_short_name": "W", "route_long_name": "Fin de semana", "route_type": "3"}]
+    trips, stop_times = [], []
+    def trip(tid, route, sid, stops, start):
+        trips.append({"trip_id": tid, "route_id": route, "service_id": sid, "direction_id": "0"})
+        for n, s in enumerate(stops):
+            m = start + 2 * n
+            stop_times.append({"trip_id": tid, "stop_sequence": str(n + 1), "stop_id": str(ord(s) - 64), "departure_time": "%02d:%02d:00" % (m // 60, m % 60)})
+    trip("x1", "X", "L", "ABCD", 6 * 60 + 10)
+    trip("x2", "X", "L", "ABCD", 22 * 60)
+    trip("x3", "X", "L", "CD", 5 * 60 + 40)  # pull-out: starts mid-route (stop C), earlier than the first bus from the head
+    trip("x4", "X", "V", "ABCD", 25 * 60)  # Friday night
+    trip("w1", "W", "S", "EF", 9 * 60)
+    trip("w2", "W", "F", "EF", 10 * 60)
+    stops = [{"stop_id": str(ord(s) - 64), "stop_name": "Parada " + s, "stop_lon": "-5.9", "stop_lat": "37.3"} for s in "ABCDEF"]
+    return routes, trips, stops, calendar, stop_times, []
+
+
+class FixesTest(unittest.TestCase):
+    def test_first_bus_leaves_from_the_head_and_weekend_lines_stay(self):
+        d = nap_tussam.parse(*synth())
+        x = next(r for r in d["routes"] if r["id"] == "X")
+        self.assertEqual((x["first"], x["last"]), (6 * 60 + 10, 22 * 60))  # not 05:40 from the pull-out at C
+        self.assertEqual(x["trips"], {"lab": 3, "vie": 1, "sab": 0, "fes": 0})
+        w = next(r for r in d["routes"] if r["id"] == "W")
+        self.assertEqual((w["first"], w["last"], w["dirs"][0]), (None, None, ["5", "6"]))
+        doc = ciudad_bus.build_doc("41091", d, lambda lon, lat: (lon, lat), "2026-12-11")
+        lw = next(l for l in doc["lines"] if l["short"] == "W")
+        self.assertEqual((lw["wk"], lw["fri"], lw["sat"], lw["sun"], lw["first"], lw["last"]), (0, 0, 1, 1, None, None))
+        lx = next(l for l in doc["lines"] if l["short"] == "X")
+        self.assertEqual((lx["fri"], lx["first"]), (1, "06:10"))
+        self.assertEqual([l["short"] for l in doc["lines"]], ["X", "W"])
+
+    def test_two_services_of_one_kind_stop_the_parse(self):
+        days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+        other = dict({d: "1" if d in days[:4] else "0" for d in days}, service_id="L2")
+        with self.assertRaises(ValueError):
+            nap_tussam.parse(*synth((other,)))
+
+    def test_download_link_never_echoed(self):
+        url = "https://bucket.s3.amazonaws.com/f.zip?X-Amz-Signature=secret"
+        self.assertEqual(nap_tussam.download_link({"data": url}), url)
+        self.assertEqual(nap_tussam.download_link({"data": repr({"enlaceDescarga": url})}), url)
+        for bad in ({"data": "bucket.s3.amazonaws.com/f.zip?X-Amz-Signature=secret"}, {"data": {"otro": url}}):
+            with self.assertRaises(RuntimeError) as e:
+                nap_tussam.download_link(bad)
+            self.assertNotIn("secret", str(e.exception))
+
+    def test_key_not_forwarded_to_another_host(self):
+        import urllib.request
+        h = nap_tussam._KeepKeyOnHost()
+        req = urllib.request.Request(nap_tussam.API + "/x", headers={"ApiKey": "k", "Accept": "application/json"})
+        same = h.redirect_request(req, None, 302, "Found", {}, nap_tussam.API + "/y")
+        other = h.redirect_request(req, None, 302, "Found", {}, "https://elsewhere.example.org/y")
+        self.assertIn("k", [v for k, v in same.header_items() if k.lower() == "apikey"])
+        self.assertNotIn("apikey", [k.lower() for k, v in other.header_items()])
+
+
 class BuilderTest(unittest.TestCase):
     def doc(self):
         return ciudad_bus.build_doc("41091", interim(), lambda lon, lat: ((lon + 6.0) * 10, (lat - 37.0) * 10), "2026-12-10")
@@ -79,7 +147,9 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([l["short"] for l in d["lines"]], sorted((l["short"] for l in d["lines"]), key=lambda s: -next(x["wk"] for x in d["lines"] if x["short"] == s)))
         self.assertEqual({l["family"] for l in d["lines"]}, {"linea", "tranvia", "circular", "especial"})
         for l in d["lines"]:
-            self.assertRegex(l["first"], r"^\d\d:\d\d$")
+            self.assertIn("fri", l)
+            if l["wk"]:
+                self.assertRegex(l["first"], r"^\d\d:\d\d$")
             self.assertTrue(all(0 <= i < len(d["stops"]) for p in l["dirs"] for i in p))
             self.assertTrue(all(l["short"] in d["stops"][i][3] for p in l["dirs"] for i in p))
         self.assertEqual(d["meta"]["attribution"], "TUSSAM, vía Punto de Acceso Nacional de Transporte Multimodal")
@@ -173,12 +243,20 @@ class PageTest(unittest.TestCase):
     def test_default_line_and_versions(self):
         self.assertIn("l.wk > a.wk", self.JS)
         self.assertRegex(self.HTML, r"ciudad/ciudad\.css\?v=7")
-        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=11&d=61")
+        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=12&d=62")
 
     def test_no_horizontal_overflow_rules(self):
         self.assertIn(".bl-i{display:grid;grid-template-columns:52px minmax(0,1fr) auto", self.CSS)
         self.assertIn(".bus-c{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr)", self.CSS)
         self.assertIn("@media (max-width:1100px){.bus-c{grid-template-columns:minmax(0,1fr)}", self.CSS)
+
+    def test_review_fixes_in_the_page(self):
+        self.assertIn("viewBtn($('map4').parentNode, 'm4', svg)", self.JS)  # C6A/C6B termini lie outside the urban view
+        self.assertIn("m4: false", self.JS)
+        self.assertIn("'pointer-events': 'all' }, gSel)", self.JS)  # stop names in the circle titles reach the pointer
+        self.assertIn("requestAnimationFrame(() => { const lst = $('bus-list')", self.JS)  # scroll once #report is shown
+        for t in ("Primer autobús (lunes a jueves)", "Salidas en viernes", "Salidas en domingo o festivo", "fin de semana"):
+            self.assertIn(t, self.JS)
 
     def test_public_repo_rules(self):
         forbidden = "C" + "iv"

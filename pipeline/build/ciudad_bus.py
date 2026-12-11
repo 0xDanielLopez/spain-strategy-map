@@ -31,7 +31,8 @@ FAMILIES = [
     {"id": "tranvia", "name": "Tranvía", "colour": "#15803d"},
 ]
 NOTE = ("El recorrido se dibuja uniendo con rectas las paradas del viaje más frecuente de cada sentido; no es el trazado exacto de la calle. "
-        "Las salidas cuentan los dos sentidos. Primer y último autobús: hora de salida de la cabecera en laborable (de lunes a jueves).")
+        "Las salidas cuentan los dos sentidos. Primer y último autobús: hora de salida de la cabecera de lunes a jueves; "
+        "los viajes que empiezan a mitad de recorrido no cuentan. Las líneas que solo circulan el fin de semana no tienen primer ni último autobús de lunes a jueves.")
 
 
 def family(short: str, route_type: int) -> str:
@@ -51,7 +52,7 @@ def hhmm(m: int) -> str:
 
 def build_doc(code: str, interim: dict, to_box, built: str) -> dict:
     """The document of one city from the `data` of the interim `nap_tussam`."""
-    routes = [r for r in interim["routes"] if r["trips"]["lab"]]
+    routes = [r for r in interim["routes"] if any(r["trips"].values())]  # weekend-only lines too (wk 0, no first or last)
     index: dict[str, int] = {}
     stops: list[list] = []
     lines = []
@@ -74,8 +75,8 @@ def build_doc(code: str, interim: dict, to_box, built: str) -> dict:
         if not any(dirs):
             continue
         lines.append({"id": r["id"], "short": r["short"], "long": r["long"], "family": family(r["short"], r["type"]), "type": r["type"],
-                      "dirs": dirs, "wk": r["trips"]["lab"], "sat": r["trips"]["sab"], "sun": r["trips"]["fes"],
-                      "first": hhmm(r["first"]), "last": hhmm(r["last"])})
+                      "dirs": dirs, "wk": r["trips"]["lab"], "fri": r["trips"]["vie"], "sat": r["trips"]["sab"], "sun": r["trips"]["fes"],
+                      "first": None if r["first"] is None else hhmm(r["first"]), "last": None if r["last"] is None else hhmm(r["last"])})
     for s in stops:
         s[3].sort()
     feed = interim["feed"]
@@ -109,14 +110,15 @@ def check_doc(doc: dict, sec_doc: dict | None) -> list[tuple[str, str]]:
     ok = lambda c, m: out.append(("PASS" if c else "FAIL", m))
     code = doc.get("code")
     lines, stops = doc.get("lines") or [], doc.get("stops") or []
-    ok(LINES_RANGE[0] <= len(lines) <= LINES_RANGE[1], f"ciudad/{code}-bus: {len(lines)} lines with weekday service (expected {LINES_RANGE[0]} to {LINES_RANGE[1]})")
+    ok(LINES_RANGE[0] <= len(lines) <= LINES_RANGE[1], f"ciudad/{code}-bus: {len(lines)} lines (expected {LINES_RANGE[0]} to {LINES_RANGE[1]})")
     ok(STOPS_RANGE[0] <= len(stops) <= STOPS_RANGE[1], f"ciudad/{code}-bus: {len(stops)} stops (expected {STOPS_RANGE[0]} to {STOPS_RANGE[1]})")
     fams = {f["id"] for f in doc.get("families") or []}
-    ok(len({l["short"] for l in lines}) == len(lines) and all(l["family"] in fams and l["wk"] > 0 and l["sat"] >= 0 and l["sun"] >= 0 for l in lines),
-       f"ciudad/{code}-bus: line names are unique, every line has a family and weekday trips")
+    ok(len({l["short"] for l in lines}) == len(lines) and all(l["family"] in fams and min(l["wk"], l["fri"], l["sat"], l["sun"]) >= 0 and l["wk"] + l["fri"] + l["sat"] + l["sun"] > 0 for l in lines),
+       f"ciudad/{code}-bus: line names are unique, every line has a family and trips")
     bad = [l["short"] for l in lines if not any(l["dirs"]) or any(not (isinstance(i, int) and 0 <= i < len(stops)) for d in l["dirs"] for i in d)]
     ok(not bad, f"ciudad/{code}-bus: every line has a path made of known stops ({bad[:5]})")
-    ok(all(re.fullmatch(r"\d\d:\d\d", l["first"]) and re.fullmatch(r"\d\d:\d\d", l["last"]) for l in lines), f"ciudad/{code}-bus: first and last departures are HH:MM")
+    ok(all((l["first"] is None and l["last"] is None) if l["wk"] == 0 else (re.fullmatch(r"\d\d:\d\d", l["first"] or "") and re.fullmatch(r"\d\d:\d\d", l["last"] or ""))
+           for l in lines), f"ciudad/{code}-bus: first and last departures are HH:MM (none for weekend-only lines)")
     bb = (sec_doc or {}).get("bbox")
     if bb:
         outside = [s[0] for s in stops if not (bb[0] - BOX_PAD <= s[1] <= bb[2] + BOX_PAD and bb[1] - BOX_PAD <= s[2] <= bb[3] + BOX_PAD)]

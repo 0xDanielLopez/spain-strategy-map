@@ -2,7 +2,7 @@
 
 The NAP (Ministerio de Transportes y Movilidad Sostenible) publishes the GTFS of TUSSAM, the municipal bus operator of Sevilla (bus
 lines, circulars, night lines and the MetroCentro tram T1), as dataset 1369. The API (v2, https://nap.transportes.gob.es/api/index.html)
-needs a key: it is read ONLY from the environment variable NAP_API_KEY (the owner keeps it in ~/.secrets/nap.env). It is sent in the
+needs a key: it is read ONLY from the environment variable NAP_API_KEY. It is sent in the
 `ApiKey` header of two requests and is never written to a file, a log line, an error message or the manifest. Without it `fetch` stops
 with a clear message, unless the zip is already in data/raw/nap_tussam/ (then no request is made).
 
@@ -25,6 +25,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
@@ -75,8 +76,12 @@ def _minutes(t: str) -> int:
 def parse(routes, trips, stops, calendar, stop_times, feed_info) -> dict:
     """Reduce the GTFS tables (iterables of dict rows) to the interim. `stop_times` is streamed once."""
     kind = {r["service_id"]: day_kind(r) for r in calendar}
+    per_kind = Counter(k for k in kind.values() if k)
+    mixed = sorted(k for k, n in per_kind.items() if n > 1)
+    if mixed:  # start_date, end_date and calendar_dates.txt are not read: two services of one kind would add up two timetables
+        raise ValueError(f"calendar.txt has more than one service for {', '.join(mixed)}: the counts would mix two periods; review the feed")
     trip = {t["trip_id"]: t for t in trips}
-    first_stop: dict[str, tuple[int, str]] = {}  # trip -> (stop_sequence, departure time) of its first stop
+    first_stop: dict[str, tuple[int, str, str]] = {}  # trip -> (stop_sequence, departure time, stop_id) of its first stop
     seq: dict[str, list] = defaultdict(list)  # trip -> [(stop_sequence, stop_id)]
     for r in stop_times:
         t = trip.get(r["trip_id"])
@@ -84,30 +89,34 @@ def parse(routes, trips, stops, calendar, stop_times, feed_info) -> dict:
             continue
         n = int(r["stop_sequence"])
         if r["trip_id"] not in first_stop or n < first_stop[r["trip_id"]][0]:
-            first_stop[r["trip_id"]] = (n, r["departure_time"])
-        if kind[t["service_id"]] in ("lab", "vie"):  # the stop sequence is only needed for the trips that give the drawn path
-            seq[r["trip_id"]].append((n, r["stop_id"]))
+            first_stop[r["trip_id"]] = (n, r["departure_time"], r["stop_id"])
+        seq[r["trip_id"]].append((n, r["stop_id"]))
     info = {r["route_id"]: {"short": r["route_short_name"], "long": r["route_long_name"], "type": int(r["route_type"]),
-                            "count": {k: 0 for k in KINDS}, "first": None, "last": None, "pat": {"0": Counter(), "1": Counter()}} for r in routes}
+                            "count": {k: 0 for k in KINDS}, "starts": [],
+                            "pat": {g: {"0": Counter(), "1": Counter()} for g in ("wk", "we")}} for r in routes}
     for tid, t in trip.items():
         L, k = info.get(t["route_id"]), kind.get(t["service_id"])
         if L is None or k is None or tid not in first_stop:
             continue
         L["count"][k] += 1
+        d = t["direction_id"] or "0"
         if k == "lab":
-            m = _minutes(first_stop[tid][1])
-            L["first"] = m if L["first"] is None else min(L["first"], m)
-            L["last"] = m if L["last"] is None else max(L["last"], m)
-        if k in ("lab", "vie") and tid in seq:
-            L["pat"][t["direction_id"] or "0"][tuple(x[1] for x in sorted(seq[tid]))] += 1
+            L["starts"].append((d, first_stop[tid][2], _minutes(first_stop[tid][1])))
+        if tid in seq:  # weekday trips give the drawn path; weekend trips only for lines with no weekday service
+            L["pat"]["wk" if k in ("lab", "vie") else "we"][d][tuple(x[1] for x in sorted(seq[tid]))] += 1
     out_routes, used = [], set()
     for rid, L in info.items():
-        pats = [list(L["pat"][d].most_common(1)[0][0]) if L["pat"][d] else [] for d in ("0", "1")]
+        src = L["pat"]["wk"] if any(L["pat"]["wk"].values()) else L["pat"]["we"]
+        pats = [list(src[d].most_common(1)[0][0]) if src[d] else [] for d in ("0", "1")]
         if not any(pats):
             continue
         used.update(s for p in pats for s in p)
+        # first and last bus = departures from the head (first stop) of the drawn path of each direction: trips that
+        # start mid-route (pull-outs from the depot) are left out; all weekday trips only if none starts at a head
+        heads = {d: p[0] for d, p in zip(("0", "1"), pats) if p}
+        times = [m for d, s, m in L["starts"] if heads.get(d) == s] or [m for _, _, m in L["starts"]]
         out_routes.append({"id": rid, "short": L["short"], "long": L["long"], "type": L["type"], "trips": L["count"],
-                           "first": L["first"], "last": L["last"], "dirs": pats})
+                           "first": min(times) if times else None, "last": max(times) if times else None, "dirs": pats})
     stop = {s["stop_id"]: s for s in stops}
     fi = next(iter(feed_info), {})
     return {
@@ -133,14 +142,27 @@ def parse_zip(path) -> dict:
                      _table(z, "stop_times.txt"), feed)
 
 
+class _KeepKeyOnHost(urllib.request.HTTPRedirectHandler):
+    """Follow redirects, but send the ApiKey header only to the API's own host over https."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            u = urllib.parse.urlsplit(newurl)
+            if u.scheme != "https" or u.netloc != urllib.parse.urlsplit(API).netloc:
+                new.headers = {k: v for k, v in new.headers.items() if k.lower() != "apikey"}
+                new.unredirected_hdrs = {k: v for k, v in new.unredirected_hdrs.items() if k.lower() != "apikey"}
+        return new
+
+
 def api_get(path: str) -> dict:
     """GET an API v2 path with the key from the environment. The key is not logged and an error never repeats it."""
     key = os.environ.get(ENV_KEY, "").strip()
     if not key:
-        raise RuntimeError(f"{ENV_KEY} is not set: the NAP API needs a key (the owner keeps it in ~/.secrets/nap.env, loaded by the shell)")
+        raise RuntimeError(f"{ENV_KEY} is not set: the NAP API needs a key")
     req = urllib.request.Request(API + path, headers={"ApiKey": key, "Accept": "application/json", "User-Agent": "spain-strategy-map"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with urllib.request.build_opener(_KeepKeyOnHost).open(req, timeout=TIMEOUT) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"NAP API {path}: HTTP {e.code}") from None
@@ -159,9 +181,14 @@ def gtfs_file_id(dataset: dict) -> int:
 def download_link(payload: dict) -> str:
     """The presigned URL of a /fichero/<id>/descarga answer; `data` may be a Python-literal string."""
     data = payload.get("data", payload)
-    if isinstance(data, str):
-        data = ast.literal_eval(data)
-    return data["enlaceDescarga"]
+    if isinstance(data, str) and data.startswith("https://"):
+        return data
+    try:
+        if isinstance(data, str):
+            data = ast.literal_eval(data)
+        return data["enlaceDescarga"]
+    except Exception:
+        raise RuntimeError("NAP descarga answer has no download link in the expected form") from None  # the link is not repeated
 
 
 class NapTussam(Source):
@@ -193,7 +220,7 @@ class NapTussam(Source):
             if not zipfile.is_zipfile(tmp):
                 raise RuntimeError("the NAP download is not a zip file")
             os.replace(tmp, dest)
-        except OSError as e:
+        except (OSError, ValueError) as e:  # ValueError: a link urlopen cannot parse (its message would repeat the link)
             raise RuntimeError(f"NAP download failed: {type(e).__name__}") from None  # the presigned link is not repeated
         finally:
             tmp.unlink(missing_ok=True)
