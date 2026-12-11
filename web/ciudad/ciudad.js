@@ -372,7 +372,7 @@ function buildBus() {
     $('legend4').innerHTML = `<span><i class="bl" style="background:${c};height:5px"></i>línea ${esc(l.short)}</span><span><i class="sw" style="background:#fff;box-shadow:0 0 0 2px ${c}"></i>parada</span><span><i class="bl" style="background:#8a9693;opacity:.6"></i>resto de líneas</span>`;
     $('card-bus').innerHTML = `<div class="head"><span class="badge" style="background:${c};font-size:18px;padding:8px 10px">${esc(l.short)}</span><div class="t">${esc(l.long)}</div></div>
       <div class="kk"><div><span>Primer autobús (lunes a jueves)</span><b>${esc(l.first || '-')}</b></div><div><span>Último autobús (lunes a jueves)</span><b>${esc(l.last || '-')}</b></div><div><span>Salidas de lunes a jueves</span><b>${N0.format(l.wk)}</b></div><div><span>Salidas en viernes</span><b>${N0.format(l.fri ?? 0)}</b></div><div><span>Salidas en sábado</span><b>${N0.format(l.sat)}</b></div><div><span>Salidas en domingo o festivo</span><b>${N0.format(l.sun)}</b></div><div><span>Paradas</span><b>${N0.format(ids.length)}</b></div></div>
-      <p class="bus-note">Salidas de los dos sentidos. Primer y último autobús: hora de salida de la cabecera de lunes a jueves. Pasa el ratón por una parada para ver su nombre.</p>`;
+      <p class="bus-note">Salidas de los dos sentidos. Primer y último autobús: hora de salida de la cabecera de lunes a jueves.</p>`;
   }
   $('bus-list').addEventListener('click', (e) => { const b = e.target.closest('.bl-i'); if (b) pick(b.dataset.id); });
   const top = BUS.lines.reduce((a, l) => (l.wk > a.wk ? l : a), BUS.lines[0]); // the line with most weekday trips

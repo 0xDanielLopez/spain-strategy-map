@@ -243,7 +243,7 @@ class PageTest(unittest.TestCase):
     def test_default_line_and_versions(self):
         self.assertIn("l.wk > a.wk", self.JS)
         self.assertRegex(self.HTML, r"ciudad/ciudad\.css\?v=7")
-        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=12&d=62")
+        self.assertRegex(self.HTML, r"ciudad/ciudad\.js\?v=13&d=62")
 
     def test_no_horizontal_overflow_rules(self):
         self.assertIn(".bl-i{display:grid;grid-template-columns:52px minmax(0,1fr) auto", self.CSS)
